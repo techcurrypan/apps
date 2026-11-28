@@ -745,7 +745,8 @@
 		flex: 0 0 auto;
 		margin-left: auto;
 		display: flex;
-		align-items: center;
+		flex-direction: column;
+		justify-content: center;
 		gap: 6px;
 	}
 	.play button {

@@ -207,7 +207,7 @@ export const NET_101_V3: V3Lesson = {
 			],
 			at: [0, 1500, 3000, 4600],
 			dur: 7000,
-			layout: { app: [120, 440], kern: [380, 470], nic: [630, 480, 0.85], rapp: [890, 430, 0.85] },
+			layout: { app: [120, 440], kern: [380, 470], nic: [630, 480, 0.85], rapp: [890, 430, 0.92] },
 			names: { app: 'アプリ', nic: 'NIC（線につながる部品）' },
 			links: [
 				{ from: 'app', to: 'kern' },
