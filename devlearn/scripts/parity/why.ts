@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 import { PNG } from 'pngjs';
-import { pixelDiffRatio, type Limits, type Snap } from './measure.ts';
+import { coverage, median, pixelDiffRatio, type Limits, type Snap } from './measure.ts';
 import { SNAP } from './page.ts';
 
 const LIM = JSON.parse(readFileSync('docs/prototype/learn/limits.json', 'utf8')) as Limits;
@@ -45,7 +45,9 @@ const names = (await p.evaluate(
 )) as string[];
 const T = s.texts.map((t, i) => ({ ...t, s: names[i] ?? '?' }));
 const f = (x: number) => Math.round(x);
-console.log(`図 ${f(s.svg.w)}×${f(s.svg.h)}  字 ${T.length}  物 ${s.objects.length}`);
+console.log(
+	`図 ${f(s.svg.w)}×${f(s.svg.h)}  字 ${T.length}  物 ${s.objects.length}  広さ ${coverage(s).toFixed(3)}  物の面積 ${f(median(s.objects.map((o) => o.box.w * o.box.h)))}`
+);
 for (const t of T) if (t.px < LIM.Q3_minTextPx) console.log(`  小さい ${t.px}px「${t.s}」`);
 for (let i = 0; i < T.length; i++)
 	for (let j = i + 1; j < T.length; j++) {

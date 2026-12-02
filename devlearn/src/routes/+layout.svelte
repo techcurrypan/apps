@@ -1,6 +1,6 @@
 <script lang="ts">
 	import '../app.css';
-	import { goto } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
 	import { asset, resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { formatBuiltAt, shortCommit } from '#lib/build-info.ts';
@@ -8,9 +8,18 @@
 	import { nextTheme, parseTheme, THEME_KEY, themeLabel, type ThemeChoice } from '#lib/theme.ts';
 	import HelpDialog from '#lib/ui/HelpDialog.svelte';
 	import { inField } from '#lib/ui/dom.ts';
+	import { newScreenPath } from '#lib/learn3/done.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	// 新しい画面のレッスン（試作 learn11 のファイルそのものを組み立てた頁。D-28）へは、頁ごと読み直して行く
+	beforeNavigate(({ to, cancel, willUnload }) => {
+		if (willUnload || !to?.url || to.url.origin !== location.origin) return;
+		if (!newScreenPath(to.url.pathname)) return;
+		cancel();
+		location.href = to.url.href;
+	});
 
 	const commit = shortCommit(__COMMIT__);
 	const builtAt = formatBuiltAt(__BUILT_AT__);

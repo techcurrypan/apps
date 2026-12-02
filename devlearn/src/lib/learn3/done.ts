@@ -4,8 +4,23 @@
 /** 見せ方の型（learn-standard.md 14.1。limits.json の types の鍵。4 つの型に無い物は other） */
 export type ViewType = 'stack' | 'cluster' | 'memory' | 'chart' | 'other';
 
-export type DoneLesson = { id: string; type: ViewType | string };
+/** title はレッスンのファイルの title と同じ（トップと地図の見本に出す） */
+export type DoneLesson = { id: string; type: ViewType | string; title: string };
 
-export const DONE: DoneLesson[] = [];
+export const DONE: DoneLesson[] = [
+	{ id: 'net-101', type: 'stack', title: 'TCP で送って ACK が返るまで' }
+];
+
+/** トップの「見本のレッスン」 */
+export const topSample = (): DoneLesson => DONE[0] as DoneLesson;
+
+/** 地図の見本（新しい画面のレッスンだけ） */
+export const mapSamples = (): DoneLesson[] => DONE.slice();
 
 export const isDone = (id: string): boolean => DONE.some((d) => d.id === id);
+
+/** 新しい画面のレッスンの道（/lesson/<id>）か。新しい画面は組み立てた 1 枚の頁なので、Svelte の中の行き来でなく頁ごと読み直す */
+export function newScreenPath(pathname: string): boolean {
+	const m = /^\/lesson\/([^/]+)\/?$/.exec(pathname);
+	return !!m && isDone(decodeURIComponent(m[1] ?? ''));
+}

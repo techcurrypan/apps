@@ -3,7 +3,8 @@
 //   npx tsx scripts/parity/run.ts --base <URL>           本番の _proto/<題> を試作と比べる（Q-8）＋ done.ts のレッスンを Q-1〜Q-7
 //   オプション：--lessons net-101,k8s-101（done.ts の中から選ぶ）・--vp 1440x900（窓を 1 つに）・--skip-q8（手元で急ぐ時だけ）・--out <json>
 // 線は docs/prototype/learn/limits.json（凍結）。時刻は Playwright の時計で止め、試作と本番を同じだけ進める。
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium, type Browser, type Page } from 'playwright';
@@ -35,6 +36,7 @@ const opt = (k: string) => {
 const SELF = args.includes('--self');
 /** 手元で急ぐ時だけ：Q-8（試作の 4 本の組み立て）を飛ばす。CI では使わない */
 const SKIP_Q8 = args.includes('--skip-q8');
+const CACHE = args.includes('--cache-proto');
 const BASE = (opt('--base') ?? '').replace(/\/$/, '');
 const OUT = opt('--out') ?? 'docs/progress/parity/last.json';
 const VPS: [number, number][] = opt('--vp')
@@ -169,6 +171,25 @@ function motionRows(lesson: string, vp: string, recs: StepRec[]) {
 	}
 }
 
+/** 試作の測りを手元で使い回す（--cache-proto。試作は凍結しているので、凍結の一覧の sha256 ごとに置く）。CI では使わない */
+async function protoOf(browser: Browser, p: string, vp: [number, number]): Promise<StepRec[]> {
+	const key = createHash('sha256')
+		.update(readFileSync('docs/prototype/learn/FROZEN.sha256'))
+		.digest('hex')
+		.slice(0, 12);
+	const file = `.cache/parity/${key}-${p}-${vp[0]}x${vp[1]}.json`;
+	if (CACHE && existsSync(file)) {
+		const xs = JSON.parse(readFileSync(file, 'utf8')) as (Omit<StepRec, 'png'> & { png: string })[];
+		return xs.map((x) => ({ ...x, png: Buffer.from(x.png, 'base64') }));
+	}
+	const recs = await measure(browser, `${PROTO}#${p}-still`, vp);
+	if (CACHE) {
+		mkdirSync(dirname(file), { recursive: true });
+		writeFileSync(file, JSON.stringify(recs.map((r) => ({ ...r, png: r.png.toString('base64') }))));
+	}
+	return recs;
+}
+
 /** 字の大きさ・重なり・動き（Q-3・Q-4・Q-5）は試作と比べない絶対の線。試作 learn11 そのものがこの線を割る所がある
  * （stat・k8s の 11px の札、mem の札の重なり、mem・stat の落ち着いた後に止まるステップ）。
  * --self では、それは道具の誤りではなく試作の値なので、落ちた物として数えず「試作の値」として出す（本番には線をそのまま当てる） */
@@ -179,6 +200,7 @@ async function main() {
 	const lessons: DoneLesson[] = SELF
 		? PROTO_IDS.map((p) => ({
 				id: p,
+				title: p,
 				type: Object.entries(LIM.types).find(([, v]) => v === p)?.[0] ?? 'other'
 			}))
 		: DONE.filter((d) => !ONLY || ONLY.includes(d.id));
@@ -200,8 +222,7 @@ async function main() {
 					)
 		);
 		const proto: Record<string, StepRec[]> = {};
-		for (const p of PROTO_IDS)
-			if (need.has(p)) proto[p] = await measure(browser, `${PROTO}#${p}-still`, vp);
+		for (const p of PROTO_IDS) if (need.has(p)) proto[p] = await protoOf(browser, p, vp);
 		const typeRef = (type: string): StepMetrics => {
 			const p = LIM.types[type];
 			if (p && proto[p]) return medianMetrics(proto[p].map((r) => r.metrics));

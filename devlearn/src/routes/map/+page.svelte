@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { FIELDS } from '#lib/content/fields.ts';
 	import { lessons } from '#lib/content/lessons.ts';
+	import { isDone, mapSamples } from '#lib/learn3/done.ts';
 
 	const levels = ['初級', '中級', '上級'];
 	const byField = FIELDS.map((f) => ({
@@ -21,6 +22,16 @@
 	<a href={resolve('/town')} aria-keyshortcuts="G">街で遊ぶ：学んだ手を、みなと町の要望で使う</a>
 </p>
 
+<section class="samples" aria-labelledby="samples">
+	<h2 id="samples">見本：新しい画面のレッスン</h2>
+	<ul>
+		{#each mapSamples() as l (l.id)}
+			<li><a href={resolve('/lesson/[id]', { id: l.id })}>{l.title}</a></li>
+		{/each}
+	</ul>
+	<p class="meta">ほかのレッスンは、新しい画面で書き直すまで「旧版」の画面で開く。</p>
+</section>
+
 <div class="fields">
 	{#each byField as f (f.id)}
 		<section aria-labelledby="f-{f.id}">
@@ -32,6 +43,8 @@
 					{#each f.lessons as l (l.id)}
 						<li>
 							<a href={resolve('/lesson/[id]', { id: l.id })}>{l.title}</a>
+							{#if !isDone(l.id)}<span class="old" title="新しい画面で書き直すまでの画面">旧版</span
+								>{/if}
 							<span class="meta">{levels[l.level - 1]} ・ {l.explain.length} ステップ</span>
 						</li>
 					{/each}
@@ -44,6 +57,18 @@
 <style>
 	.town a {
 		font-weight: 700;
+	}
+	.samples {
+		margin-bottom: var(--dl-space-3);
+	}
+	.old {
+		display: inline-block;
+		margin-left: var(--dl-space-1);
+		padding: 0 6px;
+		border: 1px solid var(--dl-border);
+		border-radius: 6px;
+		color: var(--dl-text-muted);
+		font-size: var(--dl-text-small);
 	}
 	.fields {
 		display: grid;

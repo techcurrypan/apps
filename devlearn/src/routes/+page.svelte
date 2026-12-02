@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { lessons } from '#lib/content/lessons.ts';
+	import { topSample } from '#lib/learn3/done.ts';
 
-	const first = lessons[0];
+	// 見本は新しい画面のレッスンだけ（試作 learn11 のファイルそのものを動かす頁。D-28・learn-standard.md 22.5）
+	const first = topSample();
 </script>
 
 <svelte:head>
