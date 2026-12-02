@@ -20,6 +20,9 @@
   // 毎日の平均が 1 つずつ落ちて積もる（落ち着いた後も図が止まらないように。標本の値は種つきの擬似乱数で前もって決めた物）
   function rain(means, t, c = C.orange) { const k = UIK; let s = ''; for (let j = 0; j < 3; j++) { const u = t / 700 + j / 3, i = Math.floor(u) % 200, f = u % 1; const x = X(means[i]), y = lerp(HY0 - HH - 6, HY0 - 8 * k, ease(Math.min(1, f * 1.25)));
     s += `<circle cx="${x}" cy="${y}" r="${8 * k}" style="fill:${c};stroke:var(--ink);stroke-width:${1.4 * k};opacity:${(1 - Math.max(0, f - .8) * 5).toFixed(2)}"/>`; } return s; }
+  // 母集団の図の上に、一人ひとりの待ち時間が 1 つずつ落ちる（1 日目の 30 人。値は種つきの擬似乱数で前もって決めた物）
+  function people(t, c = C.teal) { const k = UIK, row = SET30().firsts[0]; let s = ''; for (let j = 0; j < 3; j++) { const u = t / 600 + j / 3, i = Math.floor(u) % row.length, f = u % 1; const x = X(Math.min(row[i], XMAX)), y = lerp(PY0 - PH, PY0 - 7 * k, ease(Math.min(1, f * 1.25)));
+    s += `<circle cx="${x}" cy="${y}" r="${7 * k}" style="fill:${c};stroke:var(--ink);stroke-width:${1.4 * k};opacity:${(1 - Math.max(0, f - .8) * 5).toFixed(2)}"/>`; } return s; }
   // 絵
   const PY0 = 176, PH = 120, HY0 = 560, HH = 210;
   function popPanel(shape = 0, prog = 1, o = {}) { let s = `<g data-term="pop" style="cursor:help">` + slab(20, 14, 960, 176, { r: 16, d: 8, c: C.teal }) + T(36, 40, o.title || `母集団：窓口の待ち時間（${SH[shape]}・平均 4 分・SD ${SIG[shape].toFixed(2)} 分）`, { size: 13, w: 700 });
@@ -64,7 +67,7 @@
       draw(t) { let s = popPanel(0, P(t, 0, 1400)) + tray([], 0, 0, { mean: false, title: '標本（まだ取っていない）' });
         if (t > 1800) { const o = P(t, 1800, 400); s += `<g style="opacity:${o}">` + line([[X(4), 150], [X(8), 150]], { c: C.purple, w: 2.4, head: true }) + T(X(6), 144, 'σ = 4', { a: 'middle', size: 12.5, w: 800, fill: C.purple }) + line([[X(2.77), 100], [X(2.77), PY0]], { c: C.gray, w: 1.5, dash: '3 3', head: false }) + T(X(2.77) - 6, 112, '中央値 2.8', { a: 'end', size: 12.5, w: 700, fill: C.gray }) + '</g>'; }
         if (t > 3000) s += T(X(11), 120, '10 分を超える人：約 8%', { size: 12.5, w: 700, fill: C.teal, op: P(t, 3000, 400) });
-        return s; } },
+        s += people(t); return s; } },
     { kind: 'mech', short: '1 日分', title: '30 人を取り、平均を 1 つ出し、下に積む', cam: [0, 0, 1000, 600], dur: 4800,
       metrics: { n: '30', cnt: '1', mm: '—', sd: '—', se: '—' },
       paras: [p('母集団から <span class="n">30</span> 人をでたらめに取る（標本）。点が 1 人ずつ落ちてくる。', 0),
@@ -230,7 +233,7 @@
     callout: ['たとえると', '鍋のスープ全部が母集団、味見のひとさじが標本。ひとさじの味（平均）は、すくうたびに少し違う。その違いの大きさを調べる。'],
     changes: [['+', '母集団・標本・平均']],
     draw(t) { let s = popPanel(0) + tray(story(), 1400, t, { gap: 40 }) + histPanel(new Array(NB).fill(0), 10, { title: '平均の分布（まだ空）' });
-      s += anatomy(500, 420, [['30 人 ', '#7fb2ff', '標本（n = 30）', 'sample'], ['の ', null], ['平均 ', '#f5b46b', '足して人数で割る', 'mean'], ['= ', null], ['4.6 分', '#8fd6a8', '今日の結果', 'min']], t, { center: true, step: 700, rows: [0, 0, 1, 0, 0] });
+      s += anatomyFit(500, 420, [['30 人 ', '#7fb2ff', '標本（n = 30）', 'sample'], ['の ', null], ['平均 ', '#f5b46b', '足して人数で割る', 'mean'], ['= ', null], ['4.6 分', '#8fd6a8', '今日の結果', 'min']], t, { center: true, step: 700, rows: [0, 0, 1, 0, 0] });
       return s; } };
   steps.unshift(INTRO);
   LESSONS.push({ terms: TERMS, termAlias: TALIAS, scene: true, id: 'sta-019', tab: '統計（平均のぶれ）', color: C.orange, kick: '統計 ・ 段 2（仕組み）・ 見せ方：分布が積もる図', title: '平均はどれくらいぶれるか',

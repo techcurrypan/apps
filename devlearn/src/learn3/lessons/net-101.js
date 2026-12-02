@@ -313,7 +313,7 @@
     callout: ['たとえると', 'アプリは客、カーネルは窓口の係員、send() は「この荷物を送って」という申込書。fd は伝票番号、buf は荷物の置き場所、65536 は荷物の量。'],
     changes: [['+', '登場する 4 つ：アプリ・カーネル・NIC・相手']],
     draw(t) { let s = stage({ links: this.links, hl: ['app'], names: { app: ['アプリ', 'あなたのプログラム'], smsg: ['カーネル', 'OS の中心。部品を動かす係'], nic: ['NIC', '線につながる部品'], rapp: ['相手のコンピュータ', '受け取るアプリ'] } });
-      s += anatomy(500, 74, [['send', '#7fb2ff', '送って と頼む関数', 'send'], ['(', null], ['fd', '#f5b46b', 'どの接続か（番号札）', 'fd'], [', ', null], ['buf', '#c3a6f5', 'データの置き場所', 'buf'], [', ', null], ['65536', '#8fd6a8', '送る量（バイト）', 'len'], [')', null]], t, { center: true, step: 600, rows: [0, 0, 1, 0, 2, 0, 0, 0] });
+      s += anatomyFit(500, 74, [['send', '#7fb2ff', '送って と頼む関数', 'send'], ['(', null], ['fd', '#f5b46b', 'どの接続か（番号札）', 'fd'], [', ', null], ['buf', '#c3a6f5', 'データの置き場所', 'buf'], [', ', null], ['65536', '#8fd6a8', '送る量（バイト）', 'len'], [')', null]], t, { center: true, step: 600, rows: [0, 0, 1, 0, 2, 0, 0, 0] });
       const W = wire('nic', 'rapp'); s += line(W, { c: 'var(--ink)', w: 3, head: false, op: .5 });
       if (t > 4600) { const path = [top('app'), top('smsg'), top('nic'), ...W.slice(1), top('rapp')]; const k = Lin((t - 4600) % 3000, 0, 2400); s += skb(along(path, k), 'データ', C.blue, { w: 40 }); const back = [top('rapp'), W[2], W[1], top('nic')]; if (k > .9) s += skb(along(back, Lin((t - 4600) % 3000, 2400, 600)), 'ACK', C.green, { w: 30 }); }
       return s; } };

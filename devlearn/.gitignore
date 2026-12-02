@@ -27,3 +27,4 @@ vite.config.ts.timestamp-*
 
 # impl:verify が取ったソース（版の tag の写し。検査 39）
 /.cache/
+docs/progress/parity/
