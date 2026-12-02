@@ -11,12 +11,14 @@ import { chromium, type Browser, type Page } from 'playwright';
 import { PNG } from 'pngjs';
 import { DONE, type DoneLesson } from '../../src/lib/learn3/done.ts';
 import {
+	annotations,
 	judgeCoverageMedian,
 	judgeStep,
 	medianMetrics,
 	minMetrics,
 	pixelDiffRatio,
 	stepMetrics,
+	textIssues,
 	type Limits,
 	type Snap,
 	type StepMetrics,
@@ -53,6 +55,8 @@ type StepRec = {
 	motionAt: number;
 	loopOk: boolean;
 	tips: { n: number; bad: string[] };
+	/** 落ちた時に直す手がかり（字の名前） */
+	issues: Record<string, string>;
 };
 
 async function open(browser: Browser, url: string, vp: [number, number]): Promise<Page> {
@@ -122,6 +126,7 @@ async function measure(browser: Browser, url: string, vp: [number, number]): Pro
 		const loopOk = st < total - 100;
 		const tips = (await page.evaluate(TIPS)) as { n: number; bad: string[] };
 		out.push({
+			issues: textIssues(snap, LIM.Q3_minTextPx),
 			step: i,
 			metrics: stepMetrics(snap, LIM.Q6_roundedMinPoints),
 			png,
@@ -136,6 +141,7 @@ async function measure(browser: Browser, url: string, vp: [number, number]): Pro
 }
 
 type Row = {
+	why?: string;
 	lesson: string;
 	step: number | '全';
 	vp: string;
@@ -257,8 +263,11 @@ async function main() {
 			const same = sampleOf ? proto[sampleOf] : undefined;
 			const ref = typeRef(l.type);
 			for (const r of recs)
-				for (const v of judgeStep(r.metrics, same?.[r.step]?.metrics ?? ref, LIM))
+				for (const v of judgeStep(r.metrics, same?.[r.step]?.metrics ?? ref, LIM)) {
 					push(l.id, r.step, V, v);
+					const why = r.issues[v.q];
+					if (!v.ok && why) Object.assign(rows[rows.length - 1] ?? {}, { why });
+				}
 			const refAll = same ? same.map((r) => r.metrics) : [ref];
 			push(
 				l.id,
@@ -299,13 +308,19 @@ async function main() {
 			`試作の値（試作そのものが絶対の線を割る所。本番には線をそのまま当てる）：${notes.length} 件`
 		);
 		for (const r of notes.slice(0, 60))
-			console.log(`  ${r.lesson}	${r.step}	${r.vp}	${r.q}	${r.prod}	${r.proto}`);
+			console.log(
+				`  ${r.lesson}	${r.step}	${r.vp}	${r.q}	${r.prod}	${r.proto}${r.why ? `	${r.why}` : ''}`
+			);
 	}
 	if (bad.length) {
 		console.log('落ちた物（レッスン・ステップ・窓・Q・本番・試作または線）：');
-		for (const r of bad.slice(0, 200))
-			console.log(`  ${r.lesson}\t${r.step}\t${r.vp}\t${r.q}\t${r.prod}\t${r.proto}`);
+		const line = (r: Row) =>
+			`${r.lesson}\t${r.step}\t${r.vp}\t${r.q}\t${r.prod}\t${r.proto}${r.why ? `\t${r.why}` : ''}`;
+		for (const r of bad.slice(0, 200)) console.log(`  ${line(r)}`);
 		if (bad.length > 200) console.log(`  ほか ${bad.length - 200} 件（${OUT}）`);
+		// CI では落ちた物を注記にも出す（Actions の記録はログインが要るが、注記は誰でも読める。直す手がかり）
+		if (process.env.GITHUB_ACTIONS)
+			for (const a of annotations('試作と比べる', bad.map(line))) console.log(a);
 		process.exit(1);
 	}
 	console.log(`全て通った（${rows.length} 項目。${OUT}）`);

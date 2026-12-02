@@ -5,7 +5,8 @@ export type Box = { x: number; y: number; w: number; h: number };
 /** 図の中の物（#svg の中の [data-hit]・[data-term] の一番外側）。points は中の多角形の点の数の一番大きい物 */
 export type Obj = { box: Box; points: number };
 /** 図の中の字。px は画面の上の字の大きさ */
-export type Txt = { box: Box; px: number };
+/** s は字の中身（落ちた時に名前を出すため。測りには使わない） */
+export type Txt = { box: Box; px: number; s?: string };
 /** 1 つのステップを、落ち着いた時に測った物 */
 export type Snap = { svg: Box; objects: Obj[]; texts: Txt[] };
 
@@ -195,4 +196,53 @@ export function judgeCoverageMedian(prod: StepMetrics[], proto: StepMetrics[], L
 	const p = median(prod.map((m) => m.coverage));
 	const t = median(proto.map((m) => m.coverage));
 	return { q: 'Q-2m', prod: r3(p), proto: r3(t), ok: p >= t * L.Q2_coverageRatio };
+}
+
+/** 落ちた時に直す手がかり：12px 未満の字・重なる字の組・はみ出す字の名前 */
+export function textIssues(
+	s: Snap,
+	minPx: number
+): { 'Q-3': string; 'Q-4': string; 'Q-4o': string } {
+	const n = (t: Txt) => `「${t.s ?? '?'}」`;
+	const small = s.texts.filter((t) => t.px < minPx).map((t) => `${n(t)}${t.px}px`);
+	const pairs: string[] = [];
+	for (let i = 0; i < s.texts.length; i++)
+		for (let j = i + 1; j < s.texts.length; j++) {
+			const a = s.texts[i];
+			const b = s.texts[j];
+			if (!a || !b) continue;
+			const r = inter(a.box, b.box);
+			if (r.w > 0 && r.h > 0) pairs.push(`${n(a)}×${n(b)} ${Math.round(r.w * r.h)}px²`);
+		}
+	const svg = s.svg;
+	const cut = s.texts
+		.filter(
+			(t) =>
+				t.box.x < svg.x - 0.5 ||
+				t.box.y < svg.y - 0.5 ||
+				t.box.x + t.box.w > svg.x + svg.w + 0.5 ||
+				t.box.y + t.box.h > svg.y + svg.h + 0.5
+		)
+		.map(n);
+	return { 'Q-3': small.join(' '), 'Q-4': pairs.join(' '), 'Q-4o': cut.join(' ') };
+}
+
+/** GitHub Actions の ::error 注記。1 件 per 字まで・max 件まで。改行は %0A（Actions の記録は読めなくても、注記は読める） */
+export function annotations(title: string, lines: string[], per = 4000, max = 9): string[] {
+	const out: string[] = [];
+	let cur = '';
+	for (const l of lines) {
+		if (cur && cur.length + l.length + 1 > per) {
+			out.push(cur);
+			cur = '';
+		}
+		cur += (cur ? '\n' : '') + l;
+	}
+	if (cur) out.push(cur);
+	return out
+		.slice(0, max)
+		.map(
+			(c, i) =>
+				`::error title=${title} ${i + 1}::${c.replace(/%/g, '%25').replace(/\r?\n/g, '%0A')}`
+		);
 }

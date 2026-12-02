@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+	annotations,
+	textIssues,
 	coverage,
 	median,
 	overlapArea,
@@ -122,5 +124,31 @@ describe('judgeStep', () => {
 			.filter((x) => !x.ok)
 			.map((x) => x.q);
 		expect(bad).toEqual(['Q-1', 'Q-2', 'Q-3', 'Q-3m', 'Q-4', 'Q-6']);
+	});
+});
+
+describe('textIssues（落ちた時の手がかり）', () => {
+	const t = (s: string, x: number, px = 13) => ({ box: { x, y: 0, w: 20, h: px }, px, s });
+	it('小さい字・重なる字の組・はみ出す字の名前を出す', () => {
+		const r = textIssues(
+			{
+				svg: { x: 0, y: 0, w: 100, h: 100 },
+				objects: [],
+				texts: [t('a', 0, 11), t('b', 10), t('c', 95)]
+			},
+			12
+		);
+		expect(r['Q-3']).toBe('「a」11px');
+		expect(r['Q-4']).toContain('「a」×「b」');
+		expect(r['Q-4o']).toBe('「c」');
+	});
+});
+
+describe('annotations（CI の注記）', () => {
+	it('改行を %0A にし、長いと分ける', () => {
+		const a = annotations('比べる', ['x\ty', '50%'], 4000, 9);
+		expect(a).toEqual(['::error title=比べる 1::x\ty%0A50%25']);
+		expect(annotations('比べる', ['aaaa', 'bbbb', 'cccc'], 9, 9)).toHaveLength(2);
+		expect(annotations('比べる', ['aaaa', 'bbbb', 'cccc'], 4, 2)).toHaveLength(2);
 	});
 });

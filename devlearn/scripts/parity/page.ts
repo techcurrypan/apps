@@ -26,7 +26,7 @@ export const SNAP = `(() => {
 		const m = el.getScreenCTM(); const k = m ? Math.hypot(m.a, m.b) : 1;
 		const px = Math.round(parseFloat(getComputedStyle(el).fontSize) * k * 100) / 100;
 		const cy = r.top + r.height / 2;
-		texts.push({ box: { x: r.left, y: cy - px / 2, w: r.width, h: px }, px });
+		texts.push({ box: { x: r.left, y: cy - px / 2, w: r.width, h: px }, px, s: el.textContent.trim().slice(0, 24) });
 	}
 	return { svg: R(svg.getBoundingClientRect()), objects, texts };
 })()`;
