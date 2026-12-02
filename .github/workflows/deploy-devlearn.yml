@@ -68,6 +68,19 @@ jobs:
       - name: 組み立て
         run: npm run build
 
+      - name: Playwright の Chromium を入れる
+        run: npx playwright install --with-deps chromium
+
+      # 本番の頁と試作 learn11 を同じ時刻・同じ窓で描き、数で比べる（D-28。learn-standard.md 22.4）。下回れば公開しない
+      - name: 試作と比べる（Q-1〜Q-8）
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          npm run preview > /tmp/preview.log 2>&1 &
+          for i in $(seq 1 90); do curl -sf -o /dev/null http://localhost:4173/_proto/tcp && break; sleep 2; done
+          curl -sf -o /dev/null http://localhost:4173/_proto/tcp || { cat /tmp/preview.log; exit 1; }
+          npm run parity -- --base http://localhost:4173
+
       - name: 配信物の秘密情報の検査
         run: npm run secrets
 
