@@ -32,6 +32,10 @@ jobs:
 
       - run: npm ci
 
+      # 試作 learn11 と、試作と比べるテストの線が変わっていないか（D-28）。変わっていたら公開しない
+      - name: 試作の凍結を確かめる
+        run: npm run frozen
+
       - name: 型定義を生成
         run: npm run gen
 
