@@ -37,6 +37,7 @@
 - Vite / vitest
 - 配信は Cloudflare Workers（静的アセット ＋ Worker）
 - Svelte 4 までの書き方（`export let`、`$:`、ストアによる状態）を使わない
+- **例外（D-28）**：学習画面は、試作 learn11 の `core.js`・`shell.html`（凍結。JavaScript）をそのまま組み立てて動かす。足すのは `src/learn3/` の `ext.js`・`host.js`・`host.css`・レッスンのファイルだけ（`docs/learn-standard.md` 第 22 章）。この 4 つは JavaScript でよい
 
 ## 4. 配信
 
@@ -148,6 +149,11 @@
 - 毎回、最初に `docs/decisions.md` の「利用者の指摘」を読み、未対応の物を今の段より先に直す
 
 ## 13. やってはいけないこと
+
+- **`docs/prototype/learn/` の凍結した物（`learn11.html`・`learn11-src/`・`limits.json`・`FROZEN.sha256`）と `scripts/frozen-check.ts`・CI の「試作の凍結を確かめる」「試作と比べる（Q-1〜Q-8）」の段を変える・消す・弱める（D-28。一覧の sha256 は `5d34e117f6b2996ae26212fa6b929f6ed95419657ec0a7d31a97a5e86fb490d1`。変える必要が出たら `DECISIONNEEDED`）**
+- **試作の `core.js`・`shell.html` を写して直す、部品ごとに作り直す（D-28。学習画面は試作のファイルそのものを動かす）**
+- **試作と比べるテスト Q-1〜Q-8 を通らないレッスンを、新しい画面で出す・見本にする（D-28）**
+- 判定者に、数で測れる物（大きさ・間・字・重なり・動き）を判定させる。同じ項目の直しを 4 回以上回す（D-28。数で測れる物は Q-1〜Q-8）
 
 - 完成条件を満たさないまま次の段へ進む
 - 段 8 で試作を使わずに街を一から書き直す。試作より見劣りする物を完成とする

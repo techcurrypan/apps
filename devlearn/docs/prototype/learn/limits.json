@@ -1,0 +1,22 @@
+{
+  "decision": "D-28",
+  "note": "試作 learn11 と比べる機械のテスト（learn-standard.md 第 22 章 Q-1〜Q-8）の線。この表はループが変えない（FROZEN.sha256 に入っている）。変える時は利用者の承認が要る",
+  "viewports": [[1440, 900], [1280, 720], [390, 844]],
+  "settleMs": 2600,
+  "Q1_objectAreaRatio": 0.95,
+  "Q2_coverageRatio": 0.95,
+  "Q3_minTextPx": 12,
+  "Q3_medianTextPxTolerance": 0.5,
+  "Q4_textOverlapPx2": 2,
+  "Q4_textOutside": 0,
+  "Q5_motionPixelRatio": 0.001,
+  "Q5_loopRestartExtraMs": 500,
+  "Q6_roundedRatio": 0.95,
+  "Q6_roundedMinPoints": 8,
+  "Q7_tipMs": 300,
+  "Q8_pixelDiffRatio": 0.005,
+  "Q8_channelTolerance": 16,
+  "types": { "stack": "tcp", "cluster": "k8s", "memory": "mem", "chart": "stat" },
+  "otherTypes": "min-of-four",
+  "samples": { "tcp": "net-101", "k8s": "k8s-101", "mem": "prg-006", "stat": "sta-019" }
+}

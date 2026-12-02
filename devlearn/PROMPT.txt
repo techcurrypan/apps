@@ -32,7 +32,9 @@ CI の設定はリポジトリの根の `.github/workflows/` に置く（ここ�
                      docs/game-design.md            段 4 の設計と第 15 章「街」
   段 9 接続        : docs/screen-design.md          第 3 章と第 10 章（画面の行き来）
   段 9-2 街の中    : docs/learn-standard.md         街の上に重ねるレッスンの板も全項目を満たす（LS-C4）
-  段 10-P learn11  : docs/learn-standard.md         第 15〜21 章（学習画面の第 3 版。最重要。D-25）
+  段 10-Q 試作そのもの : docs/learn-standard.md     第 22 章（試作 learn11 のファイルそのものを動かす・比べるテスト Q-1〜Q-8・凍結。最重要。D-28。第 20 章は使わない）
+                     docs/prototype/learn/limits.json・FROZEN.sha256（変えない）
+  段 10-P learn11  : docs/learn-standard.md         第 15〜19 章（第 3 版の中身。D-25。作り方は第 22 章が勝つ）
                      docs/prototype/learn/README.md learn11 の節（作りの元と移し方）
                      docs/prototype/learn/learn11.html を手元のブラウザで開き、#tcp #k8s #mem #stat の全ステップ・4 つの使い方・マウスを乗せた時を自分の目で見る
   段 10-B 入口     : docs/mastery-standard.md       第 9・10 章（初心者から・分かりやすさの数・AI で測る。D-26）
