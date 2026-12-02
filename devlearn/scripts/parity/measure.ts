@@ -1,0 +1,198 @@
+// 試作と比べるテスト Q-1〜Q-8（learn-standard.md 第 22.4。D-28）の、測った物から数を出す純粋な関数。
+// 線は docs/prototype/learn/limits.json（凍結）。ここでは線を持たず、渡された線で判定する。
+
+export type Box = { x: number; y: number; w: number; h: number };
+/** 図の中の物（#svg の中の [data-hit]・[data-term] の一番外側）。points は中の多角形の点の数の一番大きい物 */
+export type Obj = { box: Box; points: number };
+/** 図の中の字。px は画面の上の字の大きさ */
+export type Txt = { box: Box; px: number };
+/** 1 つのステップを、落ち着いた時に測った物 */
+export type Snap = { svg: Box; objects: Obj[]; texts: Txt[] };
+
+export type Limits = {
+	viewports: [number, number][];
+	settleMs: number;
+	Q1_objectAreaRatio: number;
+	Q2_coverageRatio: number;
+	Q3_minTextPx: number;
+	Q3_medianTextPxTolerance: number;
+	Q4_textOverlapPx2: number;
+	Q4_textOutside: number;
+	Q5_motionPixelRatio: number;
+	Q5_loopRestartExtraMs: number;
+	Q6_roundedRatio: number;
+	Q6_roundedMinPoints: number;
+	Q7_tipMs: number;
+	Q8_pixelDiffRatio: number;
+	Q8_channelTolerance: number;
+	types: Record<string, string>;
+	samples: Record<string, string>;
+};
+
+export function median(xs: number[]): number {
+	if (xs.length === 0) return 0;
+	const s = [...xs].sort((a, b) => a - b);
+	const m = Math.floor(s.length / 2);
+	return s.length % 2 ? (s[m] ?? 0) : ((s[m - 1] ?? 0) + (s[m] ?? 0)) / 2;
+}
+
+const area = (b: Box) => Math.max(0, b.w) * Math.max(0, b.h);
+
+function inter(a: Box, b: Box): Box {
+	const x = Math.max(a.x, b.x);
+	const y = Math.max(a.y, b.y);
+	return { x, y, w: Math.min(a.x + a.w, b.x + b.w) - x, h: Math.min(a.y + a.h, b.y + b.h) - y };
+}
+
+/** Q-2：物と字を囲む四角（図の中に切る）の面積 ÷ 図の面積 */
+export function coverage(s: Snap): number {
+	const bs = [...s.objects.map((o) => o.box), ...s.texts.map((t) => t.box)]
+		.map((b) => inter(b, s.svg))
+		.filter((b) => b.w > 0 && b.h > 0);
+	if (bs.length === 0 || area(s.svg) === 0) return 0;
+	const x0 = Math.min(...bs.map((b) => b.x));
+	const y0 = Math.min(...bs.map((b) => b.y));
+	const x1 = Math.max(...bs.map((b) => b.x + b.w));
+	const y1 = Math.max(...bs.map((b) => b.y + b.h));
+	return ((x1 - x0) * (y1 - y0)) / area(s.svg);
+}
+
+/** Q-4：字どうしが重なる面積の和（2 つずつ） */
+export function overlapArea(ts: Txt[]): number {
+	let sum = 0;
+	for (let i = 0; i < ts.length; i++)
+		for (let j = i + 1; j < ts.length; j++) {
+			const a = ts[i];
+			const b = ts[j];
+			if (!a || !b) continue;
+			const r = inter(a.box, b.box);
+			if (r.w > 0 && r.h > 0) sum += r.w * r.h;
+		}
+	return sum;
+}
+
+/** Q-4：図の外へ出る字の数（0.5px までは丸めの差として外に出ていない） */
+export function outsideCount(ts: Txt[], svg: Box, eps = 0.5): number {
+	return ts.filter(
+		(t) =>
+			t.box.x < svg.x - eps ||
+			t.box.y < svg.y - eps ||
+			t.box.x + t.box.w > svg.x + svg.w + eps ||
+			t.box.y + t.box.h > svg.y + svg.h + eps
+	).length;
+}
+
+/** Q-6：点が minPoints 以上の多角形を持つ物の割合。物が無ければ 1（比べる物が無い） */
+export function roundedRatio(objs: Obj[], minPoints: number): number {
+	if (objs.length === 0) return 1;
+	return objs.filter((o) => o.points >= minPoints).length / objs.length;
+}
+
+/** Q-5・Q-8：RGBA の画素の並び 2 つで、どれかの色が tol より違う画素の割合。大きさが違えば 1 */
+export function pixelDiffRatio(a: Uint8Array, b: Uint8Array, tol: number): number {
+	if (a.length !== b.length || a.length === 0) return 1;
+	let diff = 0;
+	const n = a.length / 4;
+	for (let i = 0; i < a.length; i += 4) {
+		if (
+			Math.abs((a[i] ?? 0) - (b[i] ?? 0)) > tol ||
+			Math.abs((a[i + 1] ?? 0) - (b[i + 1] ?? 0)) > tol ||
+			Math.abs((a[i + 2] ?? 0) - (b[i + 2] ?? 0)) > tol ||
+			Math.abs((a[i + 3] ?? 0) - (b[i + 3] ?? 0)) > tol
+		)
+			diff++;
+	}
+	return diff / n;
+}
+
+/** 1 つのステップの数（Q-1〜Q-4・Q-6） */
+export type StepMetrics = {
+	objectArea: number;
+	coverage: number;
+	minText: number;
+	medianText: number;
+	overlap: number;
+	outside: number;
+	rounded: number;
+};
+
+export function stepMetrics(s: Snap, minPoints: number): StepMetrics {
+	const px = s.texts.map((t) => t.px);
+	return {
+		objectArea: median(s.objects.map((o) => area(o.box))),
+		coverage: coverage(s),
+		minText: px.length ? Math.min(...px) : Infinity,
+		medianText: median(px),
+		overlap: overlapArea(s.texts),
+		outside: outsideCount(s.texts, s.svg),
+		rounded: roundedRatio(s.objects, minPoints)
+	};
+}
+
+/** 型の比べる相手：試作の同じ型の全ステップの中央の値 */
+export function medianMetrics(ms: StepMetrics[]): StepMetrics {
+	const pick = (k: keyof StepMetrics) => median(ms.map((m) => m[k]));
+	return {
+		objectArea: pick('objectArea'),
+		coverage: pick('coverage'),
+		minText: pick('minText'),
+		medianText: pick('medianText'),
+		overlap: pick('overlap'),
+		outside: pick('outside'),
+		rounded: pick('rounded')
+	};
+}
+
+/** 4 つの型に無い型の比べる相手：4 つの型の値のうち一番小さい物（limits.json の otherTypes） */
+export function minMetrics(ms: StepMetrics[]): StepMetrics {
+	const pick = (k: keyof StepMetrics) => Math.min(...ms.map((m) => m[k]));
+	return {
+		objectArea: pick('objectArea'),
+		coverage: pick('coverage'),
+		minText: pick('minText'),
+		medianText: pick('medianText'),
+		overlap: pick('overlap'),
+		outside: pick('outside'),
+		rounded: pick('rounded')
+	};
+}
+
+export type Verdict = { q: string; prod: number; proto: number; ok: boolean };
+
+const r3 = (x: number) => Math.round(x * 1000) / 1000;
+
+/** 本番の 1 ステップを、比べる相手（試作の同じステップ、または型の中央の値）と比べる（Q-1〜Q-4・Q-6） */
+export function judgeStep(prod: StepMetrics, proto: StepMetrics, L: Limits): Verdict[] {
+	const v = (q: string, p: number, t: number, ok: boolean): Verdict => ({
+		q,
+		prod: r3(p),
+		proto: r3(t),
+		ok
+	});
+	return [
+		v(
+			'Q-1',
+			prod.objectArea,
+			proto.objectArea,
+			prod.objectArea >= proto.objectArea * L.Q1_objectAreaRatio
+		),
+		v('Q-2', prod.coverage, proto.coverage, prod.coverage >= proto.coverage * L.Q2_coverageRatio),
+		v('Q-3', prod.minText, L.Q3_minTextPx, prod.minText >= L.Q3_minTextPx),
+		v(
+			'Q-3m',
+			prod.medianText,
+			proto.medianText,
+			prod.medianText >= proto.medianText - L.Q3_medianTextPxTolerance
+		),
+		v('Q-4', prod.overlap, L.Q4_textOverlapPx2, prod.overlap <= L.Q4_textOverlapPx2),
+		v('Q-4o', prod.outside, L.Q4_textOutside, prod.outside <= L.Q4_textOutside),
+		v('Q-6', prod.rounded, proto.rounded, prod.rounded >= proto.rounded * L.Q6_roundedRatio)
+	];
+}
+
+/** Q-2 の全ステップの中央の値 */
+export function judgeCoverageMedian(prod: StepMetrics[], proto: StepMetrics[], L: Limits): Verdict {
+	const p = median(prod.map((m) => m.coverage));
+	const t = median(proto.map((m) => m.coverage));
+	return { q: 'Q-2m', prod: r3(p), proto: r3(t), ok: p >= t * L.Q2_coverageRatio };
+}
