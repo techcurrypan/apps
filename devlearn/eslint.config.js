@@ -37,6 +37,11 @@ export default defineConfig(
 		}
 	},
 	{
+		// 学習画面の JavaScript（D-28）は凍結した core.js と同じ頁の中で core.js の名前で動くので、型の検査を外す（@ts-nocheck）
+		files: ['src/learn3/**/*.js'],
+		rules: { '@typescript-eslint/ban-ts-comment': 'off' }
+	},
+	{
 		// Override or add rule settings here, such as:
 		// 'svelte/button-has-type': 'error'
 		rules: {}
