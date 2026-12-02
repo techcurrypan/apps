@@ -1,3 +1,4 @@
+// @ts-nocheck -- 試作 learn11 の core.js と同じ 1 つの頁の中で、core.js の名前を使って動く JavaScript（D-28。型は持たない）
 // 本番とのつなぎ（learn-standard.md 22.3）。図・本文・動きに手を入れない。
 // - 学習の記録：やってみるのやることを全て終えたら修了（今の本番と同じ鍵 devlearn.progress と形 { v: 1, done }）。合格で街に建つ（D-27。街は記録を読んで育つ）
 // - 配色：本番の選び（devlearn.theme）で始め、配色の釦で替えたらその選びを残す

@@ -1,7 +1,7 @@
 // 試作と比べるテスト Q-1〜Q-8（learn-standard.md 第 22.4。D-28）。CI の「試作と比べる（Q-1〜Q-8）」と、配信の後に公開 URL で流す。
 //   npx tsx scripts/parity/run.ts --self                 試作を試作と比べる（道具の確かめ。全て通るはず）
 //   npx tsx scripts/parity/run.ts --base <URL>           本番の _proto/<題> を試作と比べる（Q-8）＋ done.ts のレッスンを Q-1〜Q-7
-//   オプション：--lessons net-101,k8s-101（done.ts の中から選ぶ）・--vp 1440x900（窓を 1 つに。手元で急ぐ時だけ）・--out <json>
+//   オプション：--lessons net-101,k8s-101（done.ts の中から選ぶ）・--vp 1440x900（窓を 1 つに）・--skip-q8（手元で急ぐ時だけ）・--out <json>
 // 線は docs/prototype/learn/limits.json（凍結）。時刻は Playwright の時計で止め、試作と本番を同じだけ進める。
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -33,6 +33,8 @@ const opt = (k: string) => {
 	return i >= 0 ? args[i + 1] : undefined;
 };
 const SELF = args.includes('--self');
+/** 手元で急ぐ時だけ：Q-8（試作の 4 本の組み立て）を飛ばす。CI では使わない */
+const SKIP_Q8 = args.includes('--skip-q8');
 const BASE = (opt('--base') ?? '').replace(/\/$/, '');
 const OUT = opt('--out') ?? 'docs/progress/parity/last.json';
 const VPS: [number, number][] = opt('--vp')
@@ -182,9 +184,24 @@ async function main() {
 		: DONE.filter((d) => !ONLY || ONLY.includes(d.id));
 	for (const vp of VPS) {
 		const V = `${vp[0]}x${vp[1]}`;
-		// 試作の 4 本（比べる相手）
+		// 試作の 4 本（比べる相手）。要る物だけ測る（Q-8 か、型の比べる相手が 4 つの型に無い時は 4 本とも）
+		const needAll =
+			SELF ||
+			!SKIP_Q8 ||
+			lessons.some((l) => !LIM.types[l.type] && !Object.values(LIM.samples).includes(l.id));
+		const need = new Set<string>(
+			needAll
+				? PROTO_IDS
+				: lessons.map(
+						(l) =>
+							Object.entries(LIM.samples).find(([, v]) => v === l.id)?.[0] ??
+							LIM.types[l.type] ??
+							''
+					)
+		);
 		const proto: Record<string, StepRec[]> = {};
-		for (const p of PROTO_IDS) proto[p] = await measure(browser, `${PROTO}#${p}-still`, vp);
+		for (const p of PROTO_IDS)
+			if (need.has(p)) proto[p] = await measure(browser, `${PROTO}#${p}-still`, vp);
 		const typeRef = (type: string): StepMetrics => {
 			const p = LIM.types[type];
 			if (p && proto[p]) return medianMetrics(proto[p].map((r) => r.metrics));
@@ -205,7 +222,7 @@ async function main() {
 			}
 		};
 		// Q-8：本番の組み立てで作った試作の 4 本と learn11.html（--self では、試作をもう一度開いて同じ絵になるか）
-		for (const p of PROTO_IDS) {
+		for (const p of SKIP_Q8 ? [] : PROTO_IDS) {
 			if (SELF) q8(p, await measure(browser, `${PROTO}#${p}-still`, vp), proto[p] ?? []);
 			else if (BASE)
 				q8(`_proto/${p}`, await measure(browser, `${BASE}/_proto/${p}#still`, vp), proto[p] ?? []);
