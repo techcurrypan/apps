@@ -1,22 +1,31 @@
 # Run Claude Code until all phases are done.
 # Stops only when: all phases are done (ALLDONE) or a spec decision is needed (DECISIONNEEDED).
 # Everything else (usage limit, model or network errors, runs that made no progress) waits and retries.
+# Waits grow 20 -> 40 -> 60 min while the same problem repeats, and go back to 20 after a commit.
 # Keeps the PC awake while running. Every run's output is saved to a log file.
 # Usage:
 #   cd X:\git\apps
 #   Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process -Force
-#   .\loop.ps1
+#   .\loop.ps1                               # Opus 5.5, effort high (default)
+#   .\loop.ps1 -Model claude-sonnet-5-5      # use Sonnet 5.5 instead (lasts longer on usage, less deep)
+#   .\loop.ps1 -Effort medium                # less thinking per run
+param(
+    [string]$Model  = "claude-opus-5-5",   # Needs Claude Code v2.1.280 or later.
+    [ValidateSet("low", "medium", "high", "xhigh", "max")]
+    [string]$Effort = "high"
+)
+
+# Do NOT use fable here: in -p mode, Fable can bill usage credits without asking.
+if ($Model -match "(?i)fable|mythos") {
+    Write-Host "Fable / Mythos models must not be used in this loop (-p mode can bill usage credits). Use claude-opus-5-5 or claude-sonnet-5-5." -ForegroundColor Red
+    exit 1
+}
 
 $Repo       = "X:\git\apps\devlearn"
 $LogDir     = Join-Path $env:USERPROFILE "devlearn-loop-logs"   # outside the repository
-$WaitMin    = 20      # wait after a limit or an error
+$WaitSteps  = @(20, 40, 60)   # minutes; the last one repeats
 $MaxRuns    = 3000
 $PromptFile = "PROMPT.txt"
-
-# Opus 5.5 pinned. Needs Claude Code v2.1.280 or later.
-# Do NOT use fable here: in -p mode, Fable can bill usage credits without asking.
-$Model  = "claude-opus-5-5"
-$Effort = "high"
 
 # Keep the PC awake (no sleep) while this script runs. Released when the window is closed.
 Add-Type -Namespace Win32 -Name Power -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint esFlags);'
@@ -31,7 +40,10 @@ if (-not (Test-Path $PromptFile)) {
     exit 1
 }
 
-function Wait-Minutes($min, $why) {
+$waitIndex = 0
+function Wait-Backoff($why) {
+    $min = $WaitSteps[[Math]::Min($script:waitIndex, $WaitSteps.Count - 1)]
+    $script:waitIndex++
     Write-Host ("{0}  {1} Waiting {2} min, then resuming." -f (Get-Date -Format 'MM/dd HH:mm'), $why, $min) -ForegroundColor Yellow
     Start-Sleep -Seconds ($min * 60)
 }
@@ -65,23 +77,24 @@ for ($i = 1; $i -le $MaxRuns; $i++) {
         break
     }
     if ($before -ne $after) {
-        # The run made a commit: keep going.
+        # The run made a commit: keep going, and reset the waits.
         $noProgress = 0
+        $waitIndex = 0
         Start-Sleep -Seconds 30
         continue
     }
     # No new commit: find out why, then wait or retry.
     if ($out -match "(?i)usage limit|session limit|rate limit|hit your limit|limit reached|limit will reset|resets at|out of (credits|usage)|credit balance") {
-        Wait-Minutes $WaitMin "Usage limit."
+        Wait-Backoff "Usage limit."
         continue
     }
     if ($out -match "(?i)not a recognized model|issue with the selected model|does not support this model|overloaded|API Error|ECONNRESET|ETIMEDOUT|fetch failed|network error") {
-        Wait-Minutes $WaitMin "Model, API or network error (see the log)."
+        Wait-Backoff "Model, API or network error (see the log)."
         continue
     }
     $noProgress++
     if ($noProgress -ge 2) {
-        Wait-Minutes $WaitMin ("No new commit in {0} runs in a row (see the logs)." -f $noProgress)
+        Wait-Backoff ("No new commit in {0} runs in a row (see the logs)." -f $noProgress)
     } else {
         Start-Sleep -Seconds 60
     }
