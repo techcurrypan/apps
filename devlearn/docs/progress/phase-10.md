@@ -1,16 +1,34 @@
 # 段 10　本文
 
-状態: **進行中**（10-0 済。**今は 10-P（D-25。learn11 を本番の部品に）**。順は 10-P → 10-B → 10-R → 10-C → 9-2 → 10-D → 10-E → 10-W → 11 → 12。止まらない）
+状態: **進行中**（10-0 済。**今は 10-Q（D-28。試作 learn11 のファイルそのものを動かす）**。10-P の手順 3〜11 は 10-Q に置き換わった。順は 10-Q → 10-B → 10-R → 10-C → 9-2 → 10-D → 10-E → 10-W → 11 → 12。止まらない）
 
-## 次の実行が読む所（10-P。2026-11-28 の 4 回目の実行で更新）
+## 次の実行が読む所（10-Q。2026-12-03 の実行で更新）
 
-1. `docs/learn-standard.md` 第 15.1（P-1〜P-9）・第 16 章・第 17 章（panel・bar・sphere）・第 19 章・第 21 章
-2. この頁の「10-P」の表（下）。見本 1（net-101）・見本 2（k8s-101）・memory の題（prg-006）は `/lesson/<id>` で第 3 版の画面で開く
-3. 手順 3 は済（27 回目で A・B とも 20/20）。部品を変えたら `look-kit.ts` で撮り直し、同じ判定を頼む
-4. **memory の題 prg-006 は済**（JavaScript。12 ステップ・言葉 34 語・コードの札・参照の矢印・試す・本物の JavaScript のやってみる・思い出す 5 問）。公開 URL の `look-learn.ts` の 5 つの測りが net-101・k8s-101・prg-006 で全て o（配信 `5b7db9d`。prg-006 の T3 はこの実行の最後のコミットで直した → 次の実行の最初に公開 URL で `--terms prg-006` を確かめる）
-5. 手順 9 の残り：**`sta`（stat。型 chart。P-7）の題**を第 3 版で書く。題は `sta-019`「標本平均の分布」（curriculum.md 第 5 章。試作 `learn11-src/stat.js` が下限）。要る物：Scene3 に `panel`（グラフの段。母集団＝青緑・標本＝青・平均＝橙）と段の中のヒストグラム（`Bar`）・正規の曲線・95% の帯・標本の粒（`Sphere`）。値は種つきの擬似乱数で前もって決める（乱数で決めない。CLAUDE.md 第 8 章）。言葉 `terms/sta.ts`。試す（n・日数・母集団の形）・やってみる（sta-019 は calc。道具は決める → decisions.md に書く）・思い出す
-6. 手順 10 の判定：`npx tsx scripts/look-v3.ts <URL> <id>` で公開 URL を撮り、試作の P-1〜P-9 と比べて判定者 2 人に頼む（prg-006 は P-6 と比べる）
-7. `explanation-standard.md` 第 10・11 章・検査 41〜48（本文を書く時）
+1. `docs/learn-standard.md` 第 22 章（全て。22.4 Q-1〜Q-8・22.7 完成の線）と `decisions.md` D-28
+2. この頁の「10-Q」の表（下）。手順 1〜5 は済、手順 6 は見本 4 本とも `done.ts` に入った（prg-006 は公開の確かめ待ち）
+3. **最初に**：公開 URL の「配信：」が origin/main の最新か。違えば CI の注記（`https://api.github.com/repos/techcurrypan/apps/check-runs/<job id>/annotations`。誰でも読める。API は 1 時間 60 回までなので待つ時は公開 URL の「配信：」を見る）で落ちた物を読み、直す
+4. 手元で測る：`npm run build` → `npx wrangler dev .svelte-kit/cloudflare/_worker.js --port 4173` → `npx tsx scripts/parity/run.ts --base http://127.0.0.1:4173 --skip-q8 --cache-proto`（手元の wrangler は `/_proto/*` を 404 にするので Q-8 は CI で）。落ちたステップは `scripts/parity/objs.ts <URL> <ステップ>`（物の四角）と `why.ts`。`npm run test` は `.svelte-kit` を消すので、測る前に組み立て直す
+5. CI の Linux は字の形が手元（Windows）と違う。式の分解は `anatomyFit`（`ext.js`）を使う。札を図の右の端に寄せる時は `tw` の見積もりで 992 を越えないように置く
+6. 次は手順 7（本文の検査をレッスンのファイルへ：`content:check` が `node:vm` で core.js・ext.js・`src/learn3/lessons/*.js` を読む。読み方は `scripts/learn3-ext.test.ts` の `load` が手本）→ 手順 9（古い第 3 版の部品を外す）→ 手順 10（判定）→ 手順 11
+7. `explanation-standard.md` 第 10・11 章・検査 41〜48（手順 7 で当てる）
+
+## 10-Q　試作 learn11 のファイルそのものを動かす（D-28。2026-12-02 に始めた。進行中）
+
+合否は `docs/learn-standard.md` 22.7 の 1〜5。
+
+| 手順 | 状態 | コミット |
+|---|---|---|
+| 1 凍結の確かめ | 済（CI の「試作の凍結を確かめる」。`npm run frozen` が通る） | `e56f5e3` ほか |
+| 2 比べる道具 `scripts/parity/` | 済（試作を試作と比べて全て通る。落ちた時の手がかり：字の名前 `textIssues`・CI の注記 `annotations`・物の四角 `objs.ts`） | `3031588`・`8a3bf60`・`b554559` |
+| 3 組み立て `scripts/build-learn3.ts` | 済（頁の中の core.js が凍結の値と同じかを確かめる） | — |
+| 4 Q-8 | 済（CI で `_proto/` の 4 本と learn11.html が 0.5% 以下） | — |
+| 5 CI に「試作と比べる」 | 済。12-02 の `0c4076e`・`e1f01ae` は CI の Linux で式の分解が数 px 重なり落ちていた（公開が `22b4d5b` で止まっていた）→ 注記で読み、`anatomyFit` と sta-019 の母集団の動きで直した（`b554559`） | `3031588`・`b554559` |
+| 6 見本 4 本 | net-101・k8s-101・sta-019 は済（`0c4076e`・`e1f01ae`）。**prg-006（2026-12-03）**：mem.js を写し、本文・コード・言葉を JavaScript に（数と出力は Node.js v24.19.0 で取った。`decisions.md` 2026-12-03）。札の置き場・席の「＋N」・自分を指す矢印・矢印の上の点を直し、手元で 3 つの窓の Q-1〜Q-7 が全て通る（4 本で 1332 項目）。やってみるはこのブラウザの JavaScript で走らせる（`scripts/learn3-prg006.test.ts`：node -i と同じ出力・誤り） | この実行のコミット |
+| 7 本文の検査をレッスンのファイルへ | 未 | |
+| 8 見せる物 | 済（トップの見本 net-101・地図の見本は `done.ts`・旧版の印） | `0c4076e` |
+| 9 古い第 3 版の部品を外す | 未 | |
+| 10 判定（数で測れない物） | 未 | |
+| 11 公開 URL で Q-1〜Q-8 と記録 | 未 | |
 
 ## 10-P　試作 learn11 を本番に移す（D-25。2026-11-26 に始めた。進行中）
 

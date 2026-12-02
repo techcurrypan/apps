@@ -10,6 +10,7 @@ export type DoneLesson = { id: string; type: ViewType | string; title: string };
 export const DONE: DoneLesson[] = [
 	{ id: 'net-101', type: 'stack', title: 'TCP で送って ACK が返るまで' },
 	{ id: 'k8s-101', type: 'cluster', title: 'Pod が落ちても戻るのはなぜか' },
+	{ id: 'prg-006', type: 'memory', title: '同じ物を指す変数' },
 	{ id: 'sta-019', type: 'chart', title: '平均はどれくらいぶれるか' }
 ];
 

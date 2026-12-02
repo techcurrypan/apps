@@ -27,14 +27,25 @@ const DUMP = `(() => {
 
 async function main() {
 	const browser = await chromium.launch();
-	const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+	const ctx = await browser.newContext({
+		viewport: { width: w, height: h },
+		deviceScaleFactor: 1,
+		colorScheme: 'light',
+		reducedMotion: 'no-preference'
+	});
 	await ctx.addInitScript(() => localStorage.setItem('dl11.guide', '1'));
 	const page = await ctx.newPage();
 	await page.clock.install({ time: new Date('2026-12-01T00:00:00Z') });
 	await page.clock.pauseAt(new Date('2026-12-01T00:00:01Z'));
 	await page.goto(url);
 	await page.clock.runFor(200);
-	await page.evaluate(`window.__s.setMode('watch'); window.__s.go(${Number(stepS)});`);
+	// run.ts の measure と同じ順と時刻で、0 から目当てのステップまで進める（ステップを飛ばすと時刻が揃わない）
+	for (let i = 0; i <= Number(stepS); i++) {
+		await page.evaluate(`window.__s.setMode('watch'); window.__s.go(${i});`);
+		if (i === Number(stepS)) break;
+		const dur = (await page.evaluate(`window.__s.L().steps[${i}].dur || 5000`)) as number;
+		await page.clock.runFor(dur + 2600 + 500);
+	}
 	await page.clock.runFor(2600);
 	for (const o of (await page.evaluate(DUMP)) as { id: string; area: number; box: string }[])
 		console.log(`${o.area}\t${o.id}\t${o.box}`);

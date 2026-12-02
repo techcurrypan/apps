@@ -9,7 +9,7 @@
   const CODE = ['let a = [1, 2]', 'let b = a', 'b.push(3)', 'console.log(a)', '', 'function add(xs) {', '  xs = xs.concat([4])', '  return xs', '}', 'let c = add(a)', 'a = null', 'b = null', '', 'let d = []', 'd.push(d)', 'd = null'];
   const CX = 20, CW = 300, LY = (n) => 70 + (n - 1) * 31;
   const FX = 346, FW = 240, OX = 614, OW = 366;
-  const FY = { mod: 52, add: 330 }; const OY = { L1: 52, L2: 236, T: 420, L3: 420 };
+  const FY = { mod: 52, add: 330 }; const OY = { L1: 104, L2: 284, T: 462, L3: 104 };
   const ID = { L1: '#1', L2: '#2', T: '#3', L3: '#4' };
   // 指す矢印が 0 本の物の札（JavaScript では、辿れなくなった物は GC が回った時に片付く）
   const FREED = '参照 0 ・ 辿れない';
@@ -21,8 +21,15 @@
     const d = `M${x1.toFixed(1)} ${y1.toFixed(1)}C${(x1 + dx).toFixed(1)} ${y1.toFixed(1)} ${(x2 - dx).toFixed(1)} ${y2.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
     // 引き終えた矢印の上を、点が名前から物へ流れ続ける（learn-standard.md「線の上を点が流れ続ける」。STEP_T はステップの時刻）
     const bz = (u) => { const v = 1 - u; return [v * v * v * x1 + 3 * v * v * u * (x1 + dx) + 3 * v * u * u * (x2 - dx) + u * u * u * x2, v * v * v * y1 + 3 * v * v * u * y1 + 3 * v * u * u * y2 + u * u * u * y2]; };
-    let dots = ''; if (k > .97 && o.flow !== false) for (let j = 0; j < 2; j++) { const [qx, qy] = bz(((STEP_T / 1600) + j / 2) % 1); dots += `<circle cx="${qx.toFixed(1)}" cy="${qy.toFixed(1)}" r="${(5 * UIK).toFixed(1)}" style="fill:${c};stroke:var(--ink);stroke-width:${UIK.toFixed(2)}"/>`; }
+    let dots = ''; if (k > .97 && o.flow !== false) for (let j = 0; j < 3; j++) { const [qx, qy] = bz(((STEP_T / 1600) + j / 3) % 1); dots += `<circle cx="${qx.toFixed(1)}" cy="${qy.toFixed(1)}" r="${(6.5 * UIK).toFixed(1)}" style="fill:${c};stroke:var(--ink);stroke-width:${UIK.toFixed(2)}"/>`; }
     return `<path d="${d}" pathLength="1" style="fill:none;stroke:${c};stroke-width:${o.w || 2.4};stroke-dasharray:1;stroke-dashoffset:${(1 - k).toFixed(3)};opacity:${o.op ?? 1};stroke-linecap:round"/>` + (k > .97 ? `<g style="opacity:${o.op ?? 1}">${head(x2, y2, 0, c, 10)}${dots}</g>` : ''); }
+  // 自分を指す矢印：席から台の下を回り、台の左の端へ戻る（線の上を点が流れる）
+  function loop(a, b, c, k = 1, o = {}) { const [x1, y1] = a, [x2, y2] = b; const p1 = [x1 + 60, y1 + 170], p2 = [x2 - 110, y2 + 70];
+    const d = `M${x1.toFixed(1)} ${y1.toFixed(1)}C${p1[0].toFixed(1)} ${p1[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+    const bz = (u) => { const v = 1 - u; return [v * v * v * x1 + 3 * v * v * u * p1[0] + 3 * v * u * u * p2[0] + u * u * u * x2, v * v * v * y1 + 3 * v * v * u * p1[1] + 3 * v * u * u * p2[1] + u * u * u * y2]; };
+    let dots = ''; if (k > .97 && o.flow !== false) for (let j = 0; j < 3; j++) { const [qx, qy] = bz(((STEP_T / 1600) + j / 3) % 1); dots += `<circle cx="${qx.toFixed(1)}" cy="${qy.toFixed(1)}" r="${(6.5 * UIK).toFixed(1)}" style="fill:${c};stroke:var(--ink);stroke-width:${UIK.toFixed(2)}"/>`; }
+    const [hx, hy] = bz(.97), ang = Math.atan2(y2 - hy, x2 - hx);
+    return `<path d="${d}" pathLength="1" style="fill:none;stroke:${c};stroke-width:2.4;stroke-dasharray:1;stroke-dashoffset:${(1 - k).toFixed(3)};opacity:${o.op ?? 1};stroke-linecap:round"/>` + (k > .97 ? `<g style="opacity:${o.op ?? 1}">${head(x2, y2, ang, c, 10)}${dots}</g>` : ''); }
   function code(cur, done = [], out = []) { let s = slab(CX, 20, CW, 552, { c: '#3a3f4a', fill: '#16181d', stroke: '#2a2e36', d: 9, r: 16 }) + T(CX + 16, 42, 'main.js', { size: 12, w: 700, mono: true, fill: '#8a93a3' });
     const curs = [].concat(cur || []);
     CODE.forEach((ln, i) => { const n = i + 1, y = LY(n); const on = curs.includes(n);
@@ -38,12 +45,12 @@
     s += rprism(rrectPts(-130, -75, 260, 150, 26), 0, 12, o.hl ? C.blue : C.gray, { topPct: o.hl ? 16 : 8 }, L);
     vars.forEach((v, i) => { const c = v.c || VC[i % 3]; const vo = v.op ?? 1; s += `<g style="opacity:${vo}">` + rprism(rrectPts(-75 + i * 75 - 20, 15 - 20, 40, 40, 9, 3), 12, 34, c, { topPct: v.hl ? 40 : 24, shadow: false }, L);
       const tp = varTop(f, i, o.dy || 0); s += T(tp[0], tp[1] - 12, v.n, { a: 'middle', size: 19, w: 800, mono: true, halo: true });
-      if (v.val !== undefined) s += badge(tp[0], tp[1] - 40, v.val, C.gray, { center: true, mono: true, size: 12.5 }); s += '</g>'; });
+      if (v.val !== undefined) s += badge(tp[0], tp[1] - 14 - 30 * UIK, v.val, C.gray, { center: true, mono: true, size: 12.5 }); s += '</g>'; });
     const bp = L(130, 75, 12); s += tag(bp[0] - 40, bp[1] + 22, f === 'mod' ? 'フレーム（一番外）' : 'フレーム add()', { size: 13.5, dot: o.hl ? C.blue : C.gray, mono: true });
     return s + '</g>'; }
   // リストの物：等角の台に、立方体のマスが並ぶ
-  const OS = .84, ANC = {};
-  function objCard(k, o) { const capAll = Math.max(1, o.cap ?? o.vals.length); const cap = capAll > 8 ? 7 : capAll; const more = capAll - cap; const freed = o.ref === 0; const Lc = (more ? 8 : cap) * 44; const cx = OX + OW / 2 - 30, cy = OY[k] + 66; const L = localProj(cx, cy, OS);
+  const OS = .84, ANC = {}, SEAT0 = {};
+  function objCard(k, o) { const capAll = Math.max(1, o.cap ?? o.vals.length); const cap = capAll > 8 ? 7 : capAll; const more = capAll - cap; const freed = o.ref === 0 && !o.fresh; const Lc = (more ? 8 : cap) * 44; const cx = OX + OW / 2 - 30, cy = OY[k] + 66 + (o.dy || 0); const L = localProj(cx, cy, OS);
     const c = freed ? C.red : o.hl ? C.blue : C.gray; let s = `<g style="opacity:${o.op ?? 1};cursor:help" data-term="list">`;
     s += rprism(rrectPts(-Lc / 2 - 14, -34, Lc + 28, 68, 18), 0, 12, c, { topPct: o.hl ? 16 : 8, dash: freed ? `${6 * UIK} ${5 * UIK}` : undefined }, L);
     for (let i = 0; i < cap; i++) { const x = -Lc / 2 + 22 + i * 44; const used = i < o.vals.length; const v = o.vals[i];
@@ -52,11 +59,17 @@
       else s += `<polygon points="${ptsS(rectPts(x - 15, -15, 30, 30).map((q) => L(q[0], q[1], 12)))}" style="fill:none;stroke:var(--dim);stroke-width:${1.2 * UIK};stroke-dasharray:${4 * UIK} ${3 * UIK}"/>`; }
     if (more) { const mp = L(-Lc / 2 + 22 + 7 * 44, 0, 12); s += T(mp[0], mp[1] + 5, `＋${more}`, { a: 'middle', size: 13, w: 800, mono: true, fill: 'var(--mut)', halo: true }); }
     const tpt = L(-Lc / 2 - 14, -34, 12), rpt = L(Lc / 2 + 14, -34, 12), bpt = L(Lc / 2 + 14, 34, 12);
-    s += tag(tpt[0] + 10, tpt[1] - 22, `配列 ${ID[k]} ・ JSArray`, { size: 12.5, dot: c });
-    s += badge(rpt[0] - 30, rpt[1] - 40, freed ? FREED : `参照 ${o.ref}`, freed ? C.red : o.ref > 1 ? C.orange : C.green, { center: true, size: 13 });
-    s += T(bpt[0] - 10, bpt[1] + 22, `長さ ${o.vals.length} ・ 席 ${capAll} ・ 空き ${capAll - o.vals.length}`, { a: 'end', size: 12.5, w: 700, mono: true, fill: 'var(--mut)', halo: true });
-    if (o.note) s += badge(bpt[0] - 10, bpt[1] + 48, o.note, o.noteC || C.blue, { size: 12.5 });
-    ANC[k] = L(-Lc / 2 - 14, 34, 6);
+    // 上の札の段：名前・長さ・席の札と、指す矢印の数の札を 1 段に並べる（図の右の端を越えない）
+    const tagTxt = `配列 ${ID[k]} ・ 長さ ${o.vals.length} ・ 席 ${capAll}`, refTxt = freed ? FREED : `参照 ${o.ref}`;
+    const tagW = tw(tagTxt, 12.5 * UIK) + 32 * UIK, refW = tw(refTxt, 13 * UIK) + 18 * UIK, gap = 8 * UIK;
+    const rx0 = Math.min(tpt[0] - 95 * UIK, 992 - tagW - gap - refW), ry = tpt[1] - 22;
+    s += tag(rx0, ry, tagTxt, { size: 12.5, dot: c, left: true });
+    s += badge(rx0 + tagW + gap, ry, refTxt, freed ? C.red : o.ref > 1 ? C.orange : o.ref === 0 ? C.gray : C.green, { size: 13 });
+    // 下の札：空きの席と、次の push で置き場を取り直すか（下に別の物の札が来るステップでは foot: false）
+    const foot = (o.foot ?? true) && capAll > 1;
+    if (foot) s += T(L(-Lc / 2 - 14, 34, 12)[0] + 24, bpt[1] + 22, `空き ${capAll - o.vals.length} ・ 次の push は${capAll > o.vals.length ? '取り直さない' : '取り直す'}`, { size: 12.5, w: 700, fill: 'var(--mut)', halo: true });
+    if (o.note) s += capAll <= 2 ? badge(bpt[0] + 14, bpt[1] - 22, o.note, o.noteC || C.blue, { size: 12.5 }) : badge(Math.min(bpt[0] - 10, 992 - tw(o.note, 12.5 * UIK) - 18 * UIK), bpt[1] + (foot ? 48 : 14), o.note, o.noteC || C.blue, { size: 12.5 });
+    ANC[k] = L(-Lc / 2 - 14, 34, 6); SEAT0[k] = L(-Lc / 2 + 22, 0, 38);
     return s + '</g>'; }
   const ptr = (f, i, k, c = C.blue, prog = 1, o = {}) => curve(varTop(f, i, o.dy || 0), o.to || anchor(k), c, prog, o);
   function heads() { return T(FX, 26, 'スタック（名前の置き場）', { size: 12, w: 700, fill: 'var(--mut)' }) + T(OX, 26, 'ヒープ（物の置き場）', { size: 12, w: 700, fill: 'var(--mut)' }); }
@@ -84,8 +97,7 @@
       callout: ['知っておくと便利', '中の 1 と 2 のような小さな整数は、物を作らずに席の中へ直に書かれる。文字列や配列は物で、席には在りかが入る。'],
       changes: [['+', '配列の物（#1・矢印 1）'], ['+', '名前 a']],
       deep: '<p>V8（Node.js v24.19.0 の中。版 13.6）の配列 <code>JSArray</code> は、長さ <code>length</code> と要素の置き場 <code>elements</code>（<code>FixedArray</code>）を持つ。<code>%DebugPrint([1, 2])</code> は <code>FixedArray[2]</code> と <code>PACKED_SMI_ELEMENTS (COW)</code> を出した。SMI は席に直に書く小さな整数、COW は書き換えるまで置き場を共有する印。</p>',
-      draw(t) { let s = code(1) + heads(); s += objCard('L1', { ...L12, ref: t > 1500 ? 1 : 0, op: P(t, 100, 500), note: t < 1500 ? 'できたて' : '', noteC: C.green });
-        if (t < 1500) s = s.replace(FREED, '参照 0');
+      draw(t) { let s = code(1) + heads(); s += objCard('L1', { ...L12, ref: t > 1500 ? 1 : 0, fresh: t < 1500, op: P(t, 100, 500), note: t < 1500 ? 'できたて' : '', noteC: C.green });
         s += frameCard('mod', [{ n: 'a', op: P(t, 1500, 300) }]); if (t > 1500) s += ptr('mod', 0, 'L1', C.blue, P(t, 1600, 600));
         return s; } },
     { kind: 'mech', short: 'b = a', title: '2 行目：b = a は写さない。矢印が 1 本増えるだけ', cam: [0, 0, 1000, 600], dur: 3800,
@@ -107,9 +119,9 @@
       deep: '<p>V8 13.6 の <code>src/objects/js-objects.h</code> の <code>NewElementsCapacity(old) = old + (old &gt;&gt; 1) + 16</code>。push で長さ 3 が要るので 3 + 1 + 16 = 20。Node.js v24.19.0 の <code>%DebugPrint</code> で <code>FixedArray[20]</code> を確かめた。取り直すのは置き場だけで、配列の物の在りかは変わらないので、指している名前はそのまま使える。</p>',
       draw(t) { const grown = t > 1400; let s = code(t < 3400 ? 3 : 4, [1, 2, 3].filter((n) => n < (t < 3400 ? 3 : 5)), t > 3600 ? [['[ 1, 2, 3 ]', 5, P(t, 3600, 300)]] : []) + heads();
         s += frameCard('mod', [{ n: 'a' }, { n: 'b', hl: t < 1400 }]);
-        const o = grown ? { vals: t > 2600 ? ['1', '2', '3'] : ['1', '2'], cap: 20, ref: 2, hl: true, newIdx: t > 2600 ? 2 : -1, note: t < 2600 ? '席 2 → 20' : '', noteC: C.orange } : { ...L12, ref: 2, hl: true, note: '満杯', noteC: C.red };
+        const o = grown ? { vals: t > 2600 ? ['1', '2', '3'] : ['1', '2'], cap: 20, ref: 2, hl: true, newIdx: t > 2600 ? 2 : -1, note: t < 4200 ? '席 2 → 20' : '', noteC: C.orange } : { ...L12, ref: 2, hl: true, note: '満杯', noteC: C.red };
         s += objCard('L1', o) + ptr('mod', 0, 'L1') + ptr('mod', 1, 'L1', C.orange);
-        if (t > 2200 && t < 2600) s += chip(OX + 14 + 2 * 42 + 19, OY.L1 + 57 - 40 * (1 - P(t, 2200, 400)), 30, 26, '3', C.blue);
+        if (t > 2200 && t < 2600) s += badge(OX + 14 + 2 * 42 + 19, OY.L1 + 57 - 40 * (1 - P(t, 2200, 400)), '3', C.blue, { center: true, mono: true, size: 14 });
         return s; } },
     { kind: 'mech', short: '呼ぶ', title: '10 行目：add(a) を呼ぶとフレームを積み、xs も同じ物を指す', cam: [0, 0, 1000, 600], dur: 4400,
       metrics: { objs: '1', ref: '3', frames: '2', heap: '20' },
@@ -132,10 +144,9 @@
       changes: [['+', '新しい配列 [1, 2, 3, 4]'], ['~', 'xs → 新しい物'], ['-', '一時の [4] が片付いた']],
       deep: '<p><code>Array.prototype.concat</code> は仕様（ECMAScript 2024）で、新しい配列を作り、元の要素と引数の要素を順に足す。元の配列は変えない。Node.js v24.19.0 の <code>%DebugPrint</code> では、結果の置き場は <code>FixedArray[4]</code>（ちょうどの席）、一時の <code>[4]</code> は <code>FixedArray[1]</code>。スプレッド構文 <code>[...xs, 4]</code> の結果は <code>FixedArray[22]</code>（4 + (4 &gt;&gt; 1) + 16 = 22）だった。</p>',
       draw(t) { let s = code(7, [1, 2, 3, 4, 6, 10]) + heads(); s += frameCard('mod', [{ n: 'a' }, { n: 'b' }]) + frameCard('add', [{ n: 'xs', hl: t > 2600 && t < 3600 }], { hl: true });
-        s += objCard('L1', { ...L123, ref: t > 2900 ? 2 : 3 }) + ptr('mod', 0, 'L1') + ptr('mod', 1, 'L1', C.orange);
+        s += objCard('L1', { ...L123, foot: false, ref: t > 2900 ? 2 : 3 }) + ptr('mod', 0, 'L1') + ptr('mod', 1, 'L1', C.orange);
         s += objCard('T', { vals: ['4'], cap: 1, ref: t > 4400 ? 0 : 1, op: P(t, 200, 300) * (t > 4800 ? 1 - P(t, 4800, 600) : 1), note: '一時の物', noteC: C.gray });
-        s += objCard('L2', { vals: ['1', '2', '3', '4'].slice(0, Math.floor(clamp((t - 1000) / 1400) * 4.99)), cap: 4, ref: t > 2900 ? 1 : 0, op: P(t, 900, 300), hl: t > 2600, note: t < 2600 ? 'できている途中' : '', noteC: C.green });
-        if (t < 2600) s = s.replace(FREED, '参照 0'); // L2 はまだ誰にも結ばれていない
+        s += objCard('L2', { vals: ['1', '2', '3', '4'].slice(0, Math.floor(clamp((t - 1000) / 1400) * 4.99)), cap: 4, ref: t > 2900 ? 1 : 0, fresh: t < 2900, op: P(t, 900, 300), hl: t > 2600, note: t < 2600 ? 'できている途中' : '', noteC: C.green });
         if (t < 2700) s += ptr('add', 0, 'L1', C.purple); else s += ptr('add', 0, 'L2', C.purple, P(t, 2700, 700));
         return s; } },
     { kind: 'mech', short: 'return', title: '8・10 行目：return でフレームが外れ、c が物を受け取る', cam: [0, 0, 1000, 600], dur: 4400,
@@ -147,7 +158,7 @@
       draw(t) { let s = code(t < 1600 ? 8 : 10, [1, 2, 3, 4, 6, 7]) + heads();
         s += frameCard('mod', [{ n: 'a' }, { n: 'b' }, { n: 'c', op: P(t, 1800, 300), hl: true }]);
         if (t < 1400) s += frameCard('add', [{ n: 'xs' }], { op: 1 - P(t, 800, 600), dy: 40 * P(t, 800, 600) }) + ptr('add', 0, 'L2', C.purple, 1, { op: 1 - P(t, 800, 600), dy: 40 * P(t, 800, 600) });
-        s += objCard('L1', { ...L123, ref: 2 }) + objCard('L2', { vals: ['1', '2', '3', '4'], cap: 4, ref: 1 }) + ptr('mod', 0, 'L1') + ptr('mod', 1, 'L1', C.orange);
+        s += objCard('L1', { ...L123, foot: false, ref: 2 }) + objCard('L2', { vals: ['1', '2', '3', '4'], cap: 4, ref: 1 }) + ptr('mod', 0, 'L1') + ptr('mod', 1, 'L1', C.orange);
         if (t > 1900) s += ptr('mod', 2, 'L2', C.green, P(t, 1900, 700));
         return s; } },
     { kind: 'mech', short: '片付く', title: '11・12 行目：最後の矢印が外れ、GC が回った時に片付く', cam: [0, 0, 1000, 600], dur: 5200,
@@ -160,7 +171,7 @@
       deep: '<p>V8 の GC は、根（今のフレームの名前・グローバルの物など）から矢印を辿り、届いた物に印を付け、印の無い物の場所を空ける。生まれて間もない物の場所（若い世代）は Scavenge が受け持ち、生き残りを別の半分へ写して片付ける。Node.js を <code>--trace-gc</code> で動かすと、回るたびに 1 行出る。</p>',
       draw(t) { const r = t < 900 ? 2 : t < 2200 ? 1 : 0; let s = code(t < 1800 ? 11 : 12, [1, 2, 3, 4, 6, 7, 8, 10]) + heads();
         s += frameCard('mod', [{ n: 'a', val: t > 600 ? 'null' : undefined, hl: t < 1800 }, { n: 'b', val: t > 2000 ? 'null' : undefined, hl: t > 1800 && t < 3400 }, { n: 'c' }]);
-        s += objCard('L1', { ...L123, ref: r, op: t > 3400 ? 1 - P(t, 3400, 800) : 1 }) + objCard('L2', { vals: ['1', '2', '3', '4'], cap: 4, ref: 1 });
+        s += objCard('L1', { ...L123, foot: false, ref: r, op: t > 3400 ? 1 - P(t, 3400, 800) : 1 }) + objCard('L2', { vals: ['1', '2', '3', '4'], cap: 4, ref: 1 });
         if (t < 600) s += ptr('mod', 0, 'L1'); if (t < 2000) s += ptr('mod', 1, 'L1', C.orange, 1, { op: t > 1800 ? 1 - P(t, 1800, 300) : 1 });
         s += ptr('mod', 2, 'L2', C.green);
         if (t > 2200 && t < 3400) s += pulse(OX + OW - 60, OY.L1 + 20, t, C.red, 18);
@@ -175,12 +186,15 @@
       deep: '<p>Node.js v24.19.0 を <code>--expose-gc</code> で動かし、<code>let d = []; d.push(d); const r = new WeakRef(d); d = null</code> の後に <code>gc()</code> を呼ぶと、<code>r.deref()</code> は <code>undefined</code> になった（輪ごと片付いた）。<code>WeakRef</code> は GC の判断に数えない弱い矢印。指す数だけで片付ける作り（CPython の主な片付け方）では、輪には別の係が要る。</p>',
       draw(t) { const ln = t < 900 ? 14 : t < 2000 ? 15 : 16; let s = code(ln, [1, 2, 3, 4, 6, 7, 8, 10, 11, 12].concat([14, 15].filter((n) => n < ln))) + heads();
         s += frameCard('mod', [{ n: 'a・b', val: 'null' }, { n: 'c' }, { n: 'd', val: t > 2200 ? 'null' : undefined, op: P(t, 300, 300) }]);
-        s += objCard('L2', { vals: ['1', '2', '3', '4'], cap: 4, ref: 1 }) + ptr('mod', 1, 'L2', C.green);
+        s += objCard('L2', { vals: ['1', '2', '3', '4'], cap: 4, ref: 1, dy: 150 }) + ptr('mod', 1, 'L2', C.green);
         const freed = t > 4800; const ref = t < 900 ? 1 : t < 2400 ? 2 : freed ? 0 : 1;
-        s += objCard('L3', { vals: t > 900 ? ['↺'] : [], cap: t > 900 ? 17 : 0, ref, op: freed ? 1 - P(t, 5200, 700) : P(t, 200, 300), note: t > 2600 && !freed ? '辿れないが残る' : '', noteC: C.orange });
+        s += objCard('L3', { vals: t > 900 ? ['↺'] : [], cap: t > 900 ? 17 : 0, ref, foot: false, op: freed ? 1 - P(t, 5200, 700) : P(t, 200, 300), note: t > 2600 && !freed ? '辿れないが残る' : '', noteC: C.orange });
         if (t < 2400) s += ptr('mod', 2, 'L3', C.blue, P(t, 400, 500), { op: t > 2200 ? 1 - P(t, 2200, 200) : 1 });
-        if (t > 1100) { const x = OX + 14 + 19, y = OY.L3 + 57; s += `<path d="M${x} ${y + 14} C${x} ${y + 60} ${OX - 30} ${y + 60} ${OX - 18} ${y - 8} L${OX} ${y - 4}" pathLength="1" style="fill:none;stroke:${C.purple};stroke-width:2.4;stroke-dasharray:1;stroke-dashoffset:${(1 - P(t, 1100, 600)).toFixed(3)};opacity:${freed ? 1 - P(t, 5200, 700) : 1}"/>`; }
-        if (t > 3800 && t < 5200) s += badge(OX + 100, OY.L3 - 16, 'GC：根から辿れない輪を発見', C.purple, { size: 12.5, h: 22 }) + pulse(OX + 180, OY.L3 + 52, t, C.purple, 30);
+        // 自分を指す矢印：最初の席から、配列そのものの端へ戻る（輪が片付くまで点が流れる）
+        if (t > 1100) s += loop(SEAT0.L3, ANC.L3, C.purple, P(t, 1100, 600), { op: freed ? 1 - P(t, 5200, 700) : 1, flow: !freed });
+        // d = null の行：名前の矢印が外れた所を示し続ける（輪が片付くまで）
+        if (t > 2200 && !freed) s += pulse(CX + 130, LY(16) - 5, t, C.blue, 10);
+        if (t > 3800 && t < 5200) s += badge(OX + OW / 2 - 10, OY.L3 - 16, 'GC：根から辿れない輪を発見', C.purple, { center: true, size: 12.5, h: 22 }) + pulse(OX + 180, OY.L3 + 52, t, C.purple, 30);
         return s; } },
     { kind: 'ops', short: '調べる', title: '運用：名前と物を、手で確かめる道具', cam: [0, 0, 1000, 600], dur: 5600,
       metrics: { objs: '2', ref: '2', frames: '1', heap: '24' },
@@ -192,7 +206,7 @@
       draw(t) { let s = slab(CX, 20, CW, 552, { c: '#3a3f4a', fill: '#16181d', stroke: '#2a2e36', d: 9, r: 16 }) + T(CX + 16, 42, '> node の対話', { size: 12, w: 700, mono: true, fill: '#8a93a3' }) + heads();
         const L = [['> let a = [1, 2, 3], b = a', 0], ['> a === b', 400], ['true', 600, 1], ['> a === [1, 2, 3]', 900], ['false   // 中身が同じでも別の物', 1100, 1], ['> structuredClone(a) === a', 1700], ['false   // 写しは新しい物', 1900, 1], ['$ node --trace-gc main.js', 3400], ['[…] Scavenge 4.8 (6.0) -> 4.5 (7.0) MB,', 3600, 1], ['  pooled: 0 MB, 0.47 / 0.00 ms …', 3700, 1], ['$ node --inspect main.js', 4400], ['Debugger listening on ws://…', 4600, 1], ['// DevTools の Memory で写真を撮る', 4800, 1]];
         L.forEach(([x, at, out], i) => { s += T(CX + 14, 74 + i * 34, x, { size: 12.5, mono: true, w: out ? 400 : 700, fill: out ? '#9fd3a8' : '#e6e9ee', op: P(t, at, 250) }); });
-        s += frameCard('mod', [{ n: 'a' }, { n: 'b' }, { n: 'c' }]) + objCard('L1', { ...L123, ref: 2, hl: t > 400 && t < 2600 }) + objCard('L2', { vals: ['1', '2', '3', '4'], cap: 4, ref: 1, hl: t > 4000 });
+        s += frameCard('mod', [{ n: 'a' }, { n: 'b' }, { n: 'c' }]) + objCard('L1', { ...L123, foot: false, ref: 2, hl: t > 400 && t < 2600 }) + objCard('L2', { vals: ['1', '2', '3', '4'], cap: 4, ref: 1, hl: t > 4000 });
         s += ptr('mod', 0, 'L1') + ptr('mod', 1, 'L1', C.orange) + ptr('mod', 2, 'L2', C.green);
         return s; } },
     { kind: 'sum', short: 'まとめ', title: 'まとめ：名前・物・辿れるか', cam: [0, 0, 1000, 600], dur: 3600,
@@ -201,7 +215,7 @@
         p('<b>片付く</b>のは、根から辿れなくなった物を GC が見つけた時。輪になっていても、辿れなければ片付く。', 2000)],
       callout: ['教えるとき', '「変数は箱」ではなく「変数は名札」と教えると、別名の事故と「null を入れれば消える」の誤解が一度に解ける。'],
       changes: [['+', '名前・物・辿れるか']],
-      draw(t) { let s = code([2, 3, 7, 12]) + heads(); s += frameCard('mod', [{ n: 'a' }, { n: 'b' }, { n: 'c' }]) + objCard('L1', { ...L123, ref: 2 }) + objCard('L2', { vals: ['1', '2', '3', '4'], cap: 4, ref: 1 });
+      draw(t) { let s = code([2, 3, 7, 12]) + heads(); s += frameCard('mod', [{ n: 'a' }, { n: 'b' }, { n: 'c' }]) + objCard('L1', { ...L123, foot: false, ref: 2 }) + objCard('L2', { vals: ['1', '2', '3', '4'], cap: 4, ref: 1 });
         s += ptr('mod', 0, 'L1') + ptr('mod', 1, 'L1', C.orange) + ptr('mod', 2, 'L2', C.green);
         [['結ぶ', 2, C.orange], ['直す', 3, C.blue], ['作る', 7, C.green], ['外す', 12, C.red]].forEach(([w, n, c], i) => { s += badge(CX + 262, LY(n) - 4, w, c, { size: 13, h: 24, op: P(t, i * 500, 300) }); });
         return s; } }
@@ -248,44 +262,50 @@
     cards: ['let a = [1, 2]', 'let b = a', 'b.push(3)', 'a', 'a === b', 'b = [...a]', 'b.push(4)', 'b = a.slice()', 'structuredClone(a) === a', 'b = null'],
     refs: [['MDN：Array', 'https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Global_Objects/Array'], ['MDN：スプレッド構文', 'https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Operators/Spread_syntax'], ['MDN：structuredClone()', 'https://developer.mozilla.org/ja/docs/Web/API/Window/structuredClone'], ['MDN：メモリー管理', 'https://developer.mozilla.org/ja/docs/Web/JavaScript/Guide/Memory_management']],
     tasks: [{ t: 'let a = [1, 2] を作り、let b = a で別名にする', ok: (s) => s.f.alias }, { t: 'b を直して、a も変わったのを見る', ok: (s) => s.f.seen }, { t: 'a === b で同じ物か確かめる', ok: (s) => s.f.is }, { t: '写しを作る（[...a]・a.slice()・Array.from(a)）', ok: (s) => s.f.copy }, { t: '写しを直しても a が変わらないのを見る', ok: (s) => s.f.safe }],
-    init: () => ({ lines: [{ o: '// Node.js v24 の対話（REPL）と同じ出力を返す小さな対話（配列と数だけ）', k: 'd' }], hist: [], f: {}, vars: {}, objs: {}, next: 1, dirty: {} }),
-    metrics: (s) => { const live = Object.values(s.objs).filter((o) => o.ref > 0); return { objs: String(live.length), ref: s.vars.a ? String(s.objs[s.vars.a].ref) : '—', frames: '1', heap: String(live.reduce((a, o) => a + o.cap, 0)) }; },
-    run(cmd, s) { const c = cmd.trim().replace(/;$/, ''); const o = (x, k) => ({ o: x, k }); const V = s.vars, O = s.objs;
-      const repr = (id) => (O[id].vals.length ? '[ ' + O[id].vals.join(', ') + ' ]' : '[]');
-      const show = (n) => (V[n] === null ? 'null' : repr(V[n]));
-      const unref = (id) => { if (!id || !O[id]) return; O[id].ref--; if (O[id].ref <= 0) delete O[id]; };
-      // let は新しい名前を作る。同じ名前を 2 度作ると、本物と同じ誤り
-      const decl = (n) => { if (n in V) throw new Error(`Uncaught SyntaxError: Identifier '${n}' has already been declared`); V[n] = null; };
-      const bind = (n, id) => { if (V[n]) unref(V[n]); V[n] = id; if (id) O[id].ref++; };
-      const mk = (vals) => { const id = 'o' + s.next++; O[id] = { vals, cap: vals.length, ref: 0, id }; return id; };
-      // 席が足りない時の取り直し（V8 の NewElementsCapacity：old + (old >> 1) + 16）
-      const grow = (ob) => { const n = ob.vals.length; if (n > ob.cap) ob.cap = n + (n >> 1) + 16; };
-      const need = (n) => { if (!(n in V)) throw new Error(`Uncaught ReferenceError: ${n} is not defined`); if (V[n] === null) throw new Error(`Uncaught TypeError: Cannot read properties of null`); return V[n]; };
-      const done = (let_, n) => (let_ ? [o('undefined', 'd')] : [o(show(n), 'h')]);
-      try {
-        let m;
-        if ((m = c.match(/^(let |const )?(\w+)\s*=\s*\[([\d,\s-]*)\]$/))) { if (m[1]) decl(m[2]); else if (!(m[2] in V)) V[m[2]] = null; const vals = m[3].split(',').map((x) => x.trim()).filter(Boolean); bind(m[2], mk(vals)); return { out: done(m[1], m[2]) }; }
-        if ((m = c.match(/^(let |const )?(\w+)\s*=\s*null$/))) { if (m[1]) decl(m[2]); else if (!(m[2] in V)) V[m[2]] = null; const old = V[m[2]]; const gone = old && O[old] && O[old].ref === 1; if (old) unref(old); V[m[2]] = null; return { out: [o('null', 'h'), o(gone ? '// 矢印が外れ、誰からも辿れない。次に GC が回った時に片付く' : '// 矢印だけ外れた。物は他から指されている', 'd')] }; }
-        if ((m = c.match(/^(let |const )?(\w+)\s*=\s*(?:\[\.\.\.(\w+)\]|(\w+)\.slice\(\)|Array\.from\((\w+)\))$/))) { const from = m[3] || m[4] || m[5]; const src = need(from); if (m[1]) decl(m[2]); else if (!(m[2] in V)) V[m[2]] = null; bind(m[2], mk(O[src].vals.slice())); if (m[2] === 'b' && from === 'a') { s.f.copy = true; s.copied = V.b; } return { out: done(m[1], m[2]).concat([o('// 新しい物ができた', 'd')]) }; }
-        if ((m = c.match(/^(let |const )?(\w+)\s*=\s*(\w+)$/))) { const id = need(m[3]); if (m[1]) decl(m[2]); else if (!(m[2] in V)) V[m[2]] = null; bind(m[2], id); if (V.a && V.a === V.b) s.f.alias = true; return { out: done(m[1], m[2]) }; }
-        if ((m = c.match(/^(\w+)\.push\((-?\d+)\)$/))) { const id = need(m[1]); O[id].vals.push(m[2]); grow(O[id]); s.dirty = { id, v: m[2], by: m[1] }; return { out: [o(String(O[id].vals.length), 'h')] }; }
-        if ((m = c.match(/^(?:console\.log\()?(\w+)\)?$/)) && m[1] in V) { const id = V[m[1]];
-          if (id && m[1] === 'a' && s.dirty.by === 'b' && s.dirty.id === id) s.f.seen = true;
-          if (id && m[1] === 'a' && s.f.copy && s.dirty.by === 'b' && s.dirty.id === s.copied && s.dirty.id !== id && !O[id].vals.includes(s.dirty.v)) s.f.safe = true;
-          const out = [o(show(m[1]), 'h')]; if (c.startsWith('console.log(')) out.push(o('undefined', 'd')); return { out }; }
-        if ((m = c.match(/^(\w+) === (\w+)$/))) { const r = need(m[1]) === need(m[2]); if ((m[1] === 'a' && m[2] === 'b') || (m[1] === 'b' && m[2] === 'a')) s.f.is = true; return { out: [o(r ? 'true' : 'false', 'h')] }; }
-        if ((m = c.match(/^structuredClone\((\w+)\) === (\w+)$/))) { need(m[1]); need(m[2]); return { out: [o('false', 'h'), o('// 深い写しは、いつも新しい物', 'd')] }; }
-        if ((m = c.match(/^(\w+)\.length$/))) return { out: [o(String(O[need(m[1])].vals.length), 'h')] };
-        if (c === 'help') return { out: [o('使える形：let x = [1, 2] ・ let y = x ・ y = [...x] ・ y = x.slice() ・ x.push(3) ・ x ・ x === y ・ x.length ・ x = null')] };
-        return { out: [o('この対話で使えない形（help）', 'e')] };
-      } catch (e) { return { out: [o(e.message, 'e')] }; } },
+    // やってみるは模擬でなく、このブラウザの JavaScript で 1 行ずつ走らせる（decisions.md 2026-11-28）。
+    // 通った行を覚えておき、毎回初めから走らせ直して、最後の行の値を Node.js の対話（REPL）と同じ書き方で出す。
+    // 図は走らせた後の本物の値から描く（同じ配列を指す名前は同じ物）。繰り返し・関数・頁に触る形は使えない（止まらない・壊さないため）
+    init: () => ({ lines: [{ o: '// このブラウザの JavaScript で 1 行ずつ走らせる（出力は Node.js の対話と同じ書き方）', k: 'd' }], hist: [], f: {}, src: [], vars: {}, objs: {}, dirty: {} }),
+    metrics: (s) => { const live = Object.values(s.objs); return { objs: String(live.length), ref: s.vars.a ? String(s.objs[s.vars.a].ref) : '—', frames: '1', heap: '—' }; },
+    run(cmd, s) { const c = cmd.trim().replace(/;$/, ''); const o = (x, k) => ({ o: x, k });
+      if (!c) return { out: [] };
+      if (c === 'help') return { out: [o('使える形の例：let x = [1, 2] ・ let y = x ・ y = [...x] ・ y = x.slice() ・ x.push(3) ・ x ・ x === y ・ x.length ・ console.log(x) ・ x = null')] };
+      if (/\b(while|for|do|function|class|import|export|async|await|eval|Function|globalThis|window|document|localStorage|fetch|setTimeout|setInterval|constructor|prototype|__proto__)\b|=>/.test(c)) return { out: [o('この対話で使えない形（配列・数・=・push・===・写し で試す。help）', 'e')] };
+      // Node.js の util.inspect と同じ書き方（配列・数・文字・真偽・null・undefined）
+      const ins = (v, seen = []) => { if (Array.isArray(v)) { if (seen.includes(v)) return '[Circular *1]'; const xs = v.map((x) => ins(x, seen.concat([v]))); return xs.length ? `[ ${xs.join(', ')} ]` : '[]'; } return typeof v === 'string' ? `'${v}'` : String(v); };
+      const circ = (v) => Array.isArray(v) && v.some((x) => x === v);
+      const decl = /^(let|const|var)\s/.test(c);
+      const names = [...new Set((s.src.concat([c]).join('\n').match(/\b(?:let|const|var)\s+[A-Za-z_$][\w$]*/g) || []).map((x) => x.split(/\s+/)[1]))];
+      const snap = '{' + names.map((n) => `${n}: (() => { try { return ${n}; } catch (e) { return undefined; } })()`).join(', ') + '}';
+      const logs = []; let on = false;
+      const con = { log: (...xs) => { if (on) logs.push((xs.length === 1 && circ(xs[0]) ? '<ref *1> ' : '') + xs.map((x) => ins(x)).join(' ')); } };
+      const body = s.src.join(';\n') + ';\n__on();\n' + (decl ? `${c};\nreturn [undefined, ${snap}];` : `const __v = (${c});\nreturn [__v, ${snap}];`);
+      let v, vars;
+      try { [v, vars] = new Function('console', '__on', body)(con, () => { on = true; }); }
+      catch (e) { return { out: [o(`Uncaught ${e.name}: ${e.message}`, 'e')] }; }
+      s.src.push(c);
+      // 図の物：名前が指す配列（同じ配列は同じ物）。参照の数は、その配列を指す名前の数
+      const ids = new Map(); s.vars = {}; s.objs = {};
+      for (const n of names) { const a = vars[n]; if (!Array.isArray(a)) continue; if (!ids.has(a)) { const id = 'o' + (ids.size + 1); ids.set(a, id); s.objs[id] = { vals: a.map((x) => (x === a ? '↺' : ins(x))), ref: 0, id }; } const id = ids.get(a); s.vars[n] = id; s.objs[id].ref++; }
+      let m;
+      if ((m = c.match(/^(\w+)\.push\(/)) && s.vars[m[1]]) s.dirty = { id: s.vars[m[1]], by: m[1], len: vars[m[1]].length };
+      if (vars.a && vars.a === vars.b) s.f.alias = true;
+      if (/^(a === b|b === a)$/.test(c)) s.f.is = true;
+      if (/^(?:let\s+)?b\s*=\s*(\[\.\.\.a\]|a\.slice\(\)|Array\.from\(a\))$/.test(c) && Array.isArray(vars.b) && vars.b !== vars.a) { s.f.copy = true; s.copied = true; s.dirty = {}; }
+      const showsA = /^(a|console\.log\(a\))$/.test(c);
+      if (showsA && s.dirty.by === 'b' && vars.a === vars.b) s.f.seen = true;
+      if (showsA && s.f.copy && s.dirty.by === 'b' && Array.isArray(vars.b) && vars.a !== vars.b && vars.b.length > vars.a.length) s.f.safe = true;
+      const out = logs.map((x) => o(x, 'h'));
+      out.push(o(circ(v) ? '<ref *1> ' + ins(v) : ins(v), v === undefined ? 'd' : 'h'));
+      if (/^(\w+)\s*=\s*null$/.test(c)) out.push(o('// 矢印が外れた。どこからも辿れない物は、次に GC が回った時に片付く', 'd'));
+      return { out }; },
     draw(s, t) { let st = heads().replace('スタック（名前の置き場）', 'フレーム（一番外）'); const names = Object.keys(s.vars).filter((n) => s.vars[n]); const ids = [...new Set(names.map((n) => s.vars[n]))].concat(Object.keys(s.objs).filter((k) => !names.some((n) => s.vars[n] === k)));
       const oy = (i) => 60 + i * 130; const ny = (i) => 80 + i * 70;
       names.forEach((n, i) => { st += slab(200, ny(i) - 24, 220, 44, { c: [C.blue, C.orange, C.green, C.purple][i % 4], d: 6, r: 10 }) + T(220, ny(i) + 8, n, { size: 20, w: 800, mono: true }) + `<circle cx="400" cy="${ny(i)}" r="5" style="fill:${[C.blue, C.orange, C.green, C.purple][i % 4]}"/>`; });
       ids.slice(0, 4).forEach((id, i) => { const ob = s.objs[id]; if (!ob) return; const y = oy(i); st += slab(OX, y, OW, 104, { c: s.dirty.id === id ? C.blue : C.gray, d: 10, r: 14, sw: s.dirty.id === id ? 2.2 : 1.5 }) + T(OX + 14, y + 24, '配列', { size: 14, w: 800 }) + T(OX + 54, y + 24, '#' + id.slice(1), { size: 11.5, mono: true, fill: 'var(--mut)' });
         st += badge(OX + OW - 90, y + 20, `参照 ${ob.ref}`, ob.ref > 1 ? C.orange : C.green, { size: 11.5, h: 22 });
-        for (let j = 0; j < Math.min(8, Math.max(ob.cap, 1)); j++) { const x = OX + 14 + j * 42; const used = j < ob.vals.length; st += used ? bar3d(x, y + 42, 34, 32, C.yellow, { dx: 6 }) : R(x, y + 42, 34, 32, { r: 4, fill: 'transparent', sw: 1.2, dash: used ? undefined : '3 3' }); if (used) st += T(x + 19, y + 63, ob.vals[j], { a: 'middle', size: 16, w: 700, mono: true }); }
-        st += T(OX + 14, y + 94, `長さ ${ob.vals.length} ・ 席 ${ob.cap}`, { size: 11.5, mono: true, fill: 'var(--mut)' });
+        for (let j = 0; j < Math.min(8, Math.max(ob.vals.length, 1)); j++) { const x = OX + 14 + j * 42; const used = j < ob.vals.length; st += used ? bar3d(x, y + 42, 34, 32, C.yellow, { dx: 6 }) : R(x, y + 42, 34, 32, { r: 4, fill: 'transparent', sw: 1.2, dash: used ? undefined : '3 3' }); if (used) st += T(x + 19, y + 63, ob.vals[j], { a: 'middle', size: 16, w: 700, mono: true }); }
+        st += T(OX + 14, y + 94, `長さ ${ob.vals.length}`, { size: 11.5, mono: true, fill: 'var(--mut)' });
         names.forEach((n, k) => { if (s.vars[n] === id) st += curve([400, ny(k)], [OX, y + 52], [C.blue, C.orange, C.green, C.purple][k % 4]); }); });
       if (!names.length) st += T(200, 90, 'まだ名前が無い。let a = [1, 2] から始める', { size: 15, fill: 'var(--mut)' });
       return st; } };
@@ -295,7 +315,7 @@
     { k: 'pick', q: '<code>let d = []; d.push(d); d = null</code>。この配列は？', opts: ['自分を指しているので片付かない', '根から辿れないので、GC が回った時に片付く', 'd = null の瞬間に消える'], ans: 1, why: '自分の中から指されていても、根から辿れなければ GC は輪ごと片付ける。片付くのは GC が回った時。' },
     { k: 'order', q: '<code>let c = add(a)</code> の中で起きる順に並べる', items: ['add() のフレームを積む', 'xs が a と同じ物を指す', '新しい配列を作る', 'xs が新しい物を指す', 'フレームが外れ c が受け取る'], shuffled: ['新しい配列を作る', 'フレームが外れ c が受け取る', 'add() のフレームを積む', 'xs が新しい物を指す', 'xs が a と同じ物を指す'], why: '積む → 結ぶ → 作る → 向きを変える → 外れて渡す。' }];
   function drawQuiz(t, hits, a, q) { let s = code(7, [1, 2, 3, 4, 6, 10]) + heads() + frameCard('mod', [{ n: 'a' }, { n: 'b' }]) + frameCard('add', [{ n: 'xs' }]);
-    s += objCard('L1', { ...L123, ref: 2 }) + objCard('L2', { vals: ['1', '2', '3', '4'], cap: 4, ref: 1 }) + objCard('T', { vals: ['4'], cap: 1, ref: 1, note: '一時の物', noteC: C.gray }) + ptr('mod', 0, 'L1') + ptr('mod', 1, 'L1', C.orange);
+    s += objCard('L1', { ...L123, foot: false, ref: 2 }) + objCard('L2', { vals: ['1', '2', '3', '4'], cap: 4, ref: 1 }) + objCard('T', { vals: ['4'], cap: 1, ref: 1, note: '一時の物', noteC: C.gray }) + ptr('mod', 0, 'L1') + ptr('mod', 1, 'L1', C.orange);
     if (!q || q.k !== 'hit' || a) s += ptr('add', 0, 'L2', C.purple);
     hits.forEach((id) => { s += R(OX - 4, OY[id] - 4, OW + 8, 112, { r: 16, fill: 'rgba(59,125,221,.06)', stroke: C.blue, sw: 2.5, id }) + pulse(OX + OW - 16, OY[id] + 12, t, C.blue, 6); });
     if (a && q && q.k === 'hit') s += R(OX - 4, OY[q.ans] - 4, OW + 8, 112, { r: 16, fill: 'transparent', stroke: C.green, sw: 3 }); return s; }
@@ -338,8 +358,7 @@
       p('この「名前と物は別」が分かると、「b に足したのに a も変わった」という不思議が解ける。', 4500)],
     callout: ['たとえると', '物は倉庫の荷物、名前は荷物に付けた名札のひも。= はひもを結ぶこと。同じ荷物に名札を何本付けても、荷物は 1 つ。'],
     changes: [['+', '名前 a と、配列 [1, 2]']],
-    draw(t) { let s = code(1) + heads(); s += frameCard('mod', [{ n: 'a', op: P(t, 1500, 300) }], { dy: 230 }) + objCard('L2', { vals: ['1', '2'], cap: 2, ref: t > 3000 ? 1 : 0, op: P(t, 1500, 300) });
-      if (t < 3000) s = s.replace(FREED, '参照 0');
+    draw(t) { let s = code(1) + heads(); s += frameCard('mod', [{ n: 'a', op: P(t, 1500, 300) }], { dy: 230 }) + objCard('L2', { vals: ['1', '2'], cap: 2, ref: t > 3000 ? 1 : 0, fresh: t < 3000, op: P(t, 1500, 300) });
       if (t > 3000) s += ptr('mod', 0, 'L2', C.blue, P(t, 3000, 700), { dy: 230 });
       s += anatomyFit(660, 90, [['let ', '#c9a0ff', '名前を作る'], ['a', '#7fb2ff', '名前（名札）', 'var'], [' = ', '#f5b46b', '結ぶ（写さない）', 'assign'], ['[1, 2]', '#f0d27a', '配列（物）', 'list']], t, { center: true, step: 700, size: 34, rows: [1, 0, 1, 0] });
       return s; } };
