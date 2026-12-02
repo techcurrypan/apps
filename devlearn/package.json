@@ -22,7 +22,7 @@
 		"secrets": "tsx scripts/secrets.ts",
 		"frozen": "tsx scripts/frozen-check.ts",
 		"parity": "tsx scripts/parity/run.ts",
-		"build": "wrangler types --check && vite build",
+		"build": "wrangler types --check && vite build && tsx scripts/build-learn3.ts",
 		"preview": "wrangler dev .svelte-kit/cloudflare/_worker.js --port 4173",
 		"prepare": "svelte-kit sync || echo \"\""
 	},

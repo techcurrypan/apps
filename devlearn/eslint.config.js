@@ -10,8 +10,9 @@ const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
-	// wrangler types が作る生成物。docs/ は指示書と記録（試作の JS は手本で、組み立てに入らない）
-	{ ignores: ['worker-configuration.d.ts', 'docs/**'] },
+	// wrangler types が作る生成物。docs/ は指示書と記録（試作の JS は手本で、組み立てに入らない）。
+	// src/learn3/lessons/ は試作の tcp.js と同じ形で書くレッスンのファイル（D-28。検査は content:check と試作と比べるテスト）
+	{ ignores: ['worker-configuration.d.ts', 'docs/**', 'src/learn3/lessons/**'] },
 	js.configs.recommended,
 	ts.configs.recommended,
 	svelte.configs.recommended,
