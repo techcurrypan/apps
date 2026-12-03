@@ -18,6 +18,8 @@ export type Limits = {
 	Q3_minTextPx: number;
 	Q3_medianTextPxTolerance: number;
 	Q4_textOverlapPx2: number;
+	/** 字の四角を各辺この px だけ内側に縮めてから重なりを測る（接するだけ・小数の丸めを数えない） */
+	Q4_insetPx: number;
 	Q4_textOutside: number;
 	Q5_motionPixelRatio: number;
 	Q5_loopRestartExtraMs: number;
@@ -58,15 +60,22 @@ export function coverage(s: Snap): number {
 	return ((x1 - x0) * (y1 - y0)) / area(s.svg);
 }
 
-/** Q-4：字どうしが重なる面積の和（2 つずつ） */
-export function overlapArea(ts: Txt[]): number {
+const shrink = (b: Box, d: number): Box => ({
+	x: b.x + d,
+	y: b.y + d,
+	w: b.w - 2 * d,
+	h: b.h - 2 * d
+});
+
+/** Q-4：字どうしが重なる面積の和（2 つずつ）。inset：各辺この px だけ内側に縮めてから測る */
+export function overlapArea(ts: Txt[], inset = 0): number {
 	let sum = 0;
 	for (let i = 0; i < ts.length; i++)
 		for (let j = i + 1; j < ts.length; j++) {
 			const a = ts[i];
 			const b = ts[j];
 			if (!a || !b) continue;
-			const r = inter(a.box, b.box);
+			const r = inter(shrink(a.box, inset), shrink(b.box, inset));
 			if (r.w > 0 && r.h > 0) sum += r.w * r.h;
 		}
 	return sum;
@@ -117,14 +126,14 @@ export type StepMetrics = {
 	rounded: number;
 };
 
-export function stepMetrics(s: Snap, minPoints: number): StepMetrics {
+export function stepMetrics(s: Snap, minPoints: number, inset = 0): StepMetrics {
 	const px = s.texts.map((t) => t.px);
 	return {
 		objectArea: median(s.objects.map((o) => area(o.box))),
 		coverage: coverage(s),
 		minText: px.length ? Math.min(...px) : Infinity,
 		medianText: median(px),
-		overlap: overlapArea(s.texts),
+		overlap: overlapArea(s.texts, inset),
 		outside: outsideCount(s.texts, s.svg),
 		rounded: roundedRatio(s.objects, minPoints)
 	};
@@ -201,7 +210,8 @@ export function judgeCoverageMedian(prod: StepMetrics[], proto: StepMetrics[], L
 /** 落ちた時に直す手がかり：12px 未満の字・重なる字の組・はみ出す字の名前 */
 export function textIssues(
 	s: Snap,
-	minPx: number
+	minPx: number,
+	inset = 0
 ): { 'Q-3': string; 'Q-4': string; 'Q-4o': string } {
 	const n = (t: Txt) => `「${t.s ?? '?'}」`;
 	const small = s.texts.filter((t) => t.px < minPx).map((t) => `${n(t)}${t.px}px`);
@@ -211,7 +221,7 @@ export function textIssues(
 			const a = s.texts[i];
 			const b = s.texts[j];
 			if (!a || !b) continue;
-			const r = inter(a.box, b.box);
+			const r = inter(shrink(a.box, inset), shrink(b.box, inset));
 			if (r.w > 0 && r.h > 0) pairs.push(`${n(a)}×${n(b)} ${Math.round(r.w * r.h)}px²`);
 		}
 	const svg = s.svg;

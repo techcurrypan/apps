@@ -1,6 +1,6 @@
 {
   "decision": "D-28",
-  "note": "試作 learn11 と比べる機械のテスト（learn-standard.md 第 22 章 Q-1〜Q-8）の線。この表はループが変えない（FROZEN.sha256 に入っている）。変える時は利用者の承認が要る",
+  "note": "試作 learn11 と比べる機械のテスト（learn-standard.md 第 22 章 Q-1〜Q-8）の線。Q4_insetPx は 2026-12-03 に利用者の承認で足した（字の四角を各辺この px だけ内側に縮めてから重なりを測る。接するだけ・小数の丸めの重なりを数えない）。この表はループが変えない（FROZEN.sha256 に入っている）。変える時は利用者の承認が要る",
   "viewports": [[1440, 900], [1280, 720], [390, 844]],
   "settleMs": 2600,
   "Q1_objectAreaRatio": 0.95,
@@ -8,6 +8,7 @@
   "Q3_minTextPx": 12,
   "Q3_medianTextPxTolerance": 0.5,
   "Q4_textOverlapPx2": 2,
+  "Q4_insetPx": 1,
   "Q4_textOutside": 0,
   "Q5_motionPixelRatio": 0.001,
   "Q5_loopRestartExtraMs": 500,

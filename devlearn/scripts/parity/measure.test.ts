@@ -24,6 +24,7 @@ const LIM: Limits = {
 	Q3_minTextPx: 12,
 	Q3_medianTextPxTolerance: 0.5,
 	Q4_textOverlapPx2: 2,
+	Q4_insetPx: 1,
 	Q4_textOutside: 0,
 	Q5_motionPixelRatio: 0.001,
 	Q5_loopRestartExtraMs: 500,
@@ -70,6 +71,19 @@ describe('overlapArea・outsideCount（Q-4）', () => {
 			{ box: box(40, 40, 5, 5), px: 13 }
 		];
 		expect(overlapArea(t)).toBe(25);
+	});
+	it('内側に縮めると、接するだけ・小数の丸めの重なりは数えない（本当の重なりは数える）', () => {
+		const touch = [
+			{ box: box(0, 0, 48, 40), px: 30 },
+			{ box: box(47.25, 0, 60, 40), px: 30 }
+		];
+		expect(overlapArea(touch)).toBeCloseTo(30);
+		expect(overlapArea(touch, 1)).toBe(0);
+		const real = [
+			{ box: box(0, 0, 48, 40), px: 30 },
+			{ box: box(40, 0, 60, 40), px: 30 }
+		];
+		expect(overlapArea(real, 1)).toBe(228);
 	});
 	it('図の外へ出る字を数える（0.5px までは外に出ていない）', () => {
 		const t = [

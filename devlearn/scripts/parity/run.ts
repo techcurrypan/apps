@@ -126,9 +126,9 @@ async function measure(browser: Browser, url: string, vp: [number, number]): Pro
 		const loopOk = st < total - 100;
 		const tips = (await page.evaluate(TIPS)) as { n: number; bad: string[] };
 		out.push({
-			issues: textIssues(snap, LIM.Q3_minTextPx),
+			issues: textIssues(snap, LIM.Q3_minTextPx, LIM.Q4_insetPx),
 			step: i,
-			metrics: stepMetrics(snap, LIM.Q6_roundedMinPoints),
+			metrics: stepMetrics(snap, LIM.Q6_roundedMinPoints, LIM.Q4_insetPx),
 			png,
 			motion,
 			motionAt,

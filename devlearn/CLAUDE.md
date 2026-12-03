@@ -150,7 +150,7 @@
 
 ## 13. やってはいけないこと
 
-- **`docs/prototype/learn/` の凍結した物（`learn11.html`・`learn11-src/`・`limits.json`・`FROZEN.sha256`）と `scripts/frozen-check.ts`・CI の「試作の凍結を確かめる」「試作と比べる（Q-1〜Q-8）」の段を変える・消す・弱める（D-28。一覧の sha256 は `5d34e117f6b2996ae26212fa6b929f6ed95419657ec0a7d31a97a5e86fb490d1`。変える必要が出たら `DECISIONNEEDED`）**
+- **`docs/prototype/learn/` の凍結した物（`learn11.html`・`learn11-src/`・`limits.json`・`FROZEN.sha256`）と `scripts/frozen-check.ts`・CI の「試作の凍結を確かめる」「試作と比べる（Q-1〜Q-8）」の段を変える・消す・弱める（D-28。一覧の sha256 は `d2b0d36c6e1eee8f8dc1cb4b4951847fbdcd03bc79b4c1c5167987779c72ce75`。変える必要が出たら `DECISIONNEEDED`）**
 - **試作の `core.js`・`shell.html` を写して直す、部品ごとに作り直す（D-28。学習画面は試作のファイルそのものを動かす）**
 - **試作と比べるテスト Q-1〜Q-8 を通らないレッスンを、新しい画面で出す・見本にする（D-28）**
 - 判定者に、数で測れる物（大きさ・間・字・重なり・動き）を判定させる。同じ項目の直しを 4 回以上回す（D-28。数で測れる物は Q-1〜Q-8）
