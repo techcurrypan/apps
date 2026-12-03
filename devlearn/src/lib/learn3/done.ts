@@ -10,7 +10,7 @@ export type DoneLesson = { id: string; type: ViewType | string; title: string };
 export const DONE: DoneLesson[] = [
 	{ id: 'net-101', type: 'stack', title: 'TCP で送って ACK が返るまで' },
 	{ id: 'k8s-101', type: 'cluster', title: 'Pod が落ちても戻るのはなぜか' },
-	{ id: 'prg-006', type: 'memory', title: '同じ物を指す変数' },
+	// prg-006 は試作と比べる Q-2（図の広さ 0.75 < 0.79）と Q-4（390×844 で札が重なる）を通るまで入れない（2026-12-03）
 	{ id: 'sta-019', type: 'chart', title: '平均はどれくらいぶれるか' }
 ];
 
