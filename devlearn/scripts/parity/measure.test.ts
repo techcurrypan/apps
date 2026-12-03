@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	annotations,
+	coverageEdges,
 	textIssues,
 	coverage,
 	median,
@@ -164,5 +165,35 @@ describe('annotations（CI の注記）', () => {
 		expect(a).toEqual(['::error title=比べる 1::x\ty%0A50%25']);
 		expect(annotations('比べる', ['aaaa', 'bbbb', 'cccc'], 9, 9)).toHaveLength(2);
 		expect(annotations('比べる', ['aaaa', 'bbbb', 'cccc'], 4, 2)).toHaveLength(2);
+	});
+});
+
+describe('coverageEdges（Q-2 の四角の端を決めている物）', () => {
+	it('図の大きさと、左・右・上・下の端の物を図の中の px で出す', () => {
+		const s: Snap = {
+			svg: box(10, 100, 1000, 600),
+			objects: [{ box: box(500, 110, 300, 200), points: 8 }],
+			texts: [
+				{ box: box(40, 300, 60, 14), px: 12, s: 'main.js' },
+				{ box: box(700, 650, 320, 14), px: 12, s: 'd = null' }
+			]
+		};
+		expect(coverageEdges(s)).toBe(
+			'図 1000×600 左 30 「main.js」 右 1000 「d = null」 上 10 物 下 564 「d = null」'
+		);
+	});
+	it('図の外の物は数えない（coverage と同じ）', () => {
+		const s: Snap = {
+			svg: box(0, 0, 100, 100),
+			objects: [{ box: box(10, 10, 20, 20), points: 8 }],
+			texts: [{ box: box(500, 500, 10, 10), px: 12, s: '外' }]
+		};
+		expect(coverageEdges(s)).toBe('図 100×100 左 10 物 右 30 物 上 10 物 下 30 物');
+	});
+});
+
+describe('annotations の種類', () => {
+	it('notice を選ぶと ::notice で出す（公開を止めない試しの測り）', () => {
+		expect(annotations('試し', ['a'], 4000, 9, 'notice')).toEqual(['::notice title=試し 1::a']);
 	});
 });

@@ -9,9 +9,10 @@ import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium, type Browser, type Page } from 'playwright';
 import { PNG } from 'pngjs';
-import { DONE, type DoneLesson } from '../../src/lib/learn3/done.ts';
+import { DONE, TRIAL, trialPath, type DoneLesson } from '../../src/lib/learn3/done.ts';
 import {
 	annotations,
+	coverageEdges,
 	judgeCoverageMedian,
 	judgeStep,
 	medianMetrics,
@@ -126,7 +127,7 @@ async function measure(browser: Browser, url: string, vp: [number, number]): Pro
 		const loopOk = st < total - 100;
 		const tips = (await page.evaluate(TIPS)) as { n: number; bad: string[] };
 		out.push({
-			issues: textIssues(snap, LIM.Q3_minTextPx, LIM.Q4_insetPx),
+			issues: { ...textIssues(snap, LIM.Q3_minTextPx, LIM.Q4_insetPx), 'Q-2': coverageEdges(snap) },
 			step: i,
 			metrics: stepMetrics(snap, LIM.Q6_roundedMinPoints, LIM.Q4_insetPx),
 			png,
@@ -150,6 +151,8 @@ type Row = {
 	proto: number | string;
 	ok: boolean;
 	note?: string;
+	/** done.ts の試し（落ちても公開を止めない） */
+	trial?: boolean;
 };
 const rows: Row[] = [];
 const push = (lesson: string, step: number | '全', vp: string, v: Verdict) =>
@@ -203,13 +206,15 @@ const ABSOLUTE = ['Q-3', 'Q-4', 'Q-4o', 'Q-5'];
 
 async function main() {
 	const browser = await chromium.launch();
-	const lessons: DoneLesson[] = SELF
+	const lessons: (DoneLesson & { trial?: boolean })[] = SELF
 		? PROTO_IDS.map((p) => ({
 				id: p,
 				title: p,
 				type: Object.entries(LIM.types).find(([, v]) => v === p)?.[0] ?? 'other'
 			}))
-		: DONE.filter((d) => !ONLY || ONLY.includes(d.id));
+		: [...DONE, ...TRIAL.map((t) => ({ ...t, trial: true }))].filter(
+				(d) => !ONLY || ONLY.includes(d.id)
+			);
 	for (const vp of VPS) {
 		const V = `${vp[0]}x${vp[1]}`;
 		// 試作の 4 本（比べる相手）。要る物だけ測る（Q-8 か、型の比べる相手が 4 つの型に無い時は 4 本とも）
@@ -256,16 +261,20 @@ async function main() {
 		}
 		// Q-1〜Q-7：新しい画面のレッスン（--self では試作そのもの）
 		for (const l of lessons) {
-			const recs = SELF
-				? (proto[l.id] ?? [])
-				: await measure(browser, `${BASE}/lesson/${l.id}#still`, vp);
+			const from = rows.length;
+			const path = l.trial ? trialPath(l.id).replace(/\.html$/, '') : `lesson/${l.id}`;
+			const recs = SELF ? (proto[l.id] ?? []) : await measure(browser, `${BASE}/${path}#still`, vp);
 			const sampleOf = SELF ? l.id : Object.entries(LIM.samples).find(([, v]) => v === l.id)?.[0];
 			const same = sampleOf ? proto[sampleOf] : undefined;
 			const ref = typeRef(l.type);
 			for (const r of recs)
 				for (const v of judgeStep(r.metrics, same?.[r.step]?.metrics ?? ref, LIM)) {
 					push(l.id, r.step, V, v);
-					const why = r.issues[v.q];
+					// Q-2 は本番と試作の四角の端を並べる（CI の Linux の字で、どちらの何が端を決めたか）
+					const why =
+						v.q === 'Q-2'
+							? `本番 ${r.issues['Q-2']} ／ 試作 ${same?.[r.step]?.issues['Q-2'] ?? '（型の中央の値）'}`
+							: r.issues[v.q];
 					if (!v.ok && why) Object.assign(rows[rows.length - 1] ?? {}, { why });
 				}
 			const refAll = same ? same.map((r) => r.metrics) : [ref];
@@ -280,6 +289,7 @@ async function main() {
 				)
 			);
 			motionRows(l.id, V, recs);
+			if (l.trial) for (const r of rows.slice(from)) r.trial = true;
 		}
 	}
 	if (SELF)
@@ -289,9 +299,24 @@ async function main() {
 	await browser.close();
 	mkdirSync(dirname(OUT), { recursive: true });
 	writeFileSync(OUT, JSON.stringify(rows, null, '\t') + '\n');
-	const bad = rows.filter((r) => !r.ok);
+	const line = (r: Row) =>
+		`${r.lesson}\t${r.step}\t${r.vp}\t${r.q}\t${r.prod}\t${r.proto}${r.why ? `\t${r.why}` : ''}`;
+	// 試し：落ちても公開は止めない。結果を CI の注記（notice。誰でも読める）に出し、全て通ったら done.ts の DONE へ移す
+	const trial = rows.filter((r) => r.trial);
+	if (trial.length) {
+		const tb = trial.filter((r) => !r.ok);
+		const names = [...new Set(trial.map((r) => r.lesson))].join('・');
+		const head = `試し ${names}：${trial.length - tb.length}/${trial.length} 項目が通った（公開は止めない）`;
+		console.log(head);
+		for (const r of tb.slice(0, 200)) console.log(`  ${line(r)}`);
+		if (process.env.GITHUB_ACTIONS)
+			for (const a of annotations('試し', [head, ...tb.map(line)], 4000, 9, 'notice'))
+				console.log(a);
+	}
+	const gated = rows.filter((r) => !r.trial);
+	const bad = gated.filter((r) => !r.ok);
 	const byQ: Record<string, [number, number]> = {};
-	for (const r of rows) {
+	for (const r of gated) {
 		const k = (byQ[r.q] ??= [0, 0]);
 		k[0]++;
 		if (!r.ok) k[1]++;
@@ -314,8 +339,6 @@ async function main() {
 	}
 	if (bad.length) {
 		console.log('落ちた物（レッスン・ステップ・窓・Q・本番・試作または線）：');
-		const line = (r: Row) =>
-			`${r.lesson}\t${r.step}\t${r.vp}\t${r.q}\t${r.prod}\t${r.proto}${r.why ? `\t${r.why}` : ''}`;
 		for (const r of bad.slice(0, 200)) console.log(`  ${line(r)}`);
 		if (bad.length > 200) console.log(`  ほか ${bad.length - 200} 件（${OUT}）`);
 		// CI では落ちた物を注記にも出す（Actions の記録はログインが要るが、注記は誰でも読める。直す手がかり）
@@ -323,7 +346,7 @@ async function main() {
 			for (const a of annotations('試作と比べる', bad.map(line))) console.log(a);
 		process.exit(1);
 	}
-	console.log(`全て通った（${rows.length} 項目。${OUT}）`);
+	console.log(`全て通った（${gated.length} 項目。${OUT}）`);
 }
 
 main().catch((e) => {

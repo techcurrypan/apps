@@ -60,6 +60,24 @@ export function coverage(s: Snap): number {
 	return ((x1 - x0) * (y1 - y0)) / area(s.svg);
 }
 
+/** Q-2 の四角の 4 つの端を決めている物（落ちた時の手がかり。図の中の px）。字は中身、物は「物」と出す */
+export function coverageEdges(s: Snap): string {
+	const bs = [
+		...s.objects.map((o) => ({ n: '物', b: inter(o.box, s.svg) })),
+		...s.texts.map((t) => ({ n: `「${t.s ?? '?'}」`, b: inter(t.box, s.svg) }))
+	].filter((x) => x.b.w > 0 && x.b.h > 0);
+	const f = Math.round;
+	const head = `図 ${f(s.svg.w)}×${f(s.svg.h)}`;
+	if (bs.length === 0) return head;
+	const pick = (k: (b: Box) => number, min: boolean) =>
+		bs.reduce((a, c) => ((min ? k(c.b) < k(a.b) : k(c.b) > k(a.b)) ? c : a));
+	const L = pick((b) => b.x, true);
+	const R = pick((b) => b.x + b.w, false);
+	const U = pick((b) => b.y, true);
+	const D = pick((b) => b.y + b.h, false);
+	return `${head} 左 ${f(L.b.x - s.svg.x)} ${L.n} 右 ${f(R.b.x + R.b.w - s.svg.x)} ${R.n} 上 ${f(U.b.y - s.svg.y)} ${U.n} 下 ${f(D.b.y + D.b.h - s.svg.y)} ${D.n}`;
+}
+
 const shrink = (b: Box, d: number): Box => ({
 	x: b.x + d,
 	y: b.y + d,
@@ -238,7 +256,13 @@ export function textIssues(
 }
 
 /** GitHub Actions の ::error 注記。1 件 per 字まで・max 件まで。改行は %0A（Actions の記録は読めなくても、注記は読める） */
-export function annotations(title: string, lines: string[], per = 4000, max = 9): string[] {
+export function annotations(
+	title: string,
+	lines: string[],
+	per = 4000,
+	max = 9,
+	level: 'error' | 'notice' = 'error'
+): string[] {
 	const out: string[] = [];
 	let cur = '';
 	for (const l of lines) {
@@ -253,6 +277,6 @@ export function annotations(title: string, lines: string[], per = 4000, max = 9)
 		.slice(0, max)
 		.map(
 			(c, i) =>
-				`::error title=${title} ${i + 1}::${c.replace(/%/g, '%25').replace(/\r?\n/g, '%0A')}`
+				`::${level} title=${title} ${i + 1}::${c.replace(/%/g, '%25').replace(/\r?\n/g, '%0A')}`
 		);
 }

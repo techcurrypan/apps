@@ -48,6 +48,22 @@ const f = (x: number) => Math.round(x);
 console.log(
 	`図 ${f(s.svg.w)}×${f(s.svg.h)}  字 ${T.length}  物 ${s.objects.length}  広さ ${coverage(s).toFixed(3)}  物の面積 ${f(median(s.objects.map((o) => o.box.w * o.box.h)))}`
 );
+// Q-2 の四角の 4 つの端を決めている物（字の端か物の端か）
+{
+	const all = [
+		...T.map((t) => ({ s: `字「${t.s}」`, b: t.box })),
+		...s.objects.map((o, i) => ({ s: `物 ${i}`, b: o.box }))
+	];
+	const pick = (k: (b: { x: number; y: number; w: number; h: number }) => number, min: boolean) =>
+		all.reduce((a, c) => ((min ? k(c.b) < k(a.b) : k(c.b) > k(a.b)) ? c : a));
+	const L = pick((b) => b.x, true);
+	const R = pick((b) => b.x + b.w, false);
+	const U = pick((b) => b.y, true);
+	const D = pick((b) => b.y + b.h, false);
+	console.log(
+		`  端 左 ${f(L.b.x - s.svg.x)} ${L.s} / 右 ${f(R.b.x + R.b.w - s.svg.x)} ${R.s} / 上 ${f(U.b.y - s.svg.y)} ${U.s} / 下 ${f(D.b.y + D.b.h - s.svg.y)} ${D.s}`
+	);
+}
 for (const t of T) if (t.px < LIM.Q3_minTextPx) console.log(`  小さい ${t.px}px「${t.s}」`);
 for (let i = 0; i < T.length; i++)
 	for (let j = i + 1; j < T.length; j++) {

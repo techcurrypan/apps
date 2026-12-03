@@ -3,12 +3,12 @@
 // core.js と shell.html は凍結した物（docs/prototype/learn/learn11-src/）を読んで使う。写しを作らない・直さない。
 // 組み立てた頁の中の core.js の部分の sha256 を、凍結の値（FROZEN.sha256）と比べる。違えば失敗で終わる。
 //   npx tsx scripts/build-learn3.ts [置き場（既定 .svelte-kit/cloudflare）]   npm run build の vite build の後に走る
-// 出す物：<置き場>/lesson/<id>.html（done.ts のレッスン）と <置き場>/_proto/<題>.html（試作の 4 本。Q-8 で使う）
+// 出す物：<置き場>/lesson/<id>.html（done.ts のレッスン）・<置き場>/trial/<id>.html（done.ts の試し）と <置き場>/_proto/<題>.html（試作の 4 本。Q-8 で使う）
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { DONE } from '../src/lib/learn3/done.ts';
+import { DONE, TRIAL, trialPath } from '../src/lib/learn3/done.ts';
 
 const SRC = 'docs/prototype/learn/learn11-src';
 const CORE = `${SRC}/core.js`;
@@ -100,6 +100,12 @@ function main() {
 	for (const d of DONE)
 		pages.push([
 			`lesson/${d.id}.html`,
+			assemble({ ...base, lessons: [readText(`src/learn3/lessons/${d.id}.js`)] })
+		]);
+	// 試し（done.ts の TRIAL）：CI で測るだけの頁。/lesson/<id> は古い画面のまま
+	for (const d of TRIAL)
+		pages.push([
+			trialPath(d.id),
 			assemble({ ...base, lessons: [readText(`src/learn3/lessons/${d.id}.js`)] })
 		]);
 	for (const [name, html] of pages) {
