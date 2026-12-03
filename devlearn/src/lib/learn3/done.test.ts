@@ -29,11 +29,11 @@ describe('見せる物（learn-standard.md 22.5）', () => {
 
 describe('試し（CI で測るが、公開も見せる物も変えない）', () => {
 	it('試しのレッスンは新しい画面の表に無く、/lesson/<id> は古い画面のまま', () => {
-		for (const t of TRIAL) {
-			expect(isDone(t.id)).toBe(false);
-			expect(newScreenPath(`/lesson/${t.id}`)).toBe(false);
-			expect(mapSamples().some((m) => m.id === t.id)).toBe(false);
-		}
+		const bad = TRIAL.filter(
+			(t) =>
+				isDone(t.id) || newScreenPath(`/lesson/${t.id}`) || mapSamples().some((m) => m.id === t.id)
+		);
+		expect(bad).toEqual([]);
 	});
 	it('試しの頁は /trial/<id> に置く', () => {
 		expect(trialPath('prg-006')).toBe('trial/prg-006.html');

@@ -10,16 +10,15 @@ export type DoneLesson = { id: string; type: ViewType | string; title: string };
 export const DONE: DoneLesson[] = [
 	{ id: 'net-101', type: 'stack', title: 'TCP で送って ACK が返るまで' },
 	{ id: 'k8s-101', type: 'cluster', title: 'Pod が落ちても戻るのはなぜか' },
+	// prg-006：CI の試しで Q-1〜Q-7 の 363 項目が全て通った（2026-12-03・a0d7b24）
+	{ id: 'prg-006', type: 'memory', title: '同じ物を指す変数' },
 	{ id: 'sta-019', type: 'chart', title: '平均はどれくらいぶれるか' }
 ];
 
 /** 試し：CI の「試作と比べる」で測り、結果を注記（誰でも読める）に出すだけのレッスン。落ちても公開を止めない。
  * 頁は /trial/<id> に組み立て、/lesson/<id> は古い画面のまま。CI の Linux で Q-1〜Q-7 を全て通ったら DONE へ移す
  * （手元の Windows と CI の Linux で字の形が違い、手元で通っても CI で落ちることがあるため。decisions.md 2026-12-03） */
-export const TRIAL: DoneLesson[] = [
-	// prg-006：CI で Q-2（図の広さ）と 390×844 の Q-4 で落ちた（2026-12-03 の CI #211）。直した物を CI で測る
-	{ id: 'prg-006', type: 'memory', title: '同じ物を指す変数' }
-];
+export const TRIAL: DoneLesson[] = [];
 
 /** 試しの頁の置き場（組み立てた先の中） */
 export const trialPath = (id: string): string => `trial/${id}.html`;
