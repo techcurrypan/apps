@@ -1,10 +1,11 @@
+import type { RawLesson } from '../../src/lib/learn3/check-file.ts';
 import { describe, expect, it } from 'vitest';
 import { clone, validLesson } from '../../src/lib/lesson/testing/fixture.ts';
 import { report } from './content-report.ts';
 
 describe('content:check の報告', () => {
 	it('落ちた物が無ければ ok で、本数を伝える', () => {
-		const r = report([validLesson('tst-001'), validLesson('tst-002')]);
+		const r = report([validLesson('tst-001'), validLesson('tst-002')], undefined, []);
 		expect(r.ok).toBe(true);
 		expect(r.lines.join('\n')).toContain('2 本');
 	});
@@ -52,8 +53,20 @@ describe('第 3 版（検査 41〜48）', () => {
 		expect(r.lines.some((x) => x.includes('tst-v3') && x.includes('検査 44'))).toBe(true);
 	});
 	it('第 3 版のレッスンが無ければ、検査 41〜48 の当てる物は無し', () => {
-		const r = report([validLesson('tst-001')], []);
+		const r = report([validLesson('tst-001')], [], []);
 		expect(r.ok).toBe(true);
 		expect(r.lines.join('\n')).toContain('検査 41〜48 を当てる物：無し');
+	});
+	it('レッスンのファイル（src/learn3/lessons）にも検査 41〜45・47 を当てる', () => {
+		const file: RawLesson = {
+			id: 'tst-file',
+			terms: {},
+			steps: [{ kind: 'problem', title: 't', paras: [] }]
+		};
+		const r = report([validLesson('tst-001')], [], [file]);
+		expect(r.ok).toBe(false);
+		expect(r.lines.some((x) => x.includes('tst-file') && x.includes('検査 44'))).toBe(true);
+		const ok = report([validLesson('tst-001')], [], []);
+		expect(ok.lines.join(' ')).toContain('レッスンのファイル：無し');
 	});
 });

@@ -13,6 +13,8 @@ import { checkV3, type V3Lesson } from '../../src/lib/learn/check-v3.ts';
 import { JARGON } from '../../src/lib/content/terms/jargon.ts';
 import { TERMS } from '../../src/lib/content/terms/index.ts';
 import { V3_LESSONS } from '../../src/lib/content/v3/index.ts';
+import { checkLessonFile, normalize, type RawLesson } from '../../src/lib/learn3/check-file.ts';
+import { lessonFileIds, loadLessonFile } from './learn3-vm.ts';
 
 /** 実戦の解き方で使うコマンド（検査 20） */
 export function usedCommands(lessons: readonly Lesson[]): Map<string, string[]> {
@@ -55,7 +57,8 @@ export function reviewsOf(dir = join(ROOT, 'src/lib/content/reviews')): Record<s
 
 export function report(
 	lessons: readonly Lesson[],
-	v3: readonly V3Lesson[] = V3_LESSONS
+	v3: readonly V3Lesson[] = V3_LESSONS,
+	files: readonly RawLesson[] = lessonFileIds().map(loadLessonFile)
 ): { ok: boolean; lines: string[] } {
 	if (lessons.length === 0)
 		return { ok: false, lines: ['content:check: レッスンが 0 本。一覧の読み込みを確かめる'] };
@@ -73,7 +76,13 @@ export function report(
 		checkV3(l, TERMS[l.field] ?? [], JARGON, (check, where, message) =>
 			problems.push({ lessonId: l.id, check, where, message })
 		);
+	// レッスンのファイル（学習画面は試作 learn11 のファイルそのもの。D-28・learn-standard.md 22.3）：検査 41〜45・47
+	for (const f of files)
+		checkLessonFile(normalize(f), JARGON, (check, where, message) =>
+			problems.push({ lessonId: f.id, check, where, message })
+		);
 	const v3ids = v3.map((l) => l.id).join('・') || '無し';
+	const fileIds = files.map((f) => f.id).join('・') || '無し';
 	const v2 = [...V2_LESSONS, ...V2_FIELDS].join('・') || '無し';
 	const done = [...V2_DONE].join('・') || '無し';
 	const inside = lessons.filter((l) => l.explain.some((s) => s.inside)).length;
@@ -81,7 +90,7 @@ export function report(
 		return {
 			ok: true,
 			lines: [
-				`content:check: レッスン ${lessons.length} 本を 48 項目で検査した（中身の板を持つ物 ${inside} 本。検査 16・20 を当てる分野：${[...INSIDE_FIELDS].join('・') || '無し'}。検査 26〜40 を当てる物：${v2}。検査 38 を当てる仕上がりの物：${done}。検査 41〜48 を当てる物：${v3ids}）。落ちた物は無い`
+				`content:check: レッスン ${lessons.length} 本を 48 項目で検査した（中身の板を持つ物 ${inside} 本。検査 16・20 を当てる分野：${[...INSIDE_FIELDS].join('・') || '無し'}。検査 26〜40 を当てる物：${v2}。検査 38 を当てる仕上がりの物：${done}。検査 41〜48 を当てる物：${v3ids}。検査 41〜45・47 を当てるレッスンのファイル：${fileIds}）。落ちた物は無い`
 			]
 		};
 	return {
