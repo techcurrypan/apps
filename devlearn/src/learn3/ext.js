@@ -104,7 +104,7 @@ function seqDraw(seq, step, t, w, h) {
 		s += `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${xe.toFixed(1)} ${ye.toFixed(1)}" style="fill:none;stroke:${c};stroke-width:${cur ? 3 : 2};stroke-linecap:round"/>`;
 		if (p > 0.05) s += head(xe, ye, Math.atan2(y2 - y1, x2 - x1), c, 10);
 		const tx = (x1 + x2) / 2;
-		s += `<text x="${tx.toFixed(1)}" y="${(Math.min(y1, y2) - 5).toFixed(1)}" text-anchor="middle" class="m" style="paint-order:stroke;stroke:var(--pn);stroke-width:4px;stroke-linejoin:round;font-size:${cur ? 13 : 12}px;font-weight:800;fill:${edgeC(c)};opacity:${p.toFixed(3)}">${esc(m.label)}</text></g>`;
+		s += `<text x="${tx.toFixed(1)}" y="${(Math.min(y1, y2) - 5).toFixed(1)}" text-anchor="middle" class="m" style="paint-order:stroke;stroke:var(--pn);stroke-width:4px;stroke-linejoin:round;font-size:${cur ? 13.5 : 12.5}px;font-weight:800;fill:${edgeC(c)};opacity:${p.toFixed(3)}">${esc(m.label)}</text></g>`;
 	});
 	return s;
 }

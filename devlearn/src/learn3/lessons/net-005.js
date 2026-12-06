@@ -167,7 +167,7 @@
         if (t > 1600) s += R(x0 + w / 2, y - 16, w / 2 * P(t, 1600, 1200), 32, { fill: face(C.blue, 45), stroke: C.blue, r: 10 }) + T(x0 + w * .75, y + 5, '頼んで答える 30 ms', { a: 'middle', size: 14, w: 800, op: P(t, 2200, 400) });
         if (t > 3200) s += badge(x0 + w, y + 50, '合計 60 ms', C.red, { center: true, size: 14, mono: true, op: P(t, 3200, 400) });
         return s; } },
-    { kind: 'ops', short: 'curl -v', title: '実際には：curl -v の行と図を結ぶ', cam: [0, 0, 1000, 600], layout: { cli: [150, 470, 1.1], srv: [850, 470, 1.2] }, dur: 5600,
+    { kind: 'ops', short: 'curl -v', title: '実際には：curl -v の行と図を結ぶ', cam: [0, 0, 1000, 600], layout: { cli: [150, 420, 1.1], srv: [850, 420, 1.2] }, dur: 5600,
       metrics: { st: 'ESTABLISHED', pk: '7 個' },
       now: [[0, 'Trying は SYN を送った所'], [1600, 'Connected は 3 回が終わった所'], [3200, '> は頼み、< は答え']],
       paras: [p('端末で <code>curl -v http://192.0.2.80/</code> と打つと、やり取りの様子が出る（<b>-v</b>）。<code>Trying 192.0.2.80:80...</code> は SYN を送った所。', 0),
@@ -290,7 +290,8 @@
     callout: ['たとえると', '電話で用件を話す前に「もしもし、聞こえますか」「聞こえます。そちらは？」「聞こえます」と 3 回確かめるのと同じ。確かめてから用件（データ）を話す。'],
     changes: [['+', '登場する 2 台：クライアントとサーバー']],
     draw(t) { let s = stage({ hl: ['cli'] });
-      s += anatomyFit(500, 74, [['curl', '#7fb2ff', '取ってくるコマンド', 'curl'], [' ', null], ['http://', '#f5b46b', 'やり取りの決まり', 'http'], ['192.0.2.80', '#c3a6f5', '相手の住所（IP アドレス）', 'ip'], ['/', '#8fd6a8', '欲しいページ', 'browser']], t, { center: true, step: 600, rows: [0, 0, 1, 0, 1] });
+      s += anatomyFit(500, 74, [['curl', '#7fb2ff', '取ってくるコマンド'], [' ', null], ['http://', '#f5b46b', 'やり取りの決まり'], ['192.0.2.80', '#c3a6f5', '相手の住所（IP アドレス）'], ['/', '#8fd6a8', '欲しいページ']], t, { center: true, step: 600, rows: [0, 0, 1, 0, 1] });
+      s += pulse(...top('cli'), t, C.blue, 18, { iso: true });
       if (t > 4600) s += exchange((t - 4600) % 4800, [[0, 'go', 'SYN', C.blue], [1600, 'back', 'SYN-ACK', C.purple], [3200, 'go', 'ACK', C.green]]); else s += lanes(null);
       return s; } };
   steps.unshift(INTRO);

@@ -137,7 +137,7 @@
     { kind: 'inside', short: 'kubelet', title: 'kubelet：自分のノードに来た Pod を起こす', cam: [0, 0, 1000, 600], layout: { api: [870, 130, .65], n2: [610, 412, .9] }, links: [['api', 'n2', 'watch']], dur: 6200,
       metrics: { want: '3', ready: '3', rs: '0 回', bo: '—' },
       paras: [p('各ノードの <b>kubelet</b> は「nodeName が自分」の Pod を watch している。web-a に気づくと、コンテナランタイム（containerd）に <b>CRI</b> で頼む。', 0),
-        p('① イメージを取る ② sandbox を作る（CNI が IP <code>10.244.1.7</code> を配る）③ コンテナを起こす。ここまでの状態は <code>ContainerCreating</code>。', 1200),
+        p('① sandbox を作る（CNI が IP <code>10.244.1.7</code> を配る）② イメージを取る ③ コンテナを起こす。ここまでの状態は <code>ContainerCreating</code>。', 1200),
         p('起きても、すぐ客は来ない。④ <b>readiness probe</b>（<code>GET /healthz</code>）が通って初めて <b>Ready</b> になり、Service の行き先に加わる。kubelet はこの状態を apiserver に書き戻す。', 3600)],
       callout: ['注意', '「Running」と「Ready」は別。Running はプロセスが居るだけ。Ready でない Pod には Service が客を送らない。'],
       changes: [['~', 'web-a：Pending → ContainerCreating → Running → Ready'], ['+', 'Pod の IP 10.244.1.7']],
@@ -147,7 +147,7 @@
         const st = ['pend', 'create', 'create', 'run', 'ready'][stg]; const lab = ['Pending', 'ContainerCreating', 'ContainerCreating', 'Running（まだ Ready でない）', 'Ready'][stg];
         s += pod(slot('n2', 0), 'web-a', st, { label: lab, s: nsc('n2') });
         if (t < 1200) s += pulse(...KL('n2'), t, C.blue, 20, { iso: true });
-        const items = ['① イメージを取る  nginx:1.27', '② sandbox と IP 10.244.1.7', '③ コンテナを起こす', '④ readiness  GET /healthz → 200', '⑤ apiserver に Ready と書く'];
+        const items = ['① sandbox と IP 10.244.1.7', '② イメージを取る  nginx:1.27', '③ コンテナを起こす', '④ readiness  GET /healthz → 200', '⑤ apiserver に Ready と書く'];
         s += card(20, 70, [['kubelet がすること', 'var(--mut)']].concat(items.map((x, i) => { const done = t > A[i + 1], now = t > A[i] && !done; return [(done ? '✓ ' : now ? '▶ ' : '・ ') + x, done ? C.green : now ? C.blue : 'var(--dim)']; })), { w: 330, lh: 26, size: 14 });
         if (t > 3600 && t < 5400) s += pk3([top2('n2', 0), [slot('n2', 0)[0] + 120, slot('n2', 0)[1] - 140]], ((t - 3600) % 600) / 600, C.green);
         if (t > 5400) s += badge(KL('n2')[0] + 60, KL('n2')[1] - 60, 'status を apiserver へ', C.green, { center: true, op: P(t, 5500, 300) });
@@ -290,8 +290,8 @@
     loop: { t: '制御ループ', m: ['ループ'], d: '「観る → 比べる → 差を埋める」を繰り返し続ける仕組み。Kubernetes の部品はみなこの形。' },
     watch: { t: 'watch', m: ['watch'], d: '「変わったらすぐ知らせて」と頼んでおく仕組み。部品は apiserver に頼み、知らせが来たら動く。' },
     cpu: { t: 'CPU 要求', m: ['CPU', '要求', 'requests'], d: '「この Pod は計算の力をこれだけ使う」という予約。scheduler はこの合計で入るかを判断する。' },
-    mem: { t: 'メモリ上限（limits）', m: ['上限', 'limits'], d: '「この Pod はメモリをここまでしか使ってはいけない」という線。超えると強制的に止められる。' },
-    mib: { t: 'Mi・Gi', m: ['Mi', 'Gi'], d: 'メモリの量の単位。メビは 1,048,576 バイト、ギビはその 1,024 倍。' },
+    mem: { t: 'メモリ上限（limits）', m: ['メモリ上限', 'メモリの上限', 'limits', '上限 256'], d: '「この Pod はメモリをここまでしか使ってはいけない」という線。超えると強制的に止められる。' },
+    mib: { t: 'Mi・Gi', m: ['Mi', 'Gi'], d: 'メモリの量の単位で、読みはメビとギビ。1 メビは 1,048,576 バイト、1 ギビはその 1,024 倍。' },
     oom: { t: 'OOMKilled', m: ['OOMKilled', 'OOM'], d: 'メモリ不足（Out Of Memory）で、カーネルにプロセスを強制終了された状態。' },
     exitcode: { t: '終了コード', m: ['終了コード', 'exit', 'Exit Code'], d: 'プロセスが終わる時に残す番号。0 は正常、137 は外から強制終了（SIGKILL）された印。' },
     backoff: { t: 'CrashLoopBackOff', m: ['CrashLoopBackOff', 'BackOff', '再試行'], d: '落ちては起こし直すのを繰り返しているので、次に起こすまで待っている状態の名前。原因ではない。' },

@@ -45,7 +45,7 @@
   const steps = [
     { kind: 'problem', short: '問題', title: 'send() はすぐ戻るのに、届くのは後', cam: [0, 0, 1000, 600], layout: { app: [130, 250], wq: [390, 300], nic: [640, 340], rapp: [880, 250] }, links: [['app', 'wq'], ['wq', 'nic']], dur: 5200,
       metrics: { cwnd: '10 MSS', wq: '0 B', flight: '0 B', rtx: '0 回', rtt: '30 ms' },
-      paras: [p('アプリが <code>send()</code> で <span class="n">64 KB</span> を渡すと、関数は約 <span class="n">40 µs</span> で戻る。でも相手の <code>recv()</code> に全部が届くのは、RTT <span class="n">30 ms</span> の道で <span class="n">60 ms</span> ほど後になる。', 0),
+      paras: [p('アプリが <code>send()</code> で <span class="n">64 KB</span> を渡すと、関数は約 <span class="n">40 µs</span> で戻る。でも相手の <code>recv()</code> に全部が届くのは、RTT <span class="n">30 ms</span> の道で約 <span class="n">75 ms</span> 後になる（送れる量が少しずつ増える途中なので、3 往復目まで要る）。', 0),
         p('その間、データは<b>カーネルの中の 4 つの置き場</b>（送信キュー・再送キュー・qdisc・NIC のリング）を渡り歩き、<b>ACK</b> が返るたびに次が送られる。', 1800),
         p('このレッスンでは、1 つの <code>send()</code> を、関数とキューの単位で、線の向こうの ACK まで追う。', 3600)],
       callout: ['ポイント', '「送った」は「キューに入れた」の意味でしかない。遅さの原因は、どのキューで待っているかで分かる。'],
@@ -56,17 +56,17 @@
         s += line([top('nic'), [top('nic')[0] + 120, top('nic')[1] - 40], top('rapp')], { c: 'var(--ink)', w: 1.6, dash: '6 5', op: .5 });
         if (t > 300) s += skb(along(path, k), '64 KB', C.blue, { w: 56 });
         s += badge(top('app')[0], top('app')[1] - 60, 'send() は 40 µs で戻る', C.green, { center: true, op: P(t, 600, 500), size: 14 });
-        s += badge(top('rapp')[0], top('rapp')[1] - 60, '届くのは 60 ms 後', C.orange, { center: true, op: P(t, 1800, 400), size: 14 });
+        s += badge(top('rapp')[0], top('rapp')[1] - 60, '届くのは約 75 ms 後', C.orange, { center: true, op: P(t, 1800, 400), size: 14 });
         s += badge(top('nic')[0] + 140, top('nic')[1] - 90, 'RTT 30 ms', C.gray, { center: true, op: P(t, 1800, 400), mono: true });
         s += pulse(...top('app'), t, C.green, 18, { iso: true }); return s; } },
     { kind: 'mech', short: 'skb を作る', title: 'skb を作って送信キューへ', cam: [0, 0, 1000, 600], layout: { app: [150, 270], smsg: [470, 300], wq: [790, 300, 1.15] }, links: [['app', 'smsg'], ['smsg', 'wq']], dur: 4200,
       metrics: { wq: '65,536 B' },
-      paras: [p('<code>tcp_sendmsg_locked()</code> は、アプリのデータを <b>skb</b>（ソケットバッファ）に写す。1 つの skb の大きさは「1 ms で送れる量」を目安に決まり、ここでは <span class="n">22 MSS = 31,856 B</span>。', 0),
+      paras: [p('<code>tcp_sendmsg_locked()</code> は、アプリのデータを <b>skb</b>（ソケットバッファ）に写す。1 つの skb の大きさは、相手の受信窓（64 KB）の半分までを目安に決まり、ここでは <span class="n">22 MSS = 31,856 B</span>。', 0),
         p('64 KB は <b>A・B</b>（各 31,856 B）と <b>C</b>（1,824 B）の 3 つに分かれ、<code>sk_write_queue</code> の後ろに並ぶ。ここまで全部<b>システムコールの文脈</b>（アプリのプロセス）で動く。', 1500),
         p('送信キューが <code>sk_sndbuf</code> を超えると、<code>send()</code> はここで待たされる（ブロック）。速いアプリが遅い線に詰まるのはこの所。', 3000)],
       callout: ['知っておくと便利', 'MSS 1,448 B ＝ MTU 1,500 − IP 20 − TCP 20 − 時刻の付け足し 12。'],
       changes: [['+', 'skb A・B・C が送信キューに入った'], ['~', '送信キュー 0 → 65,536 B']],
-      deep: '<p>大きさは <code>tcp_send_mss()</code> → <code>tcp_xmit_size_goal()</code> が、<code>tcp_tso_autosize()</code>（ペーシングの速さ × 約 1 ms、最低 2 MSS）から決める。skb は <code>tcp_stream_alloc_skb()</code> で作り、<code>tcp_skb_entail()</code> で送信キューの後ろに付ける。</p>',
+      deep: '<p>大きさは <code>tcp_send_mss()</code> → <code>tcp_xmit_size_goal()</code> が、<code>tcp_bound_to_half_wnd()</code>（相手の窓の半分）と GSO の上限から決める（32,768 ÷ 1,448 の切り捨てで 22 MSS）。送る時の塊は、別に <code>tcp_tso_autosize()</code>（ペーシングの速さ × 約 1 ms、最低 2 MSS）で割る。skb は <code>tcp_stream_alloc_skb()</code> で作り、<code>tcp_skb_entail()</code> で送信キューの後ろに付ける。</p>',
       draw(t) { let s = stage({ links: this.links, hl: ['smsg', 'wq'] }); const blob = P(t, 200, 900);
         if (t < 1500) s += skb(mix(top('app'), top('smsg'), blob), '64 KB', C.blue, { w: 60 });
         [['A', 0], ['B', 1], ['C', 2]].forEach(([n, i]) => { const k = P(t, 1300 + i * 350, 800); if (t >= 1300) s += skb(mix(top('smsg'), slot('wq', i), k), n, C.blue, { w: n === 'C' ? 30 : 44 }); });
@@ -258,7 +258,7 @@
     send: { t: 'send()', m: ['send(', 'send()'], d: '「このデータをこの接続で送って」とカーネルに頼む関数。戻ってきても、相手に届いたとは限らない。' },
     fd: { t: 'fd', m: ['fd'], d: 'ファイル記述子。カーネルが開いた接続に付ける番号札（例：3）で、アプリはこの番号で接続を指す。' },
     buf: { t: 'buf', m: ['buf'], d: 'バッファ。送りたいデータが置いてあるメモリの場所（先頭の住所）。' },
-    len: { t: '65536', m: ['65536', '64 KB'], d: '送りたいデータの量（バイトの数）。2 の 16 乗で、半角の字なら 6 万 5 千字あまり。' },
+    len: { t: '65536', m: ['65536', '64 KB'], d: '送りたいデータの量（バイトの数）。65,536 バイトは 64 キロバイトと同じ。' },
     byte: { t: 'バイト（B）', m: ['B）', ' B', 'KB'], d: 'データの量の単位で、半角 1 文字ほど。その 1,024 倍をキロバイトと呼ぶ。' },
     socket: { t: 'ソケット', m: ['ソケット'], d: '通信の出入り口としてカーネルが用意する物で、1 本の接続に 1 つある。fd はこれを指す番号。' },
     tcp: { t: 'TCP', m: ['TCP'], d: '届いたかを確かめ、順番どおり・漏れなく届ける通信の決まり（プロトコル）。落ちた分はもう一度送る。' },
