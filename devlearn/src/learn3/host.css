@@ -28,6 +28,11 @@
 /* シーケンス図を図の右に（23.4。#svg 62%・#seq 38%。limits.json の seqSceneWidthRatio） */
 .dl-host.dl-host-seqon .stage #svg {
 	width: 62%;
+	height: auto;
+	aspect-ratio: 5 / 3;
+	top: 50%;
+	bottom: auto;
+	transform: translateY(-50%);
 }
 .dl-host .stage #seq {
 	display: none;
@@ -47,6 +52,9 @@
 @media (max-width: 640px) {
 	.dl-host.dl-host-seqon .stage #svg {
 		width: 720px;
+		height: 432px;
+		top: auto;
+		transform: none;
 	}
 	.dl-host.dl-host-seqon .stage #seq {
 		position: relative;

@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { DONE, TRIAL, isDone, mapSamples, newScreenPath, topSample, trialPath } from './done.ts';
+import {
+	DONE,
+	MOTION_PENDING,
+	TRIAL,
+	isDone,
+	motionChecked,
+	mapSamples,
+	newScreenPath,
+	topSample,
+	trialPath
+} from './done.ts';
 
 describe('新しい画面のレッスン（learn-standard.md 22.5）', () => {
 	it('見本 4 本の型は limits.json の型のどれか', () => {
@@ -37,5 +47,13 @@ describe('試し（CI で測るが、公開も見せる物も変えない）', (
 	});
 	it('試しの頁は /trial/<id> に置く', () => {
 		expect(trialPath('prg-006')).toBe('trial/prg-006.html');
+	});
+});
+
+describe('検査 64〜67 を当てる物（learn-standard.md 23.6）', () => {
+	it('まだ直していない物は新しい画面のレッスンの中だけ。当てる物は残り全て', () => {
+		for (const id of MOTION_PENDING) expect([...DONE, ...TRIAL].map((d) => d.id)).toContain(id);
+		expect(motionChecked()).toContain('net-005');
+		for (const id of MOTION_PENDING) expect(motionChecked()).not.toContain(id);
 	});
 });

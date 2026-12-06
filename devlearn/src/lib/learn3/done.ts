@@ -18,7 +18,15 @@ export const DONE: DoneLesson[] = [
 /** 試し：CI の「試作と比べる」で測り、結果を注記（誰でも読める）に出すだけのレッスン。落ちても公開を止めない。
  * 頁は /trial/<id> に組み立て、/lesson/<id> は古い画面のまま。CI の Linux で Q-1〜Q-7 を全て通ったら DONE へ移す
  * （手元の Windows と CI の Linux で字の形が違い、手元で通っても CI で落ちることがあるため。decisions.md 2026-12-03） */
-export const TRIAL: DoneLesson[] = [];
+export const TRIAL: DoneLesson[] = [{ id: 'net-005', type: 'stack', title: 'TCP で接続する' }];
+
+/** 新しい画面のレッスンのうち、第 23 章（実況 now・1 つずつ動く・シーケンス図）にまだ直していない物（plan.md 10-S 手順 6・8）。
+ * 検査 64〜67 はこれを除く新しい画面のレッスン（DONE と TRIAL）に当てる。直したら外す。10-S の完成で空になる */
+export const MOTION_PENDING: string[] = ['net-101', 'k8s-101', 'prg-006', 'sta-019'];
+
+/** 検査 64〜67（learn-standard.md 23.6）を当てるレッスン */
+export const motionChecked = (): string[] =>
+	[...DONE, ...TRIAL].map((d) => d.id).filter((id) => !MOTION_PENDING.includes(id));
 
 /** 試しの頁の置き場（組み立てた先の中） */
 export const trialPath = (id: string): string => `trial/${id}.html`;
