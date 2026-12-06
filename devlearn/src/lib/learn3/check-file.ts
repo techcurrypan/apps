@@ -21,7 +21,16 @@ export type RawLesson = {
 		changes?: [string, string][];
 		/** 中身まで（HTML） */
 		deep?: string;
+		/** いま何が起きているか（[始まる時のミリ秒, 文]。learn-standard.md 23.3） */
+		now?: [number, string][];
+		/** 図を描く関数（検査 67 は、最初のステップが式の分解 anatomy を描くかを見る） */
+		draw?: (t: number) => string;
 	}[];
+	/** シーケンス図（23.4） */
+	seq?: {
+		lanes: (string | [string, string])[];
+		msgs: { from: string; to: string; label: string; at: number; step: number }[];
+	};
 };
 
 export type FileStep = {
@@ -157,4 +166,77 @@ export function checkLessonFile(l: FileLesson, jargon: readonly string[], add: A
 	for (const m of l.metrics)
 		if (!markTerms(m, l.terms).some((p) => p.term))
 			add(47, `${l.id} 指標`, `指標「${m}」に吹き出しの言葉が無い`);
+}
+
+/** 言語・形の名前（検査 67）。式の分解が何の形かを言う言葉 */
+const FORM_NAMES = [
+	'C 言語',
+	'JavaScript',
+	'TypeScript',
+	'Python',
+	'Go 言語',
+	'Rust',
+	'Java',
+	'シェル',
+	'YAML',
+	'SQL',
+	'数式',
+	'コマンド'
+];
+/** 理由を言う書き方（検査 67） */
+const REASON = /ため|ので|から|理由|なぜ/;
+
+/** 検査 64〜67（learn-standard.md 23.6。新しい画面のレッスンのファイルに当てる） */
+export function checkMotion(r: RawLesson, add: AddFile): void {
+	const where = (i: number) => `${r.id} ステップ ${i + 1}`;
+	r.steps.forEach((s, i) => {
+		if (s.kind === 'intro') return;
+		const now = s.now ?? [];
+		// 64：now が 1 つ以上・各 30 字以内・時刻が増えていく
+		if (now.length === 0) {
+			add(64, where(i), 'now（いま何が起きているか）が無い');
+			return;
+		}
+		now.forEach(([, tx]) => {
+			if ([...tx].length > 30)
+				add(64, where(i), `now「${tx}」が ${[...tx].length} 字。30 字以内にする`);
+		});
+		for (let j = 1; j < now.length; j++) {
+			const a = now[j - 1]?.[0] ?? 0;
+			const b = now[j]?.[0] ?? 0;
+			if (b <= a) add(64, where(i), `now の時刻が増えていない（${a} → ${b}）`);
+			// 65：1 つの動き 1.2 秒 ＋ 間 0.4 秒
+			else if (b - a < 1600)
+				add(65, where(i), `now の時刻の間が ${b - a} ミリ秒。1,600 以上にする`);
+		}
+	});
+	// 66：ネットワークの分野のレッスンに seq
+	if (r.id.startsWith('net-')) {
+		if (!r.seq) add(66, `${r.id} seq`, 'ネットワークの分野のレッスンにシーケンス図（seq）が無い');
+		else {
+			const lanes = r.seq.lanes.map((x) => (Array.isArray(x) ? x[0] : x));
+			r.seq.msgs.forEach((m, k) => {
+				const w = `${r.id} seq の矢印 ${k + 1}「${m.label}」`;
+				if (!lanes.includes(m.from) || !lanes.includes(m.to))
+					add(66, w, `from・to（${m.from} → ${m.to}）が lanes に無い`);
+				if ([...m.label].length > 12)
+					add(66, w, `label が ${[...m.label].length} 字。12 字以内にする`);
+				const st = r.steps[m.step];
+				if (!st || !(st.now ?? []).some((n) => n[0] === m.at))
+					add(66, w, `at ${m.at} がステップ ${m.step + 1} の now の時刻に無い`);
+			});
+		}
+	}
+	// 67：最初のステップで式の分解を見せるなら、言語の名前とこの分野で見る理由
+	const s0 = r.steps[0];
+	if (s0?.draw && /anatomy/.test(s0.draw.toString())) {
+		const paras = s0.paras.map((p) => plain(p.h));
+		const ok = paras.some((t) => FORM_NAMES.some((n) => t.includes(n)) && REASON.test(t));
+		if (!ok)
+			add(
+				67,
+				where(0),
+				`式の分解を見せる。何の言語（形）か（${FORM_NAMES.join('・')} など）と、この分野で見る理由を 1 文で書く`
+			);
+	}
 }

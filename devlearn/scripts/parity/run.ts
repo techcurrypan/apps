@@ -55,6 +55,8 @@ type StepRec = {
 	motion: number;
 	motionAt: number;
 	loopOk: boolean;
+	/** シーケンス図が見えていた（23.4。Q-1 の線に seqSceneWidthRatio の 2 乗を掛ける） */
+	seq?: boolean;
 	tips: { n: number; bad: string[] };
 	/** 落ちた時に直す手がかり（字の名前） */
 	issues: Record<string, string>;
@@ -80,6 +82,8 @@ async function open(browser: Browser, url: string, vp: [number, number]): Promis
 	await page.clock.pauseAt(new Date('2026-12-01T00:00:01Z'));
 	await page.goto(url);
 	await page.clock.runFor(200);
+	// 試作も本番も同じ速さで測る（learn-standard.md 23.1。本番は初めが 0.5 倍）
+	await page.evaluate(`window.__s.S.speed = ${LIM.measureSpeed}`);
 	return page;
 }
 
@@ -129,6 +133,7 @@ async function measure(browser: Browser, url: string, vp: [number, number]): Pro
 		out.push({
 			issues: { ...textIssues(snap, LIM.Q3_minTextPx, LIM.Q4_insetPx), 'Q-2': coverageEdges(snap) },
 			step: i,
+			seq: !!snap.seq,
 			metrics: stepMetrics(snap, LIM.Q6_roundedMinPoints, LIM.Q4_insetPx),
 			png,
 			motion,
@@ -268,7 +273,7 @@ async function main() {
 			const same = sampleOf ? proto[sampleOf] : undefined;
 			const ref = typeRef(l.type);
 			for (const r of recs)
-				for (const v of judgeStep(r.metrics, same?.[r.step]?.metrics ?? ref, LIM)) {
+				for (const v of judgeStep(r.metrics, same?.[r.step]?.metrics ?? ref, LIM, { seq: r.seq })) {
 					push(l.id, r.step, V, v);
 					// Q-2 は本番と試作の四角の端を並べる（CI の Linux の字で、どちらの何が端を決めたか）
 					const why =

@@ -21,3 +21,39 @@
 .dl-host .logo {
 	cursor: pointer;
 }
+/* いまの段落だけを強める（learn-standard.md 23.3） */
+.dl-host .para.dl-host-dim {
+	opacity: 0.45;
+}
+/* シーケンス図を図の右に（23.4。#svg 62%・#seq 38%。limits.json の seqSceneWidthRatio） */
+.dl-host.dl-host-seqon .stage #svg {
+	width: 62%;
+}
+.dl-host .stage #seq {
+	display: none;
+}
+.dl-host.dl-host-seqon .stage #seq {
+	display: block;
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 62%;
+	width: 38%;
+	height: 100%;
+	border-left: 1px solid var(--ln);
+	background: var(--pn);
+}
+/* 携帯の幅では図の下に */
+@media (max-width: 640px) {
+	.dl-host.dl-host-seqon .stage #svg {
+		width: 720px;
+	}
+	.dl-host.dl-host-seqon .stage #seq {
+		position: relative;
+		left: auto;
+		width: 720px;
+		height: 360px;
+		border-left: 0;
+		border-top: 1px solid var(--ln);
+	}
+}

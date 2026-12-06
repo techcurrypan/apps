@@ -11,10 +11,29 @@ const stub = (): unknown =>
 		set: () => true
 	});
 
+type Seq = {
+	lanes: (string | [string, string])[];
+	msgs: {
+		from: string;
+		to: string;
+		label: string;
+		at: number;
+		step: number;
+		c?: string;
+		d?: string;
+	}[];
+};
 type Fns = {
 	anatomy: (...a: unknown[]) => string;
 	anatomyFit: (...a: unknown[]) => string;
 	tw: (s: string, size: number) => number;
+	nowAt: (t: number, now: [number, string][]) => [number, string] | null;
+	nowLine: (t: number, now: [number, string][]) => string;
+	withNow: (steps: { draw: (t: number) => string; now?: [number, string][] }[]) => void;
+	seqDraw: (seq: Seq, step: number, t: number, w: number, h: number) => string;
+	S: { cam: number[] };
+	speedFrom: (s: string | null) => number;
+	SPEED_DEFAULT: number;
 };
 
 function load(): Fns {
@@ -35,7 +54,7 @@ function load(): Fns {
 		readFileSync('docs/prototype/learn/learn11-src/core.js', 'utf8') +
 			'\n' +
 			readFileSync('src/learn3/ext.js', 'utf8') +
-			'\n;globalThis.__f = { anatomy, anatomyFit, tw };',
+			'\n;globalThis.__f = { anatomy, anatomyFit, tw, nowAt, nowLine, withNow, seqDraw, S, speedFrom, SPEED_DEFAULT };',
 		ctx
 	);
 	return ctx.__f as Fns;
@@ -60,5 +79,105 @@ describe('anatomyFit（式の分解の字の幅を、字の形によらず並べ
 		const a = f.anatomy(500, 74, parts, 1e9, { center: true, size: 34 });
 		const b = f.anatomyFit(500, 74, parts, 1e9, { center: true, size: 34 });
 		expect(b.replace(/ textLength="[\d.]+" lengthAdjust="spacingAndGlyphs"/g, '')).toBe(a);
+	});
+});
+
+describe('nowLine（いま何が起きているかの 1 行。learn-standard.md 23.3）', () => {
+	const f = load();
+	const now: [number, string][] = [
+		[0, 'アプリが send() を呼ぶ'],
+		[1600, 'データが送信キューに入る']
+	];
+	it('時刻 t までで一番新しい実況を選ぶ', () => {
+		expect(f.nowAt(0, now)?.[1]).toBe('アプリが send() を呼ぶ');
+		expect(f.nowAt(1599, now)?.[1]).toBe('アプリが send() を呼ぶ');
+		expect(f.nowAt(1600, now)?.[1]).toBe('データが送信キューに入る');
+		expect(f.nowAt(-1, now)).toBeNull();
+		expect(f.nowAt(0, [])).toBeNull();
+	});
+	it('「いま：」で始まる 1 行を、図の上の端（今の構図の左上）に 16px で出す', () => {
+		f.S.cam = [100, 50, 1000, 600];
+		const s = f.nowLine(2000, now);
+		expect(s).toContain('いま：データが送信キューに入る');
+		expect(s).toMatch(/font-size:16px/);
+		const y = Number(/<text [^>]*y="([\d.]+)"/.exec(s)?.[1]);
+		expect(y).toBeGreaterThan(50);
+		expect(y).toBeLessThan(50 + 50);
+		expect(f.nowLine(0, [])).toBe('');
+	});
+	it('withNow は各ステップの絵の後に実況を足す（now の無いステップはそのまま）', () => {
+		const steps: { draw: (t: number) => string; now?: [number, string][] }[] = [
+			{ draw: () => '<g id="a"/>', now: now },
+			{ draw: () => '<g id="b"/>' }
+		];
+		f.withNow(steps);
+		expect(steps[0]!.draw(0)).toMatch(/^<g id="a"\/>.*いま：アプリが/);
+		expect(steps[1]!.draw(0)).toBe('<g id="b"/>');
+	});
+});
+
+describe('seqDraw（シーケンス図。learn-standard.md 23.4）', () => {
+	const f = load();
+	const seq: Seq = {
+		lanes: [
+			['クライアント', '#3b7ddd'],
+			['サーバー', '#7a4cc2']
+		],
+		msgs: [
+			{ from: 'クライアント', to: 'サーバー', label: 'SYN', at: 600, step: 1, c: '#3b7ddd' },
+			{ from: 'サーバー', to: 'クライアント', label: 'SYN-ACK', at: 2400, step: 1, c: '#2f9e6b' },
+			{ from: 'クライアント', to: 'サーバー', label: 'ACK', at: 600, step: 2, c: '#3b7ddd' }
+		]
+	};
+	const arrows = (s: string) => [...s.matchAll(/data-msg="(\d+)"/g)].map((m) => Number(m[1]));
+	it('レーンの縦の線と名前を、レーンの色で描く', () => {
+		const s = f.seqDraw(seq, 1, 0, 380, 520);
+		expect(s).toContain('クライアント');
+		expect(s).toContain('サーバー');
+		expect((s.match(/data-lane=/g) ?? []).length).toBe(2);
+		expect(s).toContain('#7a4cc2');
+	});
+	it('まだ起きていない矢印は出さない。前のステップの矢印は薄く残す', () => {
+		expect(arrows(f.seqDraw(seq, 1, 0, 380, 520))).toEqual([]);
+		expect(arrows(f.seqDraw(seq, 1, 700, 380, 520))).toEqual([0]);
+		expect(arrows(f.seqDraw(seq, 1, 3000, 380, 520))).toEqual([0, 1]);
+		const s2 = f.seqDraw(seq, 2, 0, 380, 520);
+		expect(arrows(s2)).toEqual([0, 1]);
+		expect(s2).toMatch(/data-msg="0"[^>]*style="[^"]*opacity:0\.3/);
+	});
+	it('いまの矢印は図の荷物と同じ色で、時刻とともに伸びる', () => {
+		const len = (s: string) => {
+			const m = /data-msg="1"[\s\S]*?<path d="M([\d.]+) [\d.]+L([\d.]+) /.exec(s);
+			return m ? Math.abs(Number(m[2]) - Number(m[1])) : 0;
+		};
+		const a = f.seqDraw(seq, 1, 2400 + 300, 380, 520);
+		const b = f.seqDraw(seq, 1, 2400 + 1100, 380, 520);
+		expect(len(a)).toBeGreaterThan(0);
+		expect(len(b)).toBeGreaterThan(len(a));
+		expect(a).toMatch(/data-msg="1"[\s\S]*?stroke:#2f9e6b/);
+	});
+	it('矢印の札は 12px 以上で、指を置くと説明が出る（data-d）', () => {
+		const s = f.seqDraw(seq, 2, 3000, 380, 520);
+		for (const m of s.matchAll(/font-size:([\d.]+)px/g))
+			expect(Number(m[1])).toBeGreaterThanOrEqual(12);
+		expect((s.match(/data-d="[^"]+"/g) ?? []).length).toBeGreaterThanOrEqual(3);
+	});
+});
+
+describe('speedFrom（初めの速さ。learn-standard.md 23.1）', () => {
+	const f = load();
+	const lim = JSON.parse(readFileSync('docs/prototype/learn/limits.json', 'utf8')) as {
+		playSpeedDefault: number;
+	};
+	it('残した速さが無ければ limits.json の playSpeedDefault（0.5 倍）', () => {
+		expect(f.SPEED_DEFAULT).toBe(lim.playSpeedDefault);
+		expect(f.speedFrom(null)).toBe(0.5);
+		expect(f.speedFrom('abc')).toBe(0.5);
+		expect(f.speedFrom('3')).toBe(0.5);
+	});
+	it('残した 0.5・1・2 はそのまま', () => {
+		expect(f.speedFrom('1')).toBe(1);
+		expect(f.speedFrom('2')).toBe(2);
+		expect(f.speedFrom('0.5')).toBe(0.5);
 	});
 });

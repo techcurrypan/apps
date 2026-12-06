@@ -8,7 +8,8 @@ export type Obj = { box: Box; points: number };
 /** s は字の中身（落ちた時に名前を出すため。測りには使わない） */
 export type Txt = { box: Box; px: number; s?: string };
 /** 1 つのステップを、落ち着いた時に測った物 */
-export type Snap = { svg: Box; objects: Obj[]; texts: Txt[] };
+/** seq：シーケンス図（learn-standard.md 23.4）が見えている時の、その四角と字。Q-3（一番小さい字）と Q-4 を当てる */
+export type Snap = { svg: Box; objects: Obj[]; texts: Txt[]; seq?: { box: Box; texts: Txt[] } };
 
 export type Limits = {
 	viewports: [number, number][];
@@ -28,6 +29,12 @@ export type Limits = {
 	Q7_tipMs: number;
 	Q8_pixelDiffRatio: number;
 	Q8_channelTolerance: number;
+	/** シーケンス図を図の右に並べるレッスンは、Q-1 の線にこの比の 2 乗を掛ける（D-29） */
+	seqSceneWidthRatio: number;
+	/** 初めの再生の速さ（23.1） */
+	playSpeedDefault: number;
+	/** 測る時の速さ。試作も本番もこの速さにそろえる（23.1） */
+	measureSpeed: number;
 	types: Record<string, string>;
 	samples: Record<string, string>;
 };
@@ -144,15 +151,17 @@ export type StepMetrics = {
 	rounded: number;
 };
 
+/** シーケンス図の字は、一番小さい字（Q-3）・重なり・はみ出し（Q-4）に入れる。字の大きさの中央の値（Q-3m）は試作の図と比べる物なので #svg の字だけ */
 export function stepMetrics(s: Snap, minPoints: number, inset = 0): StepMetrics {
 	const px = s.texts.map((t) => t.px);
+	const all = px.concat((s.seq?.texts ?? []).map((t) => t.px));
 	return {
 		objectArea: median(s.objects.map((o) => area(o.box))),
 		coverage: coverage(s),
-		minText: px.length ? Math.min(...px) : Infinity,
+		minText: all.length ? Math.min(...all) : Infinity,
 		medianText: median(px),
-		overlap: overlapArea(s.texts, inset),
-		outside: outsideCount(s.texts, s.svg),
+		overlap: overlapArea(s.texts, inset) + (s.seq ? overlapArea(s.seq.texts, inset) : 0),
+		outside: outsideCount(s.texts, s.svg) + (s.seq ? outsideCount(s.seq.texts, s.seq.box) : 0),
 		rounded: roundedRatio(s.objects, minPoints)
 	};
 }
@@ -189,8 +198,15 @@ export type Verdict = { q: string; prod: number; proto: number; ok: boolean };
 
 const r3 = (x: number) => Math.round(x * 1000) / 1000;
 
-/** 本番の 1 ステップを、比べる相手（試作の同じステップ、または型の中央の値）と比べる（Q-1〜Q-4・Q-6） */
-export function judgeStep(prod: StepMetrics, proto: StepMetrics, L: Limits): Verdict[] {
+/** 本番の 1 ステップを、比べる相手（試作の同じステップ、または型の中央の値）と比べる（Q-1〜Q-4・Q-6）。
+ * seq：シーケンス図を図の右に並べるレッスン。図が seqSceneWidthRatio の幅になるので、Q-1 の線にその 2 乗を掛ける（23.4） */
+export function judgeStep(
+	prod: StepMetrics,
+	proto: StepMetrics,
+	L: Limits,
+	o: { seq?: boolean } = {}
+): Verdict[] {
+	const q1 = L.Q1_objectAreaRatio * (o.seq ? L.seqSceneWidthRatio ** 2 : 1);
 	const v = (q: string, p: number, t: number, ok: boolean): Verdict => ({
 		q,
 		prod: r3(p),
@@ -198,12 +214,7 @@ export function judgeStep(prod: StepMetrics, proto: StepMetrics, L: Limits): Ver
 		ok
 	});
 	return [
-		v(
-			'Q-1',
-			prod.objectArea,
-			proto.objectArea,
-			prod.objectArea >= proto.objectArea * L.Q1_objectAreaRatio
-		),
+		v('Q-1', prod.objectArea, proto.objectArea, prod.objectArea >= proto.objectArea * q1),
 		v('Q-2', prod.coverage, proto.coverage, prod.coverage >= proto.coverage * L.Q2_coverageRatio),
 		v('Q-3', prod.minText, L.Q3_minTextPx, prod.minText >= L.Q3_minTextPx),
 		v(
@@ -242,6 +253,19 @@ export function textIssues(
 			const r = inter(shrink(a.box, inset), shrink(b.box, inset));
 			if (r.w > 0 && r.h > 0) pairs.push(`${n(a)}×${n(b)} ${Math.round(r.w * r.h)}px²`);
 		}
+	if (s.seq) {
+		const st = s.seq.texts;
+		small.push(...st.filter((t) => t.px < minPx).map((t) => `シーケンス図${n(t)}${t.px}px`));
+		for (let i = 0; i < st.length; i++)
+			for (let j = i + 1; j < st.length; j++) {
+				const a = st[i];
+				const b = st[j];
+				if (!a || !b) continue;
+				const r = inter(shrink(a.box, inset), shrink(b.box, inset));
+				if (r.w > 0 && r.h > 0)
+					pairs.push(`シーケンス図${n(a)}×${n(b)} ${Math.round(r.w * r.h)}px²`);
+			}
+	}
 	const svg = s.svg;
 	const cut = s.texts
 		.filter(

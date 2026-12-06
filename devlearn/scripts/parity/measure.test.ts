@@ -34,6 +34,9 @@ const LIM: Limits = {
 	Q7_tipMs: 300,
 	Q8_pixelDiffRatio: 0.005,
 	Q8_channelTolerance: 16,
+	seqSceneWidthRatio: 0.62,
+	playSpeedDefault: 0.5,
+	measureSpeed: 1,
 	types: { stack: 'tcp' },
 	samples: { tcp: 'net-101' }
 };
@@ -139,6 +142,42 @@ describe('judgeStep', () => {
 			.filter((x) => !x.ok)
 			.map((x) => x.q);
 		expect(bad).toEqual(['Q-1', 'Q-2', 'Q-3', 'Q-3m', 'Q-4', 'Q-6']);
+	});
+});
+
+describe('シーケンス図のあるレッスン（learn-standard.md 23.4）', () => {
+	it('Q-1 の線に seqSceneWidthRatio の 2 乗を掛ける（seq の無いレッスンは今のまま）', () => {
+		const proto = stepMetrics(snap({ objects: [{ box: box(0, 0, 10, 10), points: 8 }] }), 8);
+		const prod = stepMetrics(snap({ objects: [{ box: box(0, 0, 6.3, 10), points: 8 }] }), 8);
+		const q1 = (seq: boolean) =>
+			judgeStep(prod, proto, LIM, { seq }).find((v) => v.q === 'Q-1')?.ok;
+		expect(q1(false)).toBe(false);
+		expect(q1(true)).toBe(true);
+		const tiny = stepMetrics(snap({ objects: [{ box: box(0, 0, 3, 10), points: 8 }] }), 8);
+		expect(judgeStep(tiny, proto, LIM, { seq: true }).find((v) => v.q === 'Q-1')?.ok).toBe(false);
+	});
+	it('シーケンス図の字にも Q-3（一番小さい字）と Q-4（重なり・はみ出し）を当てる。字の中央の値は図の字だけ', () => {
+		const base = snap();
+		const m0 = stepMetrics(base, 8);
+		const m = stepMetrics(
+			{
+				...base,
+				seq: {
+					box: box(200, 0, 100, 100),
+					texts: [
+						{ box: box(210, 10, 30, 11), px: 11 },
+						{ box: box(212, 12, 30, 11), px: 11 },
+						{ box: box(290, 50, 30, 12), px: 12 }
+					]
+				}
+			},
+			8,
+			1
+		);
+		expect(m.minText).toBe(11);
+		expect(m.medianText).toBe(m0.medianText);
+		expect(m.overlap).toBeGreaterThan(m0.overlap);
+		expect(m.outside).toBe(m0.outside + 1);
 	});
 });
 

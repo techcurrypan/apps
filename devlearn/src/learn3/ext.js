@@ -22,3 +22,98 @@ function anatomyFit(x, y, parts, t, o = {}) {
 			`<text ${pre}class="m" textLength="${tw(unesc(txt), Number(size))}" lengthAdjust="spacingAndGlyphs" style="font-size:${size}px;font-weight:800;${rest}">${txt}</text>`
 	);
 }
+
+// ---- いま何が起きているか（実況。learn-standard.md 23.3）----
+// ステップの now：[[始まる時のミリ秒, '文'], …]。動き 1 つに 1 つ。時刻 t までで一番新しい物を選ぶ
+function nowAt(t, now) {
+	let cur = null;
+	for (const e of now || []) if (t >= e[0]) cur = e;
+	return cur;
+}
+// 図の上の端（今の構図の左上）に「いま：〜」の 1 行。画面の上で 16px（UIK で寄っても引いても同じ）。替わる時に 0.3 秒で現れる
+function nowLine(t, now) {
+	const e = nowAt(t, now);
+	if (!e) return '';
+	const k = UIK,
+		sz = 16 * k,
+		s = 'いま：' + e[1];
+	const x = S.cam[0] + 12 * k,
+		y = S.cam[1] + 10 * k,
+		h = sz + 14 * k,
+		w = tw(s, sz) + 26 * k;
+	const op = P(t, e[0], 300);
+	return (
+		`<g data-now="1" style="opacity:${op.toFixed(3)};pointer-events:none">` +
+		`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${(h / 2).toFixed(1)}" style="fill:var(--pn);stroke:var(--acc);stroke-width:${(1.6 * k).toFixed(2)}"/>` +
+		`<text x="${(x + 13 * k).toFixed(1)}" y="${(y + h / 2 + sz * 0.36).toFixed(1)}" style="font-size:${sz.toFixed(2).replace(/\.?0+$/, '')}px;font-weight:800;fill:var(--ink)">${esc(s)}</text></g>`
+	);
+}
+// 各ステップの絵の後に実況を足す（now の無いステップはそのまま）
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- 同じ頁のレッスンのファイルから呼ぶ
+function withNow(steps) {
+	for (const stp of steps) {
+		if (!stp.now || !stp.now.length || stp.__now) continue;
+		const d = stp.draw;
+		stp.draw = function (t) {
+			return d.call(this, t) + nowLine(t, this.now);
+		};
+		stp.__now = true;
+	}
+}
+
+// ---- シーケンス図（learn-standard.md 23.4）----
+// seq：{ lanes: ['名前' か ['名前', '色'], …], msgs: [{ from, to, label, at, step, c, d }] }
+// step のステップの時刻 t の絵を、幅 w・高さ h（画面の px。1 単位 = 1px）で描く。
+// 前のステップまでの矢印は薄く、いまのステップの矢印は at から 1.2 秒で伸びる。まだ起きていない矢印は出さない
+const SEQ_GROW = 1200;
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- host.js から呼ぶ
+function seqDraw(seq, step, t, w, h) {
+	const lanes = seq.lanes.map((x) =>
+		Array.isArray(x) ? { n: x[0], c: x[1] } : { n: x, c: C.gray }
+	);
+	const lx = (n) => {
+		const i = lanes.findIndex((x) => x.n === n);
+		return 36 + ((w - 72) * (i + 0.5)) / lanes.length;
+	};
+	const top = 50,
+		msgs = seq.msgs,
+		rowH = Math.min(44, (h - top - 16) / Math.max(1, msgs.length)),
+		dy = Math.min(14, rowH * 0.4);
+	let s = '';
+	for (const ln of lanes) {
+		const x = lx(ln.n);
+		s += `<g data-lane="${esc(ln.n)}" data-d="${esc(ln.n)}：シーケンス図の縦の線。上から下へ時間が進む" style="cursor:help">`;
+		s += `<path d="M${x.toFixed(1)} ${top - 8} V${(h - 8).toFixed(1)}" style="stroke:${ln.c};stroke-width:2;stroke-dasharray:5 5;opacity:.55"/>`;
+		const fw = tw(ln.n, 13) + 20;
+		s += `<rect x="${(x - fw / 2).toFixed(1)}" y="10" width="${fw.toFixed(1)}" height="26" rx="13" style="fill:color-mix(in srgb, ${ln.c} 16%, var(--pn));stroke:${ln.c};stroke-width:1.6"/>`;
+		s += `<text x="${x.toFixed(1)}" y="27.7" text-anchor="middle" style="font-size:13px;font-weight:800;fill:var(--ink)">${esc(ln.n)}</text></g>`;
+	}
+	msgs.forEach((m, i) => {
+		if (m.step > step || (m.step === step && t < m.at)) return;
+		const cur = m.step === step;
+		const p = cur ? P(t, m.at, SEQ_GROW) : 1;
+		const c = m.c || C.blue;
+		const x1 = lx(m.from),
+			x2 = lx(m.to),
+			y1 = top + i * rowH + rowH * 0.55,
+			y2 = y1 + dy;
+		const xe = lerp(x1, x2, p),
+			ye = lerp(y1, y2, p);
+		const op = cur ? 1 : 0.3;
+		s += `<g data-msg="${i}" data-d="${esc(m.d || m.label)}" style="opacity:${op};cursor:help">`;
+		s += `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${xe.toFixed(1)} ${ye.toFixed(1)}" style="fill:none;stroke:${c};stroke-width:${cur ? 3 : 2};stroke-linecap:round"/>`;
+		if (p > 0.05) s += head(xe, ye, Math.atan2(y2 - y1, x2 - x1), c, 10);
+		const tx = (x1 + x2) / 2;
+		s += `<text x="${tx.toFixed(1)}" y="${(Math.min(y1, y2) - 5).toFixed(1)}" text-anchor="middle" class="m" style="paint-order:stroke;stroke:var(--pn);stroke-width:4px;stroke-linejoin:round;font-size:${cur ? 13 : 12}px;font-weight:800;fill:${edgeC(c)};opacity:${p.toFixed(3)}">${esc(m.label)}</text></g>`;
+	});
+	return s;
+}
+
+// ---- 初めの速さ（learn-standard.md 23.1）----
+// 見る人が残した速さ（devlearn.speed）が 0.5・1・2 のどれかならそれ、無ければ 0.5 倍（limits.json の playSpeedDefault）
+const SPEED_DEFAULT = 0.5;
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- host.js から呼ぶ
+function speedFrom(stored) {
+	const v = Number(stored);
+	return stored !== null && stored !== undefined && [0.5, 1, 2].includes(v) ? v : SPEED_DEFAULT;
+}

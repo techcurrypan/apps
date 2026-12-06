@@ -3,6 +3,7 @@
 // - 学習の記録：やってみるのやることを全て終えたら修了（今の本番と同じ鍵 devlearn.progress と形 { v: 1, done }）。合格で街に建つ（D-27。街は記録を読んで育つ）
 // - 配色：本番の選び（devlearn.theme）で始め、配色の釦で替えたらその選びを残す
 // - 上の帯：レッスンの切り替え（#lessons）の代わりに「地図へ・街へ」を出す
+// - 第 23 章で許した物：初めの速さ（0.5 倍・見る人ごとに残す）・いまの段落を強める・シーケンス図の置き場と毎こまの描き直し
 (() => {
 	const PROGRESS_KEY = 'devlearn.progress';
 	const THEME_KEY = 'devlearn.theme';
@@ -46,6 +47,82 @@
 		logo.setAttribute('role', 'link');
 		logo.addEventListener('click', () => (location.href = '/'));
 	}
+
+	// 初めの速さ（23.1）：残した速さか 0.5 倍。速さの釦（core.js の巡り）で替えたら残す
+	const SPEED_KEY = 'devlearn.speed';
+	const X0 = window.__s;
+	const speedBtn = document.querySelector('#speed');
+	if (X0) {
+		X0.S.speed = speedFrom(read(SPEED_KEY));
+		if (speedBtn) speedBtn.textContent = X0.S.speed + '×';
+		if (speedBtn) speedBtn.addEventListener('click', () => write(SPEED_KEY, String(X0.S.speed)));
+	}
+
+	// シーケンス図（23.4）：#svg の右（携帯の幅では下）に #seq を置き、毎こま描き直す。見るの時だけ出す
+	const NS = 'http://www.w3.org/2000/svg';
+	let seqEl = null;
+	function seqTip(e) {
+		const g = e.target.closest && e.target.closest('[data-d]');
+		let tip = document.querySelector('#tip');
+		if (!g) {
+			if (tip) tip.remove();
+			return;
+		}
+		const stage = document.querySelector('#stage');
+		if (!tip) {
+			tip = document.createElement('div');
+			tip.id = 'tip';
+			tip.className = 'tip';
+			stage.appendChild(tip);
+		}
+		const lab = g.querySelector('text');
+		tip.innerHTML = `<b>${esc(lab ? lab.textContent : '')}</b>${esc(g.dataset.d)}`;
+		const r = stage.getBoundingClientRect();
+		tip.style.left = Math.min(r.width - 320, Math.max(8, e.clientX - r.left + 12)) + 'px';
+		tip.style.top = Math.min(r.height - 120, Math.max(8, e.clientY - r.top + 12)) + 'px';
+	}
+	function seqTick(X, l) {
+		const on = !!(l && l.seq) && X.S.mode === 'watch';
+		root.classList.toggle('dl-host-seqon', on);
+		if (!on) return;
+		if (!seqEl) {
+			seqEl = document.createElementNS(NS, 'svg');
+			seqEl.id = 'seq';
+			seqEl.setAttribute('role', 'img');
+			seqEl.setAttribute('aria-label', 'シーケンス図');
+			seqEl.addEventListener('mousemove', seqTip);
+			seqEl.addEventListener('click', seqTip);
+			seqEl.addEventListener('mouseleave', () => {
+				const tip = document.querySelector('#tip');
+				if (tip) tip.remove();
+			});
+			document.querySelector('#stage').appendChild(seqEl);
+		}
+		const r = seqEl.getBoundingClientRect();
+		if (r.width < 1 || r.height < 1) return;
+		seqEl.setAttribute('viewBox', `0 0 ${r.width.toFixed(1)} ${r.height.toFixed(1)}`);
+		seqEl.innerHTML = seqDraw(l.seq, X.S.step, X.S.t, r.width, r.height);
+	}
+
+	// いまの段落だけを強め、もう過ぎた段落を薄くする（23.3）。core.js の seen・now の印から決める
+	function paraTick(X) {
+		if (X.S.mode !== 'watch') return;
+		for (const el of document.querySelectorAll('#side .para'))
+			el.classList.toggle(
+				'dl-host-dim',
+				el.classList.contains('seen') && !el.classList.contains('now')
+			);
+	}
+
+	function tick() {
+		const X = window.__s;
+		if (X && X.LESSONS.length) {
+			seqTick(X, X.L());
+			paraTick(X);
+		}
+		requestAnimationFrame(tick);
+	}
+	requestAnimationFrame(tick);
 
 	// 学習の記録（やってみるのやることを全て終えたら修了）
 	let recorded = false;

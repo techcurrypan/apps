@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkLessonFile, normalize, type RawLesson } from './check-file.ts';
+import { checkLessonFile, checkMotion, normalize, type RawLesson } from './check-file.ts';
 
 const raw = (over: Partial<RawLesson> = {}): RawLesson => ({
 	id: 'x-1',
@@ -93,5 +93,97 @@ describe('checkLessonFile（検査 41〜45・47 をレッスンのファイル�
 	});
 	it('47：指標の名前に吹き出しの言葉が無い', () => {
 		expect(run(raw({ metrics: [{ k: 'n', label: '数' }] })).join()).toContain('47');
+	});
+});
+
+describe('検査 64〜67（動きが何を示すか分かる。learn-standard.md 23.6）', () => {
+	type M = { check: number; msg: string };
+	const run = (r: RawLesson): M[] => {
+		const out: M[] = [];
+		checkMotion(r, (check, _w, msg) => out.push({ check, msg }));
+		return out;
+	};
+	const step = (over: Partial<RawLesson['steps'][number]> = {}): RawLesson['steps'][number] => ({
+		kind: 'mech',
+		title: '仕組み',
+		paras: [{ h: '本文。', at: 0 }],
+		now: [
+			[0, 'アプリが送る'],
+			[1600, 'キューに入る']
+		],
+		...over
+	});
+	const intro = (h = 'これは C 言語の関数の形。OS に頼む時はこの形になるため、この分野で見る。') =>
+		step({ kind: 'intro', now: undefined, paras: [{ h, at: 0 }], draw: () => 'anatomy' });
+	const ok = (over: Partial<RawLesson> = {}): RawLesson =>
+		raw({ id: 'prg-1', steps: [intro(), step(), step()], ...over });
+
+	it('手本は通る', () => {
+		expect(run(ok())).toEqual([]);
+	});
+	it('64：言葉をそろえるステップ以外は now を持ち、30 字以内・時刻が増えていく', () => {
+		const bad = run(
+			ok({
+				steps: [
+					intro(),
+					step({ now: undefined }),
+					step({
+						now: [
+							[2000, 'あ'.repeat(31)],
+							[0, '戻る']
+						]
+					})
+				]
+			})
+		);
+		expect(bad.filter((m) => m.check === 64).length).toBe(3);
+	});
+	it('65：now の時刻の間は 1.6 秒以上', () => {
+		const bad = run(
+			ok({
+				steps: [
+					intro(),
+					step({
+						now: [
+							[0, 'a'],
+							[1000, 'b']
+						]
+					})
+				]
+			})
+		);
+		expect(bad.map((m) => m.check)).toEqual([65]);
+	});
+	const seq = {
+		lanes: ['クライアント', ['サーバー', '#7a4cc2']] as (string | [string, string])[],
+		msgs: [
+			{ from: 'クライアント', to: 'サーバー', label: 'SYN', at: 0, step: 1 },
+			{ from: 'サーバー', to: 'クライアント', label: 'SYN-ACK', at: 1600, step: 1 }
+		]
+	};
+	it('66：ネットワークの分野のレッスンに seq。from・to が lanes にあり、label 12 字以内、at が同じステップの now の時刻', () => {
+		expect(run(ok({ id: 'net-005' })).map((m) => m.check)).toEqual([66]);
+		expect(run(ok({ id: 'net-005', seq }))).toEqual([]);
+		const bad = run(
+			ok({
+				id: 'net-005',
+				seq: {
+					lanes: seq.lanes,
+					msgs: [
+						{ from: 'ブラウザ', to: 'サーバー', label: 'SYN', at: 0, step: 1 },
+						{ from: 'サーバー', to: 'クライアント', label: 'あ'.repeat(13), at: 0, step: 2 },
+						{ from: 'サーバー', to: 'クライアント', label: 'ACK', at: 900, step: 1 }
+					]
+				}
+			})
+		);
+		expect(bad.map((m) => m.check)).toEqual([66, 66, 66]);
+	});
+	it('67：最初のステップで式の分解を見せるなら、言語の名前とこの分野で見る理由を書く', () => {
+		expect(run(ok({ steps: [intro('send(fd, buf) の形。'), step()] })).map((m) => m.check)).toEqual(
+			[67]
+		);
+		const noAnatomy = { ...intro('send の形。'), draw: () => '' };
+		expect(run(ok({ steps: [noAnatomy, step()] }))).toEqual([]);
 	});
 });
