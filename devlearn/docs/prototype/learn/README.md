@@ -2,7 +2,7 @@
 
 ## learn11（2026-11-26。**最低限**。D-25）
 
-> **凍結（D-28・2026-12-02）**：`learn11.html`・`learn11-src/` の 7 ファイル・`limits.json` は変えない。sha256 は `FROZEN.sha256`（一覧の sha256 `d2b0d36c6e1eee8f8dc1cb4b4951847fbdcd03bc79b4c1c5167987779c72ce75`）。CI の「試作の凍結を確かめる」で毎回確かめる。
+> **凍結（D-28・2026-12-02）**：`learn11.html`・`learn11-src/` の 7 ファイル・`limits.json` は変えない。sha256 は `FROZEN.sha256`（一覧の sha256 `b4ca1ea4a0ae4cba39cc9e8d9315b8cd9986df2e71c80f0453416ca70da2e46f`）。CI の「試作の凍結を確かめる」で毎回確かめる。
 > 本番の学習画面は、このファイルそのものを組み立てて動かす（`docs/learn-standard.md` 第 22 章）。「本番では外す」と下に書いた窓口 `window.__s` は、比べるテストで使うので外さない。
 
 利用者と 2026-11-25〜26 に何度も作り直し、利用者が「一旦これを最低限」と決めた試作。合否は `docs/learn-standard.md` 第 15〜21 章（第 3 版）。

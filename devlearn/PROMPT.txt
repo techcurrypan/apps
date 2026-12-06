@@ -34,6 +34,7 @@ CI の設定はリポジトリの根の `.github/workflows/` に置く（ここ�
   段 9-2 街の中    : docs/learn-standard.md         街の上に重ねるレッスンの板も全項目を満たす（LS-C4）
   段 10-Q 試作そのもの : docs/learn-standard.md     第 22 章（試作 learn11 のファイルそのものを動かす・比べるテスト Q-1〜Q-8・凍結。最重要。D-28。第 20 章は使わない）
                      docs/prototype/learn/limits.json・FROZEN.sha256（変えない）
+  段 10-S 動きと順 : docs/learn-standard.md         第 23 章（0.5 倍・1 つずつ動く・実況・シーケンス図・題と分野。D-29）
   段 10-P learn11  : docs/learn-standard.md         第 15〜19 章（第 3 版の中身。D-25。作り方は第 22 章が勝つ）
                      docs/prototype/learn/README.md learn11 の節（作りの元と移し方）
                      docs/prototype/learn/learn11.html を手元のブラウザで開き、#tcp #k8s #mem #stat の全ステップ・4 つの使い方・マウスを乗せた時を自分の目で見る

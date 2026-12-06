@@ -1,16 +1,17 @@
 # 段 10　本文
 
-状態: **進行中**（10-0 済。**今は 10-Q（D-28。試作 learn11 のファイルそのものを動かす）**。10-P の手順 3〜11 は 10-Q に置き換わった。順は 10-Q → 10-B → 10-R → 10-C → 9-2 → 10-D → 10-E → 10-W → 11 → 12。止まらない）
+状態: **進行中**（10-0 済。**今は 10-Q（D-28。試作 learn11 のファイルそのものを動かす）。手順 1〜9 は済、残りは 10・11**。10-P の手順 3〜11 は 10-Q に置き換わった。順は 10-Q → 10-B → 10-R → 10-C → 9-2 → 10-D → 10-E → 10-W → 11 → 12。止まらない）
 
-## 次の実行が読む所（10-Q。2026-12-03 の実行で更新）
+## 次の実行が読む所（10-Q。2026-12-03 の 2 回目の実行で更新）
 
-1. `docs/learn-standard.md` 第 22 章（全て。22.4 Q-1〜Q-8・22.7 完成の線）と `decisions.md` D-28
-2. この頁の「10-Q」の表（下）。手順 1〜5 は済、手順 6 は見本 4 本とも `done.ts` に入った（prg-006 は公開の確かめ待ち）
-3. **最初に**：公開 URL の「配信：」が origin/main の最新か。違えば CI の注記（`https://api.github.com/repos/techcurrypan/apps/check-runs/<job id>/annotations`。誰でも読める。API は 1 時間 60 回までなので待つ時は公開 URL の「配信：」を見る）で落ちた物を読み、直す
-4. 手元で測る：`npm run build` → `npx wrangler dev .svelte-kit/cloudflare/_worker.js --port 4173` → `npx tsx scripts/parity/run.ts --base http://127.0.0.1:4173 --skip-q8 --cache-proto`（手元の wrangler は `/_proto/*` を 404 にするので Q-8 は CI で）。落ちたステップは `scripts/parity/objs.ts <URL> <ステップ>`（物の四角）と `why.ts`。`npm run test` は `.svelte-kit` を消すので、測る前に組み立て直す
-5. CI の Linux は字の形が手元（Windows）と違う。式の分解は `anatomyFit`（`ext.js`）を使う。札を図の右の端に寄せる時は `tw` の見積もりで 992 を越えないように置く
-6. 次は手順 7（本文の検査をレッスンのファイルへ：`content:check` が `node:vm` で core.js・ext.js・`src/learn3/lessons/*.js` を読む。読み方は `scripts/learn3-ext.test.ts` の `load` が手本）→ 手順 9（古い第 3 版の部品を外す）→ 手順 10（判定）→ 手順 11
-7. `explanation-standard.md` 第 10・11 章・検査 41〜48（手順 7 で当てる）
+1. `docs/learn-standard.md` 第 22 章（22.6 判定者・22.7 完成の線）と `decisions.md` D-28
+2. この頁の「10-Q」の表（下）。手順 1〜9 は済。残りは手順 10（判定：数で測れない物だけ。判定者 2 人＝作った本人でない別のエージェント。同じ項目は 3 回まで）と手順 11（公開 URL で Q-1〜Q-8 を流し記録）
+3. **最初に**：公開 URL の「配信：」が origin/main の最新か。違えば CI の注記（`https://api.github.com/repos/techcurrypan/apps/check-runs/<job id>/annotations`。誰でも読める）で落ちた物を読み、直す
+4. 新しい画面のレッスンを足す時は、まず `done.ts` の `TRIAL` に入れて push する（CI の Linux で測り、注記 `試し …：N/N 項目が通った` を読む。落ちても公開は止まらない）。全て通ったら `DONE` へ移す。Q-2 で落ちた時は注記に本番と試作の四角の端（`coverageEdges`）が出る
+5. 手元で測る：`npm run build` → `npx wrangler dev .svelte-kit/cloudflare/_worker.js --port 4173`（新しい頁を足したら立て直す）→ `npx tsx scripts/parity/run.ts --base http://127.0.0.1:4173 --skip-q8 --cache-proto`。落ちたステップは `scripts/parity/why.ts`（端・重なり・はみ出し）と `objs.ts`
+6. CI の Linux は字の形が手元（Windows）と違う：試作の「ねらい」（47 字）は Linux で 2 行に折れる。本番の「ねらい」はどの字でも同じ行数になる長さにする。等幅の字は Linux の方が約 1 割広い（札を決まった x に置かず `tw` で行の右へ）
+7. 本文の検査（41〜45・47）はレッスンのファイルに当たる（`src/lib/learn3/check-file.ts`・`scripts/lib/learn3-vm.ts`）。`explanation-standard.md` 第 10・11 章・検査 41〜48
+8. 10-Q を終えたら 10-B（`plan.md` 10-B。`mastery-standard.md` 第 9・10 章・`explanation-standard.md` 第 13 章・検査 57〜63）
 
 ## 10-Q　試作 learn11 のファイルそのものを動かす（D-28。2026-12-02 に始めた。進行中）
 
@@ -23,10 +24,10 @@
 | 3 組み立て `scripts/build-learn3.ts` | 済（頁の中の core.js が凍結の値と同じかを確かめる） | — |
 | 4 Q-8 | 済（CI で `_proto/` の 4 本と learn11.html が 0.5% 以下） | — |
 | 5 CI に「試作と比べる」 | 済。12-02 の `0c4076e`・`e1f01ae` は CI の Linux で式の分解が数 px 重なり落ちていた（公開が `22b4d5b` で止まっていた）→ 注記で読み、`anatomyFit` と sta-019 の母集団の動きで直した（`b554559`） | `3031588`・`b554559` |
-| 6 見本 4 本 | net-101・k8s-101・sta-019 は済（`0c4076e`・`e1f01ae`）。**prg-006（2026-12-03）**：mem.js を写し、本文・コード・言葉を JavaScript に（数と出力は Node.js v24.19.0 で取った。`decisions.md` 2026-12-03）。札の置き場・席の「＋N」・自分を指す矢印・矢印の上の点を直し、手元で 3 つの窓の Q-1〜Q-7 が全て通る（4 本で 1332 項目）。やってみるはこのブラウザの JavaScript で走らせる（`scripts/learn3-prg006.test.ts`：node -i と同じ出力・誤り） | この実行のコミット |
-| 7 本文の検査をレッスンのファイルへ | 未 | |
+| 6 見本 4 本 | **済**（4 本とも `done.ts`）。prg-006 は 12-03 に CI の Linux で Q-2（試作の「ねらい」が Linux で 2 行に折れ、試作の図が 1 行分低い）と 390×844 の Q-4（等幅の字が広く 7 行目と「作る」が重なる）で落ちた → `done.ts` の `TRIAL`（CI で測り注記に出すだけ）で直し、CI で 363/363 項目が通ってから `DONE` へ（`a0d7b24`・`4d30e0d`）。手元で 4 本 1332 項目が全て通る | `a0d7b24`・`4d30e0d` |
+| 7 本文の検査をレッスンのファイルへ | **済**：`content:check` が凍結した core.js・ext.js の後にレッスンのファイルを `node:vm` で読み（`scripts/lib/learn3-vm.ts`）、検査 41〜45・47 を当てる（`src/lib/learn3/check-file.ts`。単体テスト）。当てた時に 4 本で 86 件落ちた → 言葉の説明を 1〜2 文・自分を使わない・後で出る言葉を使わない形に書き直し、足りない専門語を足した。検査 46・48 は Q-1〜Q-7 が受け持つ | `c8f3230` |
 | 8 見せる物 | 済（トップの見本 net-101・地図の見本は `done.ts`・旧版の印） | `0c4076e` |
-| 9 古い第 3 版の部品を外す | 未 | |
+| 9 古い第 3 版の部品を外す | **済**：`/lesson/[id]` から LearnV3 を外し、`ui/learn3`・`Scene3`・`kit/`・`/kit`・lab・try3・recall3・check-v3・`content/v3` などを消した（`Stage`・`uik` は第 1・2 版が使うので残す）。prerender は `done.ts` の道を飛ばす | `a596a29` |
 | 10 判定（数で測れない物） | 未 | |
 | 11 公開 URL で Q-1〜Q-8 と記録 | 未 | |
 
