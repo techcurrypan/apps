@@ -83,7 +83,10 @@ async function open(browser: Browser, url: string, vp: [number, number]): Promis
 	await page.goto(url);
 	await page.clock.runFor(200);
 	// 試作も本番も同じ速さで測る（learn-standard.md 23.1。本番は初めが 0.5 倍）
-	await page.evaluate(`window.__s.S.speed = ${LIM.measureSpeed}`);
+	// 速さの釦は図の上に重なって写るので、釦の字も同じ速さにそろえる（そろえないと Q-8 で「0.5×」と「1×」の差が出る）
+	await page.evaluate(
+		`window.__s.S.speed = ${LIM.measureSpeed}; document.querySelector('#speed').textContent = '${LIM.measureSpeed}×';`
+	);
 	return page;
 }
 
@@ -250,6 +253,12 @@ async function main() {
 			for (const r of built) {
 				const t = ref[r.step];
 				const d = t ? pixelDiffRatio(rgba(r.png), rgba(t.png), LIM.Q8_channelTolerance) : 1;
+				// 調べる時だけ（PARITY_DEBUG）：落ちた絵を両方残す
+				if (t && d > LIM.Q8_pixelDiffRatio && process.env.PARITY_DEBUG) {
+					mkdirSync('.cache/q8', { recursive: true });
+					writeFileSync(`.cache/q8/${label.replace(/\//g, '_')}-${r.step}-${V}-built.png`, r.png);
+					writeFileSync(`.cache/q8/${label.replace(/\//g, '_')}-${r.step}-${V}-proto.png`, t.png);
+				}
 				push(label, r.step, V, {
 					q: 'Q-8',
 					prod: Math.round(d * 1e5) / 1e5,
