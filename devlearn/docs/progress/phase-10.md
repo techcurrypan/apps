@@ -1,17 +1,16 @@
 # 段 10　本文
 
-状態: **進行中**（10-0 済。**今は 10-Q（D-28。試作 learn11 のファイルそのものを動かす）。手順 1〜9 は済、残りは 10・11**。10-P の手順 3〜11 は 10-Q に置き換わった。順は 10-Q → 10-B → 10-R → 10-C → 9-2 → 10-D → 10-E → 10-W → 11 → 12。止まらない）
+状態: **進行中**（10-0 済。**今は 10-Q の手順 10・11 と 10-S（D-29）を並べて進めている**。10-Q は手順 1〜9 済・手順 10 は判定 1 回目の直しまで・手順 11 は未。10-S は手順 1〜5・7 の途中（net-005 は試し）。順は 10-Q → 10-S → 10-B → 10-R → 10-C → 9-2 → 10-D → 10-E → 10-W → 11 → 12。止まらない）
 
-## 次の実行が読む所（10-Q。2026-12-03 の 2 回目の実行で更新）
+## 次の実行が読む所（2026-12-07 の実行で更新）
 
-1. `docs/learn-standard.md` 第 22 章（22.6 判定者・22.7 完成の線）と `decisions.md` D-28
-2. この頁の「10-Q」の表（下）。手順 1〜9 は済。残りは手順 10（判定：数で測れない物だけ。判定者 2 人＝作った本人でない別のエージェント。同じ項目は 3 回まで）と手順 11（公開 URL で Q-1〜Q-8 を流し記録）
-3. **最初に**：公開 URL の「配信：」が origin/main の最新か。違えば CI の注記（`https://api.github.com/repos/techcurrypan/apps/check-runs/<job id>/annotations`。誰でも読める）で落ちた物を読み、直す
-4. 新しい画面のレッスンを足す時は、まず `done.ts` の `TRIAL` に入れて push する（CI の Linux で測り、注記 `試し …：N/N 項目が通った` を読む。落ちても公開は止まらない）。全て通ったら `DONE` へ移す。Q-2 で落ちた時は注記に本番と試作の四角の端（`coverageEdges`）が出る
-5. 手元で測る：`npm run build` → `npx wrangler dev .svelte-kit/cloudflare/_worker.js --port 4173`（新しい頁を足したら立て直す）→ `npx tsx scripts/parity/run.ts --base http://127.0.0.1:4173 --skip-q8 --cache-proto`。落ちたステップは `scripts/parity/why.ts`（端・重なり・はみ出し）と `objs.ts`
-6. CI の Linux は字の形が手元（Windows）と違う：試作の「ねらい」（47 字）は Linux で 2 行に折れる。本番の「ねらい」はどの字でも同じ行数になる長さにする。等幅の字は Linux の方が約 1 割広い（札を決まった x に置かず `tw` で行の右へ）
-7. 本文の検査（41〜45・47）はレッスンのファイルに当たる（`src/lib/learn3/check-file.ts`・`scripts/lib/learn3-vm.ts`）。`explanation-standard.md` 第 10・11 章・検査 41〜48
-8. 10-Q を終えたら 10-B（`plan.md` 10-B。`mastery-standard.md` 第 9・10 章・`explanation-standard.md` 第 13 章・検査 57〜63）
+1. **最初に**：公開 URL の「配信：」が origin/main の最新か。違えば CI の注記（`https://api.github.com/repos/techcurrypan/apps/check-runs/<job id>/annotations`。`rtk bypass curl` で読む）で落ちた物を読み、直す。Q-8 の `_proto/tcp` step 11 はときどき 1% 揺れる（原因は未確定。同じ物の push し直しで通った）
+2. `docs/learn-standard.md` 第 23 章（全て）・第 22.6・22.7、`decisions.md` D-29 と「自分で決めたこと」の 2026-12-07
+3. この頁の「10-S」の表と「10-Q 手順 10 の判定」（下）。次は：CI の注記で net-005 の試しが全て通ったか → 通れば `done.ts` の `DONE` へ移し、`topSample` をネットワークの見本 net-005 に（手順 7）→ 判定 2 回目（prg-006 の N-1 を判定者に見せ直す。材料は `scripts/parity/judge-shots.ts`）→ 手順 11（公開 URL で `npm run parity -- --base https://devlearn.techcurrybread.workers.dev`）→ 10-S 手順 6（net-101）・8（k8s-101・prg-006・sta-019）
+4. 第 23 章の作り：`ext.js` の `withNow(steps)`（各ステップの `now` を図の左上に）・`seqDraw`、`host.js` が `#seq` を置く。レッスンの `seq` の `step` は言葉をそろえるステップを足した後の番号。直したレッスンは `done.ts` の `MOTION_PENDING` から外す（検査 64〜67 が当たる）
+5. 手元で測る：`npm run build` → `node .cache/serve.mjs`（無ければ作る：`.svelte-kit/cloudflare` を 4174 番で出し、拡張子なしの道を `.html` に当てる。手元の wrangler dev は応答しないことがある）→ `npx tsx scripts/parity/run.ts --base http://127.0.0.1:4174 --skip-q8 --cache-proto`。`npm run test` は `.svelte-kit` を消す
+6. Python で書き換える時は `newline=''`（CRLF になると prettier が落ちる）
+7. 判定の残り（直すべき誤り。判定者 A・B の 1 回目）：net-101 の TSO の塊（7.7 Mbps なら 2 MSS）・nstat の数の名前・bbr は新しい接続・tc の数・まとめの札・fd と文脈の説明、k8s-101 の版（v1.31 40 s／v1.32 50 s）・Events の文・言葉のステップの CPU の札、prg-006 の中身までの書き方・node の出力の undefined、sta-019 のやってみるの出力が本物でない（「試作の対話」の字）・言葉「確率」の当て方
 
 ## 10-Q　試作 learn11 のファイルそのものを動かす（D-28。2026-12-02 に始めた。進行中）
 
@@ -28,8 +27,32 @@
 | 7 本文の検査をレッスンのファイルへ | **済**：`content:check` が凍結した core.js・ext.js の後にレッスンのファイルを `node:vm` で読み（`scripts/lib/learn3-vm.ts`）、検査 41〜45・47 を当てる（`src/lib/learn3/check-file.ts`。単体テスト）。当てた時に 4 本で 86 件落ちた → 言葉の説明を 1〜2 文・自分を使わない・後で出る言葉を使わない形に書き直し、足りない専門語を足した。検査 46・48 は Q-1〜Q-7 が受け持つ | `c8f3230` |
 | 8 見せる物 | 済（トップの見本 net-101・地図の見本は `done.ts`・旧版の印） | `0c4076e` |
 | 9 古い第 3 版の部品を外す | **済**：`/lesson/[id]` から LearnV3 を外し、`ui/learn3`・`Scene3`・`kit/`・`/kit`・lab・try3・recall3・check-v3・`content/v3` などを消した（`Stage`・`uik` は第 1・2 版が使うので残す）。prerender は `done.ts` の道を飛ばす | `a596a29` |
-| 10 判定（数で測れない物） | 未 | |
+| 10 判定（数で測れない物） | 1 回目（2026-12-07）：A は 4 本 × N-1〜N-4 が全て「≥」、B は prg-006 の N-1 だけ「<」（配列の番号がステップで変わる・できた順と番号が逆）。直した（`2343b07`）。2 回目は prg-006 を見せ直す。下の「10-Q 手順 10 の判定」 | `2343b07` |
 | 11 公開 URL で Q-1〜Q-8 と記録 | 未 | |
+
+### 10-Q 手順 10 の判定（判定者 2 人＝作った本人でない別のエージェント。数で測れない物だけ。材料は `scripts/parity/judge-shots.ts` で公開 URL の 4 本の全ステップと試作の同じ番号を横に並べた 44 枚）
+
+項目（自分で決めた。22.6 の「分かりやすさ・正確さ・たとえ・言葉の説明」）：N-1 分かりやすさ・N-2 正確さ・N-3 たとえ・N-4 言葉の説明。レッスンごとに試作と比べて「≥」か「<」。
+
+| 回 | 判定者 A | 判定者 B | 直した物 |
+|---|---|---|---|
+| 1（配信 `c32b938`） | 4 本 × 4 項目が全て「≥」。直すべき誤り：net-101 の「60 ms」は約 75 ms・skb の大きさの理由（相手の窓の半分）・len と byte の説明、k8s-101 の kubelet の順・Mi の読み、prg-006 の #2/#1・根とヒープの説明、sta-019 の中心極限定理・片側・常連の文 | prg-006 の N-1 が「<」（言葉のステップの [1, 2] が #2、concat で一時の [4] が #3）。ほかは「≥」。直すべき誤りは A とほぼ同じ＋ネットワークの TSO の塊・nstat の名前、言葉の当て方（上限・積・確率） | `2343b07`：上の誤りのうち、本文と言葉で直せる物（prg-006 の番号をできた順に・言葉のステップは #1、根・ヒープ・席の合計、sta-019 の中心極限定理・片側・常連・n・ヒストグラム、k8s-101 の順・メモリ上限・Mi、net-101 の 75 ms・skb の大きさ・65536）。残りは「次の実行が読む所」7 |
+
+## 10-S　動きが何を示すか分かる・シーケンス図（D-29。2026-12-07 に始めた。進行中）
+
+合否は `plan.md` 10-S の完成条件 1〜3。
+
+| 手順 | 状態 | コミット |
+|---|---|---|
+| 1 速さ | 済：`host.js` が始めに 0.5 倍（`speedFrom`。`devlearn.speed` に残す）。比べるテストは試作も本番も `measureSpeed`（1 倍）にそろえ、図の上に写る速さの釦の字も 1× にそろえる | `f9eefab`・`7729eb2` |
+| 2 実況と段落 | 済：`ext.js` の `nowAt`・`nowLine`・`withNow`（単体テスト）。`host.js` が過ぎた段落を薄く（`.dl-host-dim`） | `f9eefab` |
+| 3 シーケンス図 | 済：`seqDraw`（単体テスト：レーン・まだの矢印は出さない・前のステップは薄く・いまの矢印は荷物と同じ色で伸びる・札 12.5px 以上・data-d）。`host.js` が `#seq` を `#svg` の右 38%（携帯は下）。`#svg` は 62%・5:3 で縦の中央 | `f9eefab`・`bd1fa2e` |
+| 4 比べるテスト | 済：seq のあるステップは Q-1 の線に 0.62²、`#seq` の字に Q-3（一番小さい字）・Q-4・Q-7（測る関数の単体テスト） | `f9eefab` |
+| 5 検査 64〜67 | 済：`checkMotion`（単体テスト）を `content:check` に。当てる物は `done.ts` の新しい画面のレッスンのうち `MOTION_PENDING`（まだ直していない 4 本）を除く物 | `bd1fa2e` |
+| 6 net-101 を直す | 未 | |
+| 7 net-005 を作る | 試し（`TRIAL`）：13 ステップ（言葉・問題・SYN・SYN-ACK・ACK・状態・頼みと答え・閉じる・RST・返事が無い・1 往復・curl -v・まとめ）、1 つずつ動き now と seq の矢印は同じ時刻、やってみるは記録した本物の curl（`net-007-http.json`）。手元の比べるテストで 393/393 が通る。CI の Linux の結果待ち | `bd1fa2e`・`2343b07` |
+| 8 k8s-101・prg-006・sta-019 | 未 | |
+| 9 判定 J-1〜J-4 | 未 | |
 
 ## 10-P　試作 learn11 を本番に移す（D-25。2026-11-26 に始めた。進行中）
 
