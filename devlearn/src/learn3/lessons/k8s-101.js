@@ -58,7 +58,7 @@
     for (const id of others) { const q = at(id); const nm = (o.names || {})[id]; if (q.op > .3) s += objLabel(nm ? { ...q, f: nm[0], sub: nm[1] } : q, { sub: UIK < 1.7 || hl.includes(id), op: q.op, term: id }); }
     for (const id of nodes) { const q = at(id); if (q.op < .3) continue; const nr = (o.notReady || []).includes(id); const fl = nfront(id); const cpu = OB[id].cpu + (o.cpuAdd?.[id] || 0);
       s += tag(fl[0], fl[1] + 26 * k, OB[id].f, { size: 15, dot: nr ? C.red : C.green, op: q.op, term: 'node' }) + (o.noCpu ? '' : cpuTag(id, fl, `CPU 要求 ${cpu.toFixed(2).replace(/0$/, '')} / 4`, { size: 12, dot: cpu > 3.6 ? C.red : C.teal, op: q.op, sw: 1.2 }));
-      const kq = KL(id); s += badge(kq[0], kq[1] - 8 * k, 'kubelet', hl.includes('k' + id) ? C.blue : C.gray, { center: true, size: 12.5, op: q.op });
+      const kq = KL(id); if (!o.noCpu) s += badge(kq[0], kq[1] - 8 * k, 'kubelet', hl.includes('k' + id) ? C.blue : C.gray, { center: true, size: 12.5, op: q.op });
       if (nr) s += badge(fl[0] - 100 * k, fl[1] + 26 * k, 'NotReady', C.red, { size: 12.5, center: true }); }
     return s; }
   const tray = (names, t0 = 0, t = 1e9, o = {}) => names.map((n, i) => (n ? pod(TRAY(i), '', 'obj', { r: 24, label: '', op: P(t, t0 + i * 250, 300) }) : '')).join('') + (names.some(Boolean) && o.label !== false ? T(TRAY(1)[0], TRAY(1)[1] + 46, '置き場未定の Pod', { a: 'middle', size: 12.5, w: 800, fill: C.purple, halo: true, op: P(t, t0, 300) }) : '');
@@ -139,7 +139,7 @@
         if (t > 3200) { const pick2 = t < 4800; s += scoreBadge('n2', '✓ ' + sc[0], pick2 ? C.green : C.gray, P(t, 3200, 300)) + scoreBadge('n3', '✓ ' + sc[1], pick2 ? C.gray : C.green, P(t, 3200, 300)); }
         [['n2', 0, 'web-a', 3200], ['n3', 0, 'web-b', 4800], ['n2', 1, 'web-c', 4800]].forEach(([n, i, name, a], j) => { if (t > a) { const kk = P(t, a, 1200); s += pod(along(toSlot(n, i, TRAY(j)), kk), kk > .98 ? name : '', 'pend', { s: lerp(.45, nsc(n), kk) }); } });
         return s; } },
-    { kind: 'inside', short: 'kubelet', title: 'kubelet：自分のノードに来た Pod を起こす', cam: [0, 0, 1000, 600], layout: { api: [870, 125, .7], n2: [770, 415, .86] }, links: [['api', 'n2', 'watch']], dur: 9600,
+    { kind: 'inside', short: 'kubelet', title: 'kubelet：自分のノードに来た Pod を起こす', cam: [0, 0, 1000, 600], layout: { api: [800, 125, .7], n2: [790, 405, .86] }, links: [['api', 'n2', 'watch']], dur: 9600,
       metrics: { want: '3', ready: '3', rs: '0 回', bo: '—' },
       now: [[0, 'kubelet が自分宛ての Pod に気づく'], [1600, '① sandbox を作り IP をもらう'], [3200, '② イメージ nginx:1.27 を取る'], [4800, '③ コンテナを起こす（Running）'], [6400, '④ readiness probe が通る'], [8000, '⑤ API に Ready と書き戻す']],
       paras: [p('各ノードの <b>kubelet</b> は「nodeName が自分」の Pod を watch している。web-a に気づくと、コンテナランタイム（containerd）に <b>CRI</b> で頼む。', 0),
@@ -155,7 +155,7 @@
         if (t < 1200) s += pulse(...KL('n2'), t, C.blue, 20, { iso: true });
         const items = ['① sandbox と IP 10.244.1.7', '② イメージ nginx:1.27', '③ コンテナを起こす', '④ readiness GET /healthz', '⑤ API に Ready と書く'];
         const rowsK = items.map((x, i) => { const a = 1600 * (i + 1); const done = t > a + 1200, now = t > a && !done; return [(done ? '✓ ' : now ? '▶ ' : '・ ') + x, done ? C.green : now ? C.blue : 'var(--dim)']; });
-        s += card(20, 70, [['kubelet がすること', 'var(--mut)']].concat(rowsK), { w: 270, lh: 26, size: 14 });
+        s += card(20, 70, [['kubelet がすること', 'var(--mut)']].concat(rowsK), { w: 270, lh: 23, size: 14 });
         if (t > 6400 && t < 7600) s += pk3([top2('n2', 0), [slot('n2', 0)[0] + 120, slot('n2', 0)[1] - 140]], P(t, 6400, 1200), C.green);
         if (t > 8000) s += badge(KL('n2')[0] + 60, KL('n2')[1] - 60, 'status を apiserver へ', C.green, { center: true, op: P(t, 8000, 300) });
         return s; } },
@@ -199,7 +199,7 @@
         if (t > 4800 && t < 6400) s += pod(TRAY(0), '', 'obj', { r: 24, op: P(t, 4800, 1200) }) + badge(pos('etcd')[0] + 160, pos('etcd')[1] - 40, 'want 3 ・ have 2', C.orange, { center: true, mono: true, op: P(t, 4800, 300) });
         if (t > 6400) { const kk = P(t, 6400, 1200); s += pod(along(toSlot('n2', 2), kk), kk > .98 ? 'web-e' : '', t > 8000 ? 'ready' : t > 7600 ? 'create' : 'pend', { s: lerp(.45, nsc('n2'), kk) }); }
         return s; } },
-    { kind: 'ops', short: 'describe', title: '運用：describe の Events を、出した部品に結ぶ', cam: [0, 0, 1000, 600], layout: { sched: [830, 130, .7], n2: [770, 400, .8] }, links: [], dur: 7200,
+    { kind: 'ops', short: 'describe', title: '運用：describe の Events を、出した部品に結ぶ', cam: [0, 0, 1000, 600], layout: { sched: [800, 130, .7], n2: [700, 395, .8] }, links: [], dur: 7200,
       metrics: { want: '3', ready: '2', rs: '3 回', bo: '40 s' },
       now: [[0, 'Scheduled は scheduler が出した'], [1600, 'Pulling などは kubelet が出した'], [3200, 'BackOff も kubelet が出した'], [4800, '原因は Last State：OOMKilled']],
       paras: [p('<code>kubectl describe pod web-c</code> の Events は、<b>どの部品が</b>何をしたかの記録。From の欄を見ると、図のどこで起きたかが分かる。', 0),
@@ -209,10 +209,10 @@
       changes: [['+', 'Events と部品の対応']],
       draw(t) { let s = base({ t, links: this.links, hl: t < 1600 ? ['sched'] : ['kn2'], cpuAdd: { n2: .5 } }); s += pod(slot('n2', 0), 'web-a', 'ready', { s: nsc('n2'), label: '' }) + pod(slot('n2', 1), 'web-c', 'dead', { label: 'CrashLoopBackOff', s: nsc('n2') });
         const rows = [['Last State: Terminated', C.red, 4800], ['  Reason:    OOMKilled', C.red, 4800, 'pod'], ['  Exit Code: 137', C.red, 4800], ['Events:', '#9aa3b2', 0], ['Scheduled  default-scheduler', '#9fd3a8', 0, 'sched'], ['Pulling    kubelet', '#9fd3a8', 1600, 'k'], ['Created    kubelet', '#9fd3a8', 1600], ['Started    kubelet', '#9fd3a8', 1600], ['BackOff    kubelet', '#f2a7a7', 3200, 'k']];
-        const X = 20, Y = 84, k = UIK; s += card(X, Y, rows.map(([a, c, at]) => [a, c, P(t, at, 300)]), { dark: true, w: 330, lh: 28, size: 14 });
-        rows.forEach(([a, c, at, tgt], i) => { if (tgt && t > at + 200) { const to = tgt === 'sched' ? top('sched', 0) : tgt === 'k' ? KL('n2') : slot('n2', 1); const y = Y + (9 + (i + 1) * 28 - 9) * k; s += line(partial([[X + 330 * k, y], to], P(t, at + 200, 1000)), { c: c === '#f2a7a7' || c === C.red ? C.red : C.orange, w: 2, dash: '5 4' }); } });
+        const X = 20, Y = 84, k = UIK; s += card(X, Y, rows.map(([a, c, at]) => [a, c, P(t, at, 300)]), { dark: true, w: 290, lh: 28, size: 14 });
+        rows.forEach(([a, c, at, tgt], i) => { if (tgt && t > at + 200) { const to = tgt === 'sched' ? top('sched', 0) : tgt === 'k' ? KL('n2') : slot('n2', 1); const y = Y + (9 + (i + 1) * 28 - 9) * k; s += line(partial([[X + 290 * k, y], to], P(t, at + 200, 1000)), { c: c === '#f2a7a7' || c === C.red ? C.red : C.orange, w: 2, dash: '5 4' }); } });
         return s; } },
-    { kind: 'sum', short: 'まとめ', title: 'まとめ：3 つのループが差を埋め続ける', cam: [0, 0, 1000, 600], layout: { etcd: [150, 180, .6], sched: [520, 190, .65], ctrl: [840, 190, .65], n2: [300, 440, .6], n3: [720, 440, .6] }, links: [['etcd', 'sched', 'watch'], ['sched', 'ctrl', 'watch']], dur: 4800,
+    { kind: 'sum', short: 'まとめ', title: 'まとめ：3 つのループが差を埋め続ける', cam: [0, 0, 1000, 600], layout: { etcd: [150, 165, .6], sched: [500, 170, .65], ctrl: [790, 165, .65], n2: [280, 435, .6], n3: [700, 435, .6] }, links: [['etcd', 'sched', 'watch'], ['sched', 'ctrl', 'watch']], dur: 4800,
       now: [[0, '書く：望む状態を etcd に'], [1600, '回る：2 つのループ'], [3200, '見張る：kubelet']],
       paras: [p('<b>書く</b>：kubectl → apiserver → etcd。望む状態を帳簿に書くだけ。', 0),
         p('<b>回る</b>：controller（数を合わせる）・scheduler（置き場を決める）・kubelet（起こして見張る）。どれも watch で観て、比べて、差だけ動く。', 1600),
