@@ -179,6 +179,24 @@ describe('検査 64〜67（動きが何を示すか分かる。learn-standard.md
 		);
 		expect(bad.map((m) => m.check)).toEqual([66, 66, 66]);
 	});
+	it('66：marks（前の矢印を指す印）は、msg が msgs にあり、at が同じステップの now の時刻', () => {
+		expect(
+			run(ok({ id: 'net-005', seq: { ...seq, marks: [{ step: 1, at: 1600, msg: 0 }] } }))
+		).toEqual([]);
+		const bad = run(
+			ok({
+				id: 'net-005',
+				seq: {
+					...seq,
+					marks: [
+						{ step: 1, at: 1600, msg: 9 },
+						{ step: 1, at: 700, msg: 0 }
+					]
+				}
+			})
+		);
+		expect(bad.map((m) => m.check)).toEqual([66, 66]);
+	});
 	it('67：最初のステップで式の分解を見せるなら、言語の名前とこの分野で見る理由を書く', () => {
 		expect(run(ok({ steps: [intro('send(fd, buf) の形。'), step()] })).map((m) => m.check)).toEqual(
 			[67]

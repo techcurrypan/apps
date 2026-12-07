@@ -5,6 +5,12 @@
 
 | 日付 | レッスン・場所 | 誤り | 正しい形 | 出典（版・確認日） | 直したコミット |
 |---|---|---|---|---|---|
+| 2026-12-08 | net-005 閉じる | 閉じる時の両側の状態を ESTABLISHED → CLOSED だけで示し、「閉じる時は 4 回になる」と言い切った | 送った側 FIN-WAIT-1 → FIN-WAIT-2 → TIME-WAIT → CLOSED、受けた側 CLOSE-WAIT → LAST-ACK → CLOSED。ACK と FIN をまとめて 3 回になることも多い | RFC 9293 3.3.2・3.6。Linux `include/net/tcp.h` の TCP_TIMEWAIT_LEN（60 秒）。2026-12-08 | この行と同じコミット |
+| 2026-12-08 | net-005 状態・SYN-ACK | クライアントもサーバーと同じ時に ESTABLISHED になる・curl の connect() は 3 回が終わると戻る | クライアントは SYN-ACK を受けた時に ESTABLISHED（サーバーより半往復早い）。curl は待たない connect()（EINPROGRESS）の後、poll() で待つ | RFC 9293 3.5・curl 8.5.0 の接続の仕方。2026-12-08 | この行と同じコミット |
+| 2026-12-08 | net-005 RST | RTT 30 ms の網の話で、curl が「after 0 ms」と出す | after の後は待った時間。記録は同じ機械の中の網なので 0 ms、RTT 30 ms なら約 30 ms | 記録した本物の出力 `tools-real/recorded/net-007-http.json`（curl 8.5.0）。2026-12-08 | この行と同じコミット |
+| 2026-12-08 | net-005 返事が無い | 「サーバーの電源が切れていると、SYN は途中で消え送り直して待つ」 | 送り直して待つのは、途中で SYN が捨てられる時（ファイアウォールなど）。同じ網で相手の電源が切れていれば、宛先が見つからず No route to host で早く終わることもある | Linux `ip-sysctl` の tcp_syn_retries。2026-12-08 | この行と同じコミット |
+| 2026-12-08 | net-005 実際には（curl -v） | 端末の行「* Connected to 192.0.2.80 port 80」 | 本物は「* Connected to 192.0.2.80 (192.0.2.80) port 80」 | 記録した本物の出力（curl 8.5.0）。2026-12-08 | この行と同じコミット |
+| 2026-12-08 | net-005 まとめ | SYN が線の上にある間に ESTABLISHED、FIN の間に CLOSED と出る | 状態ではなく、いまの段（つなぐ・送る・閉じる）を出す | RFC 9293 3.3.2。2026-12-08 | この行と同じコミット |
 | 2026-12-07 | net-101 やってみる（ss・BBR の後） | 同じ接続 51234 が bbr に変わり、cwnd 86・RTT 31.1 ms で delivery_rate 398 Mbps | 輻輳制御の切り替えは新しい接続から。繋ぎ直した接続 51298 で、86 × 1,448 B ÷ 31.1 ms ≒ 32 Mbps（delivery_rate 31.9 Mbps） | Linux `Documentation/networking/ip-sysctl.rst` の tcp_congestion_control（v6.6）・計算。2026-12-07 | この行と同じコミット |
 | 2026-12-07 | net-101 やってみる（nstat） | `TcpExtTCPLostRetransmit` を「失われたと決めて送り直した数」 | それは送り直しがまた失われた数。送り直しの合計は `TcpRetransSegs` | Linux `net/ipv4/proc.c`・`include/uapi/linux/snmp.h`（v6.6）。2026-12-07 | この行と同じコミット |
 | 2026-12-07 | net-101 やってみる（tc -s qdisc） | pfifo_fast の backlog 1012p（既定の上限 txqueuelen 1,000 を超える）・fq に替えた後も Sent が同じ数 | backlog 981p（1450Kb ≒ 981 × 1,514 B）。替えた qdisc は 0 から数え直す | `tc-pfifo_fast(8)`（iproute2 6.x）。2026-12-07 | この行と同じコミット |

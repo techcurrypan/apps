@@ -30,6 +30,8 @@ export type RawLesson = {
 	seq?: {
 		lanes: (string | [string, string])[];
 		msgs: { from: string; to: string; label: string; at: number; step: number }[];
+		/** いまのステップに矢印が無い時、前の矢印を時刻 at から強める印（ext.js の seqDraw） */
+		marks?: { step: number; at: number; msg: number }[];
 	};
 };
 
@@ -224,6 +226,13 @@ export function checkMotion(r: RawLesson, add: AddFile): void {
 				const st = r.steps[m.step];
 				if (!st || !(st.now ?? []).some((n) => n[0] === m.at))
 					add(66, w, `at ${m.at} がステップ ${m.step + 1} の now の時刻に無い`);
+			});
+			(r.seq.marks ?? []).forEach((k, j) => {
+				const w = `${r.id} seq の印 ${j + 1}`;
+				if (!r.seq?.msgs[k.msg]) add(66, w, `msg ${k.msg} の矢印が msgs に無い`);
+				const st = r.steps[k.step];
+				if (!st || !(st.now ?? []).some((n) => n[0] === k.at))
+					add(66, w, `at ${k.at} がステップ ${k.step + 1} の now の時刻に無い`);
 			});
 		}
 	}

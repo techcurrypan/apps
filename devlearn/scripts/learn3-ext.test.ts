@@ -21,7 +21,9 @@ type Seq = {
 		step: number;
 		c?: string;
 		d?: string;
+		lost?: boolean;
 	}[];
+	marks?: { step: number; at: number; msg: number }[];
 };
 type Fns = {
 	anatomy: (...a: unknown[]) => string;
@@ -240,6 +242,85 @@ describe('seqDraw（シーケンス図。learn-standard.md 23.4）', () => {
 	});
 	it('名前が間に入る時（4 レーン）は 1 段のまま', () => {
 		expect(new Set(pills(f.seqDraw(four, 1, 0, 320, 386)).map((p) => p.y)).size).toBe(1);
+	});
+	// 判定 J-3（2026-12-07）：前のステップの矢印が上に残り、時の順が逆に見えた・いまの出来事の矢印が目立たない
+	const ys = (s: string) =>
+		new Map(
+			[...s.matchAll(/data-msg="(\d+)"[^>]*>\s*<path d="M[\d.]+ ([\d.]+)/g)].map((m) => [
+				Number(m[1]),
+				Number(m[2])
+			])
+		);
+	it('矢印は時の順（ステップ、その中の時刻）に上から下へ並ぶ。msgs の並びによらない', () => {
+		const mixed: Seq = {
+			lanes: seq.lanes,
+			msgs: [
+				{ from: 'クライアント', to: 'サーバー', label: 'B', at: 1600, step: 2 },
+				{ from: 'サーバー', to: 'クライアント', label: 'A', at: 0, step: 1 },
+				{ from: 'クライアント', to: 'サーバー', label: 'C', at: 0, step: 2 }
+			]
+		};
+		const y = ys(f.seqDraw(mixed, 2, 5000, 380, 520));
+		expect(y.get(1)!).toBeLessThan(y.get(2)!);
+		expect(y.get(2)!).toBeLessThan(y.get(0)!);
+	});
+	it('いまのステップで一番新しい矢印だけを data-cur で強め、同じステップの前の矢印は少し薄い', () => {
+		const s = f.seqDraw(seq, 1, 3000, 380, 520);
+		expect(s).toMatch(/data-msg="1" data-cur="1"/);
+		expect(s).not.toMatch(/data-msg="0" data-cur="1"/);
+		expect(s).toMatch(/data-msg="0"[^>]*style="[^"]*opacity:0\.6/);
+	});
+	it('自分への矢印（from と to が同じ）は、レーンの右へ出て戻る輪で描く', () => {
+		const self: Seq = {
+			lanes: seq.lanes,
+			msgs: [{ from: 'サーバー', to: 'サーバー', label: '受ける', at: 0, step: 1 }]
+		};
+		const s = f.seqDraw(self, 1, 5000, 380, 520);
+		const d = /data-msg="0"[\s\S]*?<path d="([^"]+)"/.exec(s)?.[1] ?? '';
+		const xs = [...d.matchAll(/[ML]([\d.]+) /g)].map((m) => Number(m[1]));
+		expect(xs.length).toBeGreaterThanOrEqual(4);
+		expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(20);
+		expect(xs[0]).toBeCloseTo(xs[xs.length - 1]!, 1);
+	});
+	it('marks：いまのステップに矢印が無い時、前のステップの矢印を時刻とともに強める（まとめ・実際には のステップ）', () => {
+		const mk: Seq = { ...seq, marks: [{ step: 3, at: 1600, msg: 1 }] };
+		expect(f.seqDraw(mk, 3, 1000, 380, 520)).not.toMatch(/data-cur="1"/);
+		const s = f.seqDraw(mk, 3, 2000, 380, 520);
+		expect(s).toMatch(/data-msg="1" data-cur="1"[^>]*style="[^"]*opacity:1/);
+		expect(s).toMatch(/data-msg="0"[^>]*style="[^"]*opacity:0\.3/);
+	});
+	it('lost：途中で捨てられた矢印は、相手のレーンに届かず途中で × で止まる', () => {
+		const ls: Seq = {
+			lanes: seq.lanes,
+			msgs: [{ from: 'クライアント', to: 'サーバー', label: 'SYN', at: 0, step: 1, lost: true }]
+		};
+		const s = f.seqDraw(ls, 1, 5000, 380, 520);
+		const m = /data-msg="0"[\s\S]*?<path d="M([\d.]+) [\d.]+L([\d.]+) /.exec(s);
+		const full = f.seqDraw({ ...ls, msgs: [{ ...ls.msgs[0]!, lost: false }] }, 1, 5000, 380, 520);
+		const m2 = /data-msg="0"[\s\S]*?<path d="M([\d.]+) [\d.]+L([\d.]+) /.exec(full);
+		const len = Number(m![2]) - Number(m![1]),
+			lenFull = Number(m2![2]) - Number(m2![1]);
+		expect(len).toBeLessThan(lenFull * 0.7);
+		expect(s).toContain('data-lost="1"');
+	});
+	it('矢印が多くて入らない時は、古い矢印から上へ送り、矢印の間は 22px 以上・いまの矢印は見える', () => {
+		const many: Seq = {
+			lanes: seq.lanes,
+			msgs: Array.from({ length: 30 }, (_, i) => ({
+				from: 'クライアント',
+				to: 'サーバー',
+				label: 'M' + i,
+				at: 0,
+				step: i + 1
+			}))
+		};
+		const s = f.seqDraw(many, 30, 5000, 320, 386);
+		const y = ys(s);
+		expect(y.has(29)).toBe(true);
+		expect(y.has(0)).toBe(false);
+		const v = [...y.values()].sort((a, b) => a - b);
+		for (let i = 1; i < v.length; i++) expect(v[i]! - v[i - 1]!).toBeGreaterThanOrEqual(21.9);
+		expect(Math.max(...v)).toBeLessThanOrEqual(386 - 48);
 	});
 	it('一番下の矢印は、再生の釦の帯（下の 48px）より上に描く', () => {
 		const s = f.seqDraw(four, 1, 5000, 320, 386);

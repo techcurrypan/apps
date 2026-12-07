@@ -79,10 +79,25 @@ function seqDraw(seq, step, t, w, h) {
 	};
 	// 名前の字が隣の間に入らない時（6 レーンを狭い幅で）は、名前の札を 2 段に互い違いに置く（同じ段の札は 1 つおき）
 	const stag = lanes.some((ln) => tw(ln.n, 13) + 8 > gap - 6);
+	// 矢印は時の順（ステップ、その中の時刻）に上から下へ。msgs の並びの番号 i は data-msg に残す
+	const order = seq.msgs
+		.map((m, i) => ({ m, i }))
+		.sort((a, b) => a.m.step - b.m.step || a.m.at - b.m.at || a.i - b.i);
+	const shown = order.filter(({ m }) => !(m.step > step || (m.step === step && t < m.at)));
+	// いまのステップで一番新しい矢印（いまの出来事）
+	// 無ければ、marks（前の矢印を、このステップの時刻 at から指す）で一番新しい物
+	let curI = -1;
+	for (const { m, i } of shown) if (m.step === step) curI = i;
+	if (curI < 0)
+		for (const k of seq.marks || [])
+			if (k.step === step && t >= k.at && seq.msgs[k.msg]) curI = k.msg;
+	// 下の 48px は再生の釦（もう一度・一時停止・速さ）が重なる帯なので、矢印はその上に収める。
+	// 1 行は 22px 以上。全ての矢印が入らない時は、古い矢印から上へ送る（いまの矢印はいつも見える）
 	const top = stag ? 80 : 50,
-		msgs = seq.msgs,
-		// 下の 48px は再生の釦（もう一度・一時停止・速さ）が重なる帯なので、矢印はその上に収める
-		rowH = Math.min(44, (h - top - 56) / Math.max(1, msgs.length)),
+		avail = h - top - 56,
+		rowH = Math.max(22, Math.min(44, avail / Math.max(1, seq.msgs.length))),
+		cap = Math.max(1, Math.floor(avail / rowH)),
+		first = Math.max(0, shown.length - cap),
 		dy = Math.min(14, rowH * 0.4);
 	let s = '';
 	for (const [i, ln] of lanes.entries()) {
@@ -94,22 +109,49 @@ function seqDraw(seq, step, t, w, h) {
 		s += `<rect x="${(x - fw / 2).toFixed(1)}" y="${py}" width="${fw.toFixed(1)}" height="26" rx="13" style="fill:color-mix(in srgb, ${ln.c} 16%, var(--pn));stroke:${ln.c};stroke-width:1.6"/>`;
 		s += `<text x="${x.toFixed(1)}" y="${py + 17.7}" text-anchor="middle" style="font-size:13px;font-weight:800;fill:var(--ink)">${esc(ln.n)}</text></g>`;
 	}
-	msgs.forEach((m, i) => {
-		if (m.step > step || (m.step === step && t < m.at)) return;
-		const cur = m.step === step;
-		const p = cur ? P(t, m.at, SEQ_GROW) : 1;
+	shown.slice(first).forEach(({ m, i }, row) => {
+		const inStep = m.step === step,
+			cur = i === curI;
+		const p = inStep ? P(t, m.at, SEQ_GROW) : 1;
 		const c = m.c || C.blue;
 		const x1 = lx(m.from),
-			x2 = lx(m.to),
-			y1 = top + i * rowH + rowH * 0.55,
+			y1 = top + row * rowH + rowH * 0.55;
+		const op = cur ? 1 : inStep ? 0.6 : 0.3;
+		// lost：途中で捨てられた（相手に届かない）。0.55 の所で止まり × を付ける
+		const reach = m.lost ? 0.55 : 1;
+		const sw = cur ? 3.4 : 2;
+		s += `<g data-msg="${i}"${cur ? ' data-cur="1"' : ''}${m.lost ? ' data-lost="1"' : ''} data-d="${esc(m.d || m.label)}" style="opacity:${op};cursor:help">`;
+		let tx, ty, a;
+		if (m.from === m.to) {
+			// 自分への矢印：レーンの右へ出て、少し下で戻る輪
+			const r = Math.min(34, gap * 0.42),
+				yb = y1 + Math.max(8, dy);
+			const pts = [
+				[x1, y1],
+				[x1 + r, y1],
+				[x1 + r, yb],
+				[x1, yb]
+			];
+			const pp = partial(pts, p);
+			s += `<path d="M${pp.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L')}" style="fill:none;stroke:${c};stroke-width:${sw};stroke-linecap:round;stroke-linejoin:round"/>`;
+			const e = pp[pp.length - 1],
+				e0 = pp[pp.length - 2] || pts[0];
+			a = Math.atan2(e[1] - e0[1], e[0] - e0[0]);
+			if (p > 0.05) s += head(e[0], e[1], a, c, 10);
+			tx = x1 + r + 4;
+			ty = (y1 + yb) / 2 + 4.5;
+			s += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="start" class="m" style="paint-order:stroke;stroke:var(--pn);stroke-width:4px;stroke-linejoin:round;font-size:${cur ? 13.5 : 12.5}px;font-weight:800;fill:${edgeC(c)};opacity:${p.toFixed(3)}">${esc(m.label)}</text></g>`;
+			return;
+		}
+		const x2 = lx(m.to),
 			y2 = y1 + dy;
-		const xe = lerp(x1, x2, p),
-			ye = lerp(y1, y2, p);
-		const op = cur ? 1 : 0.3;
-		s += `<g data-msg="${i}" data-d="${esc(m.d || m.label)}" style="opacity:${op};cursor:help">`;
-		s += `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${xe.toFixed(1)} ${ye.toFixed(1)}" style="fill:none;stroke:${c};stroke-width:${cur ? 3 : 2};stroke-linecap:round"/>`;
-		if (p > 0.05) s += head(xe, ye, Math.atan2(y2 - y1, x2 - x1), c, 10);
-		const tx = (x1 + x2) / 2;
+		const xe = lerp(x1, x2, p * reach),
+			ye = lerp(y1, y2, p * reach);
+		s += `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${xe.toFixed(1)} ${ye.toFixed(1)}" style="fill:none;stroke:${c};stroke-width:${sw};stroke-linecap:round"/>`;
+		if (m.lost) {
+			if (p >= 1) s += cross(xe, ye, 7, C.red, { flat: true });
+		} else if (p > 0.05) s += head(xe, ye, Math.atan2(y2 - y1, x2 - x1), c, 10);
+		tx = m.lost ? lerp(x1, x2, reach / 2) : (x1 + x2) / 2;
 		s += `<text x="${tx.toFixed(1)}" y="${(Math.min(y1, y2) - 5).toFixed(1)}" text-anchor="middle" class="m" style="paint-order:stroke;stroke:var(--pn);stroke-width:4px;stroke-linejoin:round;font-size:${cur ? 13.5 : 12.5}px;font-weight:800;fill:${edgeC(c)};opacity:${p.toFixed(3)}">${esc(m.label)}</text></g>`;
 	});
 	return s;
