@@ -6,7 +6,7 @@
     app: { k: 'laptop', c: C.blue, f: 'send(fd, buf, 65536)', s: 'アプリ（ユーザー空間）' },
     smsg: { k: 'func', c: C.blue, f: 'tcp_sendmsg_locked()', s: '送るデータを skb に写す', g: 'ƒ' },
     wq: { k: 'queue', c: C.teal, f: 'sk_write_queue', s: '送信キュー（まだ送っていない）' },
-    ack: { k: 'func', c: C.orange, f: 'tcp_ack()', s: 'ACK を受けて片付ける（softirq）', g: '✓' },
+    ack: { k: 'func', c: C.orange, f: 'tcp_ack()', s: 'ACK を受けて片付ける', g: '✓' },
     xmit: { k: 'func', c: C.blue, f: 'tcp_write_xmit()', s: '送るか待つかを決める', g: '?' },
     tx: { k: 'func', c: C.blue, f: 'tcp_transmit_skb()', s: 'clone してヘッダを付ける', g: 'ƒ' },
     rtx: { k: 'queue', c: C.teal, f: 'tcp_rtx_queue', s: '再送キュー（ACK 待ち）' },
@@ -129,7 +129,7 @@
       deep: '<p>TSO が使えない時はカーネルの GSO（<code>skb_segment()</code>）が同じ割り方をする。<code>ethtool -k eth0 | grep segmentation</code> で確かめられる。</p>',
       draw(t) { const W = wire(); const onW = t >= 3200 && t < 4600;
         let s = stage({ links: this.links, hl: ['nic'], act: actAt(t, [[0, 1200, 'ring>nic']]), floor: line(W, { c: onW ? C.purple : 'var(--ink)', w: 3, head: false, op: onW ? .8 : .55, flow: onW, flowC: C.purple }) });
-        s += T(W[2][0] - 80, W[1][1] + 92, '線：1 枚 1,514 B（MTU 1,500）', { a: 'middle', size: 13, w: 700, fill: 'var(--mut)', halo: true });
+        s += T(W[2][0] - 80, W[1][1] + 92, '線：1 枚 1,514 B', { a: 'middle', size: 13, w: 700, fill: 'var(--mut)', halo: true });
         if (t < 1600) s += skb(mix(top('ring'), top('nic'), P(t, 0, 1200)), 'A1′', C.purple, { w: 30 });
         else for (let i = 0; i < 2; i++) { const b0 = [top('nic')[0] - 24 + i * 48, top('nic')[1] - 10]; const go = P(t, 3200 + i * 150, 1250); s += pk(t >= 3200 ? along([b0, ...W, top('rnic')], go) : mix(top('nic'), b0, P(t, 1600, 1200)), C.purple, { op: go >= 1 ? .6 : 1 }); }
         if (t >= 1600) s += badge(top('nic')[0] + 40, top('nic')[1] - 80, '1,448 B × 2（seq 1・1,449）', C.purple, { op: P(t, 1600, 400), mono: true });

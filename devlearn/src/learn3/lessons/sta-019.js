@@ -28,7 +28,7 @@
     return `<circle cx="${x}" cy="${y}" r="${7 * k}" style="fill:${c};stroke:var(--ink);stroke-width:${1.4 * k};opacity:${(1 - Math.max(0, f - .85) * 6).toFixed(2)}"/>`; }
   // 絵
   const PY0 = 176, PH = 120, HY0 = 560, HH = 210;
-  function popPanel(shape = 0, prog = 1, o = {}) { let s = `<g data-term="pop" style="cursor:help">` + slab(20, 14, 960, 176, { r: 16, d: 8, c: C.teal }) + T(36, 40, o.title || `母集団：待ち時間（${SH[shape]}・平均 4・SD ${SIG[shape].toFixed(2)}）`, { size: 13, w: 700 });
+  function popPanel(shape = 0, prog = 1, o = {}) { let s = `<g data-term="pop" style="cursor:help">` + slab(20, 14, 960, 176, { r: 16, d: 8, c: C.teal }) + T(36, 40, o.title || `母集団（${SH[shape]}・平均 4・SD ${SIG[shape].toFixed(2)}）`, { size: 13, w: 700 });
     let mx = 0; for (let x = 0; x <= XMAX; x += .05) mx = Math.max(mx, pdf(x, shape)); const pts = []; for (let x = 0; x <= XMAX * prog; x += .05) pts.push([X(x), PY0 - pdf(x, shape) / mx * PH]);
     if (pts.length > 1) s += `<path d="M${X(0) + 10} ${PY0 - 7}L${pts.map((q) => (q[0] + 10).toFixed(1) + ' ' + (q[1] - 7).toFixed(1)).join('L')}L${pts[pts.length - 1][0] + 10} ${PY0 - 7}Z" style="fill:${C.teal};fill-opacity:.35;stroke:${C.teal};stroke-width:1;opacity:.7"/>`;
     if (pts.length > 1) s += `<path d="M${X(0)} ${PY0}L${pts.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L')}L${pts[pts.length - 1][0].toFixed(1)} ${PY0}Z" style="fill:${C.teal};fill-opacity:.28;stroke:${C.teal};stroke-width:2"/>`;
