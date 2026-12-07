@@ -139,7 +139,8 @@ function seqDraw(seq, step, t, w, h) {
 			a = Math.atan2(e[1] - e0[1], e[0] - e0[0]);
 			if (p > 0.05) s += head(e[0], e[1], a, c, 10);
 			tx = x1 + r + 4;
-			ty = (y1 + yb) / 2 + 4.5;
+			// 札は輪の上の辺の高さ（次の行の矢印の札と重ならない）
+			ty = y1 + 2;
 			s += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="start" class="m" style="paint-order:stroke;stroke:var(--pn);stroke-width:4px;stroke-linejoin:round;font-size:${cur ? 13.5 : 12.5}px;font-weight:800;fill:${edgeC(c)};opacity:${p.toFixed(3)}">${esc(m.label)}</text></g>`;
 			return;
 		}

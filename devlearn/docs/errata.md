@@ -5,6 +5,11 @@
 
 | 日付 | レッスン・場所 | 誤り | 正しい形 | 出典（版・確認日） | 直したコミット |
 |---|---|---|---|---|---|
+| 2026-12-08 | net-101 GRO と ACK | 受け手の GRO の札「10 枚を 1 つに」 | 本文どおり 2 枚を 1 つに（A1〜A5 は約 3 ms 空くので、GRO は塊をまたいでまとめない） | Linux `net/core/gro.c`（v6.12）。2026-12-08 | この行と同じコミット |
+| 2026-12-08 | net-101 ACK を受ける | ACK 1 つで「cwnd 10 → 20」、その後に A の残りと B（28,960 B）を送る | A1 の ACK（2 MSS 分）で 10 → 12、空いた 4 MSS を送る。A1〜A5 の 5 つで 20、この往復で計 28,960 B | Linux `tcp_slow_start()`（`net/ipv4/tcp_cong.c`、v6.12）・計算。2026-12-08 | この行と同じコミット |
+| 2026-12-08 | net-101 1 枚落ちる | cwnd 20 → 0.7 倍で 14 MSS に一度に減る | #1〜#3 の ACK で 23 に増えた後、目当て 23 × 717/1024 ≒ 16、PRR で ACK ごとに少しずつ減らす | `cubictcp_recalc_ssthresh()`・`tcp_cwnd_reduction()`（v6.12）・RFC 6937。2026-12-08 | この行と同じコミット |
+| 2026-12-08 | net-101 qdisc | fq が送ってよい時刻（EDT）を付け、A1 が約 3 ms 待つ。札「2 ms」と実況「約 3 ms」 | 時刻を書くのは TCP（tcp_wstamp_ns。Linux 4.20 から）で、fq は守るだけ。A1 は待たずに出て、約 3 ms 待つのは A2 から | Linux `net/ipv4/tcp_output.c`・`net/sched/sch_fq.c`（v6.12）。2026-12-08 | この行と同じコミット |
+| 2026-12-08 | net-101 運用（ss） | ack = 18,825 の場面で unacked:20・Send-Q 0・delivered:31・retrans:0/1、題「ss -ti」と本文「ss -tin」 | 回復した後の 3 往復目の数にそろえた：Send-Q 22096・cwnd:16・unacked:16・notsent:0・delivered:30・retrans:0/1。題も ss -tin | ss(8)・`net/ipv4/tcp_diag.c`（v6.12）・計算（65,536 − 30 × 1,448 = 22,096）。2026-12-08 | この行と同じコミット |
 | 2026-12-08 | net-005 閉じる | 閉じる時の両側の状態を ESTABLISHED → CLOSED だけで示し、「閉じる時は 4 回になる」と言い切った | 送った側 FIN-WAIT-1 → FIN-WAIT-2 → TIME-WAIT → CLOSED、受けた側 CLOSE-WAIT → LAST-ACK → CLOSED。ACK と FIN をまとめて 3 回になることも多い | RFC 9293 3.3.2・3.6。Linux `include/net/tcp.h` の TCP_TIMEWAIT_LEN（60 秒）。2026-12-08 | この行と同じコミット |
 | 2026-12-08 | net-005 状態・SYN-ACK | クライアントもサーバーと同じ時に ESTABLISHED になる・curl の connect() は 3 回が終わると戻る | クライアントは SYN-ACK を受けた時に ESTABLISHED（サーバーより半往復早い）。curl は待たない connect()（EINPROGRESS）の後、poll() で待つ | RFC 9293 3.5・curl 8.5.0 の接続の仕方。2026-12-08 | この行と同じコミット |
 | 2026-12-08 | net-005 RST | RTT 30 ms の網の話で、curl が「after 0 ms」と出す | after の後は待った時間。記録は同じ機械の中の網なので 0 ms、RTT 30 ms なら約 30 ms | 記録した本物の出力 `tools-real/recorded/net-007-http.json`（curl 8.5.0）。2026-12-08 | この行と同じコミット |

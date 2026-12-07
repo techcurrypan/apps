@@ -18,7 +18,7 @@
     irq: { k: 'func', c: C.red, f: 'RX 割り込み', s: 'NIC → CPU（hardirq）', g: '⚡' },
     rapp: { k: 'laptop', c: C.blue, f: 'recv()', s: '受け手のアプリ' },
     rtcp: { k: 'func', c: C.orange, f: 'tcp_rcv_established()', s: '並びを確かめ ACK を返す', g: 'ƒ' },
-    rgro: { k: 'func', c: C.orange, f: 'napi_gro_receive()', s: '受け手：10 枚を 1 つに', g: '⇉' },
+    rgro: { k: 'func', c: C.orange, f: 'napi_gro_receive()', s: '受け手：2 枚を 1 つに', g: '⇉' },
     rnic: { k: 'nic', c: C.purple, f: '受け手の NIC', s: 'パケットを受ける' }
   };
   const at = (id) => { const q = scnPos(id); return q ? { ...OB[id], ...q, sub: OB[id].s, id } : null; };
@@ -107,17 +107,18 @@
         s += skb(t < 3200 ? mix(top('xmit'), top('tx'), P(t, 0, 1200)) : mix(top('tx'), slot('rtx', 0), P(t, 3200, 1200)), 'A1', C.blue, { w: 30 });
         if (t >= 1600) { const k = P(t, 1600, 1200); const cp = mix([top('tx')[0] + 40, top('tx')[1]], top('ipq'), k); s += skb(cp, 'A1′（写し）', C.purple, { w: 30 }); if (k < .9) s += badge(cp[0] + 70, cp[1] - 20, '+ TCP 32 B', C.purple, { mono: true }); }
         if (t >= 4400) s += clock(slot('rtx', 0)[0] + 70, slot('rtx', 0)[1] - 50, 'ACK 待ち', C.orange); return s; } },
-    { kind: 'mech', short: 'qdisc', title: 'qdisc で「送る時刻」まで待つ（ペーシング）', cam: [0, 0, 1000, 600], layout: { ipq: [170, 260], fq: [490, 320], ring: [820, 300] }, links: [['ipq', 'fq'], ['fq', 'ring']], dur: 5600,
-      now: [[0, '写し A1′ が qdisc の fq に入る'], [1600, '送ってよい時刻まで約 3 ms 待つ'], [3200, '時刻が来て送信リングへ渡る']],
-      paras: [p('IP ヘッダ（20 B）を付けた写しは、<b>qdisc</b>（送信の待ち行列）に入る。<code>fq</code> は skb ごとに<b>送ってよい時刻</b>（EDT）を持たせ、その時刻まで出さない。', 0),
-        p('時刻はペーシングの速さから決まる。始め（スロースタート）は <code>2 × cwnd ÷ RTT</code> ＝ 約 <span class="n">7.7 Mbps</span>。2,896 B の塊どうしは約 <span class="n">3 ms</span> ずつ空けて出し、まとめて押し出さない。', 1600),
-        p('時刻が来ると、ドライバの送信リングへ渡る。リングは NIC が直接読む置き場。', 3200)],
+    { kind: 'mech', short: 'qdisc', title: 'qdisc で「送る時刻」まで待つ（ペーシング）', cam: [0, 0, 1000, 600], layout: { ipq: [170, 260], fq: [490, 320], ring: [820, 300] }, links: [['ipq', 'fq'], ['fq', 'ring']], dur: 6400,
+      now: [[0, '写し A1′ が qdisc の fq に入る'], [1600, 'A1′ は時刻が来ていて、すぐリングへ'], [3200, '次の A2′ は約 3 ms 後まで待つ']],
+      paras: [p('IP ヘッダ（20 B）を付けた写しは、<b>qdisc</b>（送信の待ち行列）の <code>fq</code> に入る。TCP は skb ごとに<b>送ってよい時刻</b>（EDT）を書いておき、fq はその時刻まで出さない。', 0),
+        p('A1′ は最初の塊なので、時刻はもう来ている。待たずに、ドライバの送信リングへ渡る。リングは NIC が直接読む置き場。', 1600),
+        p('時刻はペーシングの速さから決まる。始め（スロースタート）は <code>2 × cwnd ÷ RTT</code> ＝ 約 <span class="n">7.7 Mbps</span>。次の A2′ は 2,896 B 分あとの時刻、約 <span class="n">3 ms</span> 後を持つので、fq の中で待つ。まとめて押し出さない。', 3200)],
       callout: ['知っておくと便利', '既定の qdisc は <code>sysctl net.core.default_qdisc</code>。fq_codel の所も多い。BBR は fq のペーシングと組で使うのが基本。'],
-      changes: [['+', 'IP ヘッダ 20 B'], ['~', 'fq で送る時刻まで待った']],
-      deep: '<p>速さは <code>tcp_update_pacing_rate()</code>：スロースタート中は <code>tcp_pacing_ss_ratio</code>（既定 200%）、その後は <code>tcp_pacing_ca_ratio</code>（既定 120%）。fq は <code>sch_fq.c</code> の <code>fq_enqueue()</code> で skb の <code>tstamp</code> を見て、時刻まで流れごとの木に置く。</p>',
-      draw(t) { let s = stage({ links: this.links, hl: ['fq'], act: actAt(t, [[0, 1200, 'ipq>fq'], [3200, 4400, 'fq>ring']]) });
-        s += skb(t >= 3200 ? mix(slot('fq', 1), top('ring'), P(t, 3200, 1200)) : mix(top('ipq'), slot('fq', 1), P(t, 0, 1200)), 'A1′', C.purple, { w: 30 });
-        if (t >= 1600 && t < 3200) s += clock(slot('fq', 1)[0] + 40, slot('fq', 1)[1] - 90, '送る時刻まで ' + (3 - Math.min(3, Math.floor((t - 1600) / 500))) + ' ms', C.orange);
+      changes: [['+', 'IP ヘッダ 20 B'], ['~', 'A1′ はすぐリングへ、A2′ は送る時刻まで待つ']],
+      deep: '<p>送ってよい時刻を書くのは TCP（<code>tp-&gt;tcp_wstamp_ns</code>。Linux 4.20 から。<code>tcp_update_skb_after_send()</code> が次の塊の時刻を進める）。fq は <code>sch_fq.c</code> の <code>fq_enqueue()</code> で skb の <code>tstamp</code> を見て、時刻まで流れごとの木に置くだけ。速さは <code>tcp_update_pacing_rate()</code>：スロースタート中は <code>tcp_pacing_ss_ratio</code>（既定 200%）、その後は <code>tcp_pacing_ca_ratio</code>（既定 120%）。計算：2 × 14,480 B ÷ 30 ms ≒ 7.7 Mbps、2,896 B ÷ 7.7 Mbps ≒ 3.0 ms。</p>',
+      draw(t) { let s = stage({ links: this.links, hl: ['fq'], act: actAt(t, [[0, 1200, 'ipq>fq'], [1600, 2800, 'fq>ring'], [3200, 4400, 'ipq>fq']]) });
+        if (t < 3000) s += skb(t >= 1600 ? mix(slot('fq', 1), top('ring'), P(t, 1600, 1200)) : mix(top('ipq'), slot('fq', 1), P(t, 0, 1200)), 'A1′', C.purple, { w: 30, op: 1 - P(t, 2800, 200) });
+        if (t >= 3200) s += skb(mix(top('ipq'), slot('fq', 1), P(t, 3200, 1200)), 'A2′', C.purple, { w: 30 });
+        if (t >= 4400) s += clock(slot('fq', 1)[0] + 40, slot('fq', 1)[1] - 90, '約 3 ms 待つ', C.orange);
         s += badge(top('ipq')[0], top('ipq')[1] - 60, '+ IP 20 B', C.teal, { center: true, op: P(t, 0, 400), mono: true }); return s; } },
     { kind: 'mech', short: 'TSO', title: 'NIC の TSO で 2 枚に割って線へ', cam: [0, 0, 1000, 600], layout: { ring: [130, 230], nic: [390, 330], rnic: [830, 300] }, links: [['ring', 'nic']], dur: 6000,
       now: [[0, 'リングから NIC へ渡す'], [1600, 'NIC が MSS ごとの 2 枚に割る'], [3200, '2 枚が線で受け手へ向かう']],
@@ -150,56 +151,64 @@
         if (t >= 1600 && t < 3200) s += ctxBreak([top('rgro')[0], top('rgro')[1] - 80], P(t, 1600, 300) * (1 - P(t, 2900, 300)));
         if (t >= 3200) { const route = [top('rtcp'), top('rgro'), top('rnic'), [top('rnic')[0] - 60, 560], [20, 560]]; const k = P(t, 3200, 1400); s += line(partial(route, k), { c: C.green, w: 3, op: .7, dash: '8 6', head: false }); s += skb(along(route, k), 'ACK', C.green, { w: 30 }); }
         return s; } },
-    { kind: 'mech', short: 'ACK を受ける', title: 'ACK を受けて片付け、続きを送る（softirq の中）', cam: [0, 0, 1000, 600], layout: { irq: [100, 450, .9], gro: [385, 460, .9], ack: [600, 360, .95], rtx: [830, 440, .9], xmit: [640, 150, .9], wq: [850, 200, .9] }, links: [['irq', 'gro'], ['gro', 'ack'], ['ack', 'rtx'], ['ack', 'xmit'], ['wq', 'xmit']], dur: 6400,
+    { kind: 'mech', short: 'ACK を受ける', title: 'ACK を受けて片付け、続きを送る（softirq の中）', cam: [0, 0, 1000, 600], layout: { irq: [100, 450, .9], gro: [385, 460, .9], ack: [600, 360, .95], rtx: [830, 440, .9], xmit: [640, 150, .9], wq: [850, 200, .9] }, links: [['irq', 'gro'], ['gro', 'ack'], ['ack', 'rtx'], ['ack', 'xmit'], ['wq', 'xmit']], dur: 8400,
       metrics: { cwnd: '20 MSS', wq: '22,096 B', flight: '28,960 B' },
-      now: [[0, 'ACK が届き、softirq で処理する'], [2000, 'A1 を再送キューから外す'], [3600, '続きの A 残りと B を送る']],
-      paras: [p('ACK が送り手の NIC に着くと、ここでも割り込み → softirq。<b>アプリの send() とは別の文脈</b>で、<code>tcp_ack()</code> が動く。', 0),
-        p('<code>tcp_ack()</code> は A1 を再送キューから外し、RTT を測る。スロースタート中は ACK された分だけ cwnd を増やす。ACK 1 つで 2 MSS、A1〜A5 の 5 つの ACK で <span class="n">10 → 20 MSS</span>。', 2000),
-        p('続けて <code>tcp_data_snd_check()</code> が <code>tcp_write_xmit()</code> を<b>softirq の中から</b>呼び、A の残りと B の先頭（計 <span class="n">28,960 B</span>）を送る。ACK が送りを駆動する（ACK クロック）。', 3600)],
+      now: [[0, 'A1 の ACK が届き softirq で処理'], [2000, 'A1 を再送キューから外す'], [3600, 'cwnd を 10 → 12 MSS に増やす'], [5200, '空いた 4 MSS 分の続きを送る'], [6800, 'A5 の ACK までで cwnd 20']],
+      paras: [p('A1 の ACK が送り手の NIC に着くと、ここでも割り込み → softirq。<b>アプリの send() とは別の文脈</b>で、<code>tcp_ack()</code> が動く。', 0),
+        p('<code>tcp_ack()</code> は A1 を再送キューから外し、RTT を測る。', 2000),
+        p('スロースタート中は、ACK された分だけ cwnd を増やす。A1 の ACK は 2 MSS 分なので <span class="n">10 → 12 MSS</span>。', 3600),
+        p('続けて <code>tcp_data_snd_check()</code> が <code>tcp_write_xmit()</code> を<b>softirq の中から</b>呼ぶ。線の上はまだ 8 MSS（A2〜A5）なので、空いた <span class="n">4 MSS</span> 分の続きを送る。ACK が送りを駆動する（ACK クロック）。', 5200),
+        p('A2〜A5 の ACK でも同じことが起き、5 つの ACK で cwnd は <span class="n">20 MSS</span>、この往復で送るのは計 <span class="n">20 MSS = 28,960 B</span>。', 6800)],
       callout: ['ポイント', '同じ tcp_write_xmit() が、送る時はシステムコールから、ACK の後は softirq から呼ばれる。「アプリが止まっていても送りは進む」理由。'],
-      changes: [['-', 'A1 が再送キューから消えた'], ['~', 'cwnd 10 → 20 MSS（ACK 5 つで）'], ['+', '次の 28,960 B を送った']],
-      deep: '<p><code>tcp_ack()</code> → <code>tcp_clean_rtx_queue()</code>（外す・RTT の標本）→ <code>tcp_cong_control()</code>（CUBIC の <code>cubictcp_cong_avoid()</code>、スロースタートは <code>tcp_slow_start()</code>）。その後 <code>tcp_data_snd_check()</code> → <code>tcp_push_pending_frames()</code> → <code>tcp_write_xmit()</code>。</p>',
-      draw(t) { let s = stage({ links: this.links, hl: ['ack', 'xmit', 'rtx'], nosub: UIK > 1.7 ? ['irq', 'gro', 'wq', 'xmit', 'rtx'] : ['irq', 'gro', 'wq'], act: actAt(t, [[0, 700, 'irq>gro'], [700, 1600, 'gro>ack'], [3600, 4400, 'wq>xmit']]) });
-        if (t < 2000) s += skb(along([[0, 460], top('irq'), top('gro'), top('ack')], P(t, 0, 1600)), 'ACK', C.green, { w: 30 });
-        if (t > 500 && t < 2000) s += ctxBreak([top('gro')[0], top('gro')[1] - 70], P(t, 500, 300) * (1 - P(t, 1700, 300)));
-        const gone = P(t, 2000, 1200); s += skb(slot('rtx', 0), 'A1', C.blue, { w: 30, op: 1 - gone, scale: 1 - .4 * gone });
+      changes: [['-', 'A1 が再送キューから消えた'], ['~', 'cwnd 10 → 12 MSS（A1 の ACK）→ 20 MSS（5 つで）'], ['+', '続きを送った（この往復で計 28,960 B）']],
+      deep: '<p><code>tcp_ack()</code> → <code>tcp_clean_rtx_queue()</code>（外す・RTT の標本）→ <code>tcp_cong_control()</code>（CUBIC の <code>cubictcp_cong_avoid()</code>、スロースタートは <code>tcp_slow_start()</code>：ACK された段の数だけ cwnd を足す）。その後 <code>tcp_data_snd_check()</code> → <code>tcp_push_pending_frames()</code> → <code>tcp_write_xmit()</code>。</p>',
+      draw(t) { let s = stage({ links: this.links, hl: ['ack', 'xmit', 'rtx'], nosub: UIK > 1.7 ? ['irq', 'gro', 'wq', 'xmit', 'rtx'] : ['irq', 'gro', 'wq'], act: actAt(t, [[0, 600, 'irq>gro'], [600, 1200, 'gro>ack'], [5200, 6400, 'wq>xmit']]) });
+        if (t < 2000) s += skb(along([[0, 460], top('irq'), top('gro'), top('ack')], P(t, 0, 1200)), 'ACK', C.green, { w: 30, op: 1 - P(t, 1600, 300) });
+        const gone = P(t, 2000, 1200); if (gone < 1) s += skb(slot('rtx', 0), 'A1', C.blue, { w: 30, op: 1 - gone, scale: 1 - .4 * gone });
         if (t >= 2000 && t < 3600) s += badge(slot('rtx', 0)[0] - 150, slot('rtx', 0)[1] + 10, '✓ ACK 済み', C.green, { center: true });
-        if (t >= 3600) { const route = [slot('wq', 0), top('xmit'), [top('xmit')[0] - 300, top('xmit')[1] + 60], [-40, top('xmit')[1] + 120]]; const go = P(t, 3600, 1600); s += skb(along(route, go), 'A', C.blue, { w: 40 }) + skb(along(route, Math.max(0, go - .1)), 'B', C.blue); }
-        s += badge(top('xmit')[0] - 250, top('xmit')[1] + 60, t >= 2000 ? 'cwnd 10 → 20 MSS' : 'cwnd 10 MSS', t >= 2000 ? C.blue : C.gray, { center: true, size: 14, mono: true }); return s; } },
-    { kind: 'fail', short: '1 枚落ちる', title: '失敗：1 枚落ちると、再送キューから送り直す', cam: [0, 0, 1000, 600], layout: { rtx: [160, 210, .9], ack: [470, 180, .9], rtcp: [810, 180, .9], nic: [200, 445, .9], rnic: [800, 445, .9] }, links: [['ack', 'rtx'], ['rnic', 'rtcp']], dur: 7200,
-      metrics: { cwnd: '14 MSS', rtx: '1 回' },
-      now: [[0, '20 枚を送り、4 枚目が落ちる'], [2000, '受け手が dup ACK と SACK を返す'], [4000, '再送キューの #4 を送り直す'], [5800, 'cwnd を 0.7 倍の 14 MSS に']],
-      paras: [p('次の 20 枚のうち <b>4 枚目</b>が途中で落ちた（混んだ機器のキューがあふれた）。受け手には 5 枚目以降が先に届く。', 0),
-        p('受け手は「まだ 4 枚目の前までしか揃っていない」と同じ ack の <b>重複 ACK</b> を返し、SACK で「5〜20 枚目は持っている」と知らせる。', 2000),
-        p('送り手の <code>tcp_ack()</code> は抜けを見つけ、<b>再送キューに残っていた 4 枚目</b>を送り直す（速い再送）。RTO（約 200 ms 以上）を待たない。', 4000),
-        p('落ちたのは混雑の印なので、CUBIC は cwnd を <span class="n">0.7 倍</span>（20 → 14 MSS）にする。', 5800)],
+        if (t >= 5200) { const route = [slot('wq', 0), top('xmit'), [top('xmit')[0] - 300, top('xmit')[1] + 60], [-40, top('xmit')[1] + 120]]; s += skb(along(route, P(t, 5200, 1600)), '4 MSS', C.blue, { w: 40 }); }
+        const cw = t >= 6800 ? ['cwnd 12 → 20 MSS', C.blue] : t >= 3600 ? ['cwnd 10 → 12 MSS', C.blue] : ['cwnd 10 MSS', C.gray];
+        s += badge(top('xmit')[0] - 250, top('xmit')[1] + 60, cw[0], cw[1], { center: true, size: 14, mono: true }); return s; } },
+    { kind: 'fail', short: '1 枚落ちる', title: '失敗：1 枚落ちると、再送キューから送り直す', cam: [0, 0, 1000, 600], layout: { rtx: [160, 210, .9], ack: [470, 180, .9], rtcp: [810, 180, .9], nic: [200, 445, .9], rnic: [800, 445, .9] }, links: [['ack', 'rtx'], ['rnic', 'rtcp']], dur: 8400,
+      metrics: { cwnd: '16 MSS', rtx: '1 回' },
+      now: [[0, '次の 20 枚をまとめて送る'], [1600, '4 枚目が途中で落ちる'], [3200, '受け手が dup ACK と SACK を返す'], [4800, '再送キューの #4 を送り直す'], [6400, 'cwnd を 23 から 16 へ減らす']],
+      paras: [p('次の往復で 20 枚を送る（#1〜#20）。', 0),
+        p('<b>4 枚目</b>が途中で落ちた（混んだ機器のキューがあふれた）。受け手には 5 枚目以降が先に届く。', 1600),
+        p('受け手は「まだ 4 枚目の前までしか揃っていない」と同じ ack の <b>重複 ACK</b> を返し、SACK で「5〜20 枚目は持っている」と知らせる。#1〜#3 の ACK で、cwnd はスロースタートのまま 20 → 23 MSS に増えている。', 3200),
+        p('送り手の <code>tcp_ack()</code> は抜けを見つけ、<b>再送キューに残っていた 4 枚目</b>を送り直す（速い再送）。RTO（約 200 ms 以上）を待たない。', 4800),
+        p('落ちたのは混雑の印なので、CUBIC は目当てを <span class="n">0.7 倍</span>（23 × 0.7 ≒ 16 MSS）にし、PRR で ACK ごとに少しずつ cwnd を 16 まで減らす。', 6400)],
       callout: ['注意', '再送キューが無ければ送り直せない。「ACK が来るまで消さない」設計が、落ちても届く TCP の土台。'],
-      changes: [['-', '4 枚目が落ちた'], ['+', '重複 ACK と SACK'], ['~', '再送 1 回・cwnd 20 → 14 MSS']],
-      deep: '<p>v6.12 の既定の喪失の見つけ方は RACK-TLP（RFC 8985、<code>net.ipv4.tcp_recovery = 1</code>）。重複 ACK 3 回を待たず、後の段が届いた時刻から「4 枚目は失われた」と決める。送り直しは <code>tcp_retransmit_skb()</code>。減らし方は <code>cubictcp_recalc_ssthresh()</code>（β = 717/1024 ≈ 0.7）と PRR（RFC 6937）。</p>',
-      draw(t) { const W = wire(); const onW = t < 1600 || (t >= 4000 && t < 5600);
-        let s = stage({ links: this.links, hl: ['rtx', 'ack'], floor: line(W, { c: onW ? C.blue : 'var(--ink)', w: 3, head: false, op: onW ? .8 : .5, flow: onW, flowC: t >= 4000 ? C.red : C.blue }) }); const sq = [...W, top('rnic')];
-        for (let i = 0; i < 8; i++) { const g = Lin(t, i * 50, 1200); if (i === 3) { const pp = along(sq, Math.min(g, .45)); const fall = P(t, 600, 700); s += pk([pp[0], pp[1] + 50 * fall], C.red, { op: 1 - fall * .5 }); if (fall > .3) s += cross(pp[0] + 24, pp[1] + 50 * fall - 26, 9, C.red); } else if (g < 1) s += pk(along(sq, g), C.blue); }
+      changes: [['-', '4 枚目が落ちた'], ['+', '重複 ACK と SACK'], ['~', '再送 1 回・cwnd 23 → 16 MSS']],
+      deep: '<p>v6.12 の既定の喪失の見つけ方は RACK-TLP（RFC 8985、<code>net.ipv4.tcp_recovery = 1</code>）。重複 ACK 3 回を待たず、後の段が届いた時刻から「4 枚目は失われた」と決める。送り直しは <code>tcp_retransmit_skb()</code>。減らし方は <code>cubictcp_recalc_ssthresh()</code>（β = 717/1024 ≈ 0.7。23 × 717 ÷ 1024 ≒ 16）と PRR（RFC 6937。<code>tcp_cwnd_reduction()</code>）。</p>',
+      draw(t) { const W = wire(); const onW = t < 1200 || (t >= 4800 && t < 6000);
+        let s = stage({ links: this.links, hl: ['rtx', 'ack'], floor: line(W, { c: onW ? C.blue : 'var(--ink)', w: 3, head: false, op: onW ? .8 : .5, flow: onW, flowC: t >= 4800 ? C.red : C.blue }) }); const sq = [...W, top('rnic')];
+        // 20 枚は 1 まとまりで動く（並びの間は位置で空ける）。#4 は途中の 0.45 で止まり、まとまりが行った後に落ちる
+        const g = P(t, 0, 1200);
+        for (let i = 0; i < 8; i++) { const gi = Math.max(0, g - i * .035); if (i === 3) { const pp = along(sq, Math.min(gi, .45)); const fall = P(t, 1600, 1200); s += pk([pp[0], pp[1] + 50 * fall], t >= 1600 ? C.red : C.blue, { op: 1 - fall * .5 }); if (t >= 1600) s += cross(pp[0] + 24, pp[1] + 50 * fall - 26, 9, C.red, { op: P(t, 1600, 300) }); } else if (gi < 1) s += pk(along(sq, gi), C.blue); }
         const back = [top('rnic'), [top('rnic')[0], 385], [top('ack')[0] + 60, 385], top('ack')];
-        const g = P(t, 2000, 1400); if (t >= 2000 && g < 1) s += skb(along(back, g), 'dup ACK ×3', C.green, { w: 30 });
-        if (t >= 2000) s += badge(500, 430, 'ack = 18,825 ・ SACK 20,273–43,441', C.green, { op: P(t, 2000, 400), mono: true, center: true });
-        const re = P(t, 4000, 1600); s += skb(slot('rtx', 1), '#4', t >= 4000 ? C.red : C.blue, { w: 30 }); if (t >= 4000 && re < 1) s += skb(along([slot('rtx', 1), top('nic'), ...W], re), '#4 再送', C.red, { w: 30 });
-        s += skb(slot('rtx', 0), 'A', C.blue, { w: 40 }) + skb(slot('rtx', 2), 'B', C.blue);
-        s += badge((top('ack')[0] + top('rtcp')[0]) / 2, top('ack')[1] + 40, `cwnd ${t >= 5800 ? 14 : 20} MSS`, t >= 5800 ? C.red : C.gray, { center: true, mono: true, size: 14 }); return s; } },
-    { kind: 'ops', short: 'ss で見る', title: '運用：ss -ti の数を図に重ねて読む', cam: [0, 0, 1000, 600], layout: { xmit: [170, 460, .9], wq: [500, 450, .9], rtx: [830, 450, .9] }, links: [], dur: 5600,
-      now: [[0, 'ss -tin で接続の中の数を見る'], [1600, 'cwnd と unacked を図に結ぶ'], [3200, 'notsent と retrans を結ぶ']],
-      paras: [p('現場では <code>ss -tin</code> で、1 本の接続の中の数を読む。図のどこを数えているかを結ぶ。', 0),
-        p('<code>cwnd:14</code> は tcp_write_xmit() が見る窓、<code>unacked:20</code> は再送キューの中の数。', 1600),
-        p('<code>notsent:22096</code> は送信キューの未送信、<code>retrans:0/1</code> は送り直しの数（今・合計）。<code>rtt:30.2/0.8</code> は平均と揺れ。retrans が増え続ける・cwnd が育たないなら、線の途中のキューあふれを疑う。<code>nstat -az TcpRetransSegs</code> と <code>tc -s qdisc</code> の dropped も見る。', 3200)],
+        const gb = P(t, 3200, 1200); if (t >= 3200 && gb < 1) s += skb(along(back, gb), 'dup ACK', C.green, { w: 30 });
+        if (t >= 3200) s += badge(500, 430, 'ack = 18,825 ・ SACK 20,273–43,441', C.green, { op: P(t, 3200, 400), mono: true, center: true });
+        // 再送キューに残っているのは、まだ ACK の来ない #4〜#20（#1〜#3 は ACK で外れた）
+        const re = P(t, 4800, 1200); s += skb(slot('rtx', 0), '#4', t >= 4800 ? C.red : C.blue, { w: 30 }); if (t >= 4800 && re < 1) s += skb(along([slot('rtx', 0), top('nic'), ...W], re), '#4 再送', C.red, { w: 30 });
+        s += skb(slot('rtx', 2), '#5〜20', C.blue, { w: 40 });
+        s += badge((top('ack')[0] + top('rtcp')[0]) / 2, top('ack')[1] + 40, t >= 6400 ? 'cwnd 23 → 16 MSS' : t >= 3200 ? 'cwnd 23 MSS' : 'cwnd 20 MSS', t >= 6400 ? C.red : C.gray, { center: true, mono: true, size: 14 }); return s; } },
+    { kind: 'ops', short: 'ss で見る', title: '運用：ss -tin の数を図に重ねて読む', cam: [0, 0, 1000, 600], layout: { xmit: [170, 460, .9], wq: [500, 450, .9], rtx: [830, 450, .9] }, links: [], dur: 8000,
+      now: [[0, 'ss -tin で接続の中の数を見る'], [1600, 'cwnd は送ってよい量の窓'], [3200, 'unacked は再送キューの数'], [4800, 'notsent は送信キューの残り'], [6400, 'retrans は送り直しの数']],
+      paras: [p('現場では <code>ss -tin</code> で、1 本の接続の中の数を読む。ここでは、4 枚目を送り直して回復した後の 3 往復目を見る。図のどこを数えているかを結ぶ。', 0),
+        p('<code>cwnd:16</code> は tcp_write_xmit() が見る窓。落ちた後に 23 から 16 に減った。', 1600),
+        p('<code>unacked:16</code> は再送キューの中の数。残りの 22,096 B が 16 枚になって、全部が線の上か ACK 待ち。1 行目の Send-Q <span class="n">22096</span> は、ACK の来ていない分と未送信の分の合計。', 3200),
+        p('<code>notsent:0</code> は送信キューにもう未送信が無いこと。', 4800),
+        p('<code>retrans:0/1</code> は送り直しの数（今・合計）。<code>rtt:30.2/0.8</code> は平均と揺れ。retrans が増え続ける・cwnd が育たないなら、線の途中のキューあふれを疑う。<code>nstat -az TcpRetransSegs</code> と <code>tc -s qdisc</code> の dropped も見る。', 6400)],
       callout: ['目安', '1 分あたりの再送が送った段の 1% を超えるなら調べる。RTT の揺れ（後ろの数）が平均の半分を超えるなら、途中のキューが伸び縮みしている。'],
       changes: [['+', 'ss の数と図の置き場の対応']],
-      deep: '<p>ss は <code>INET_DIAG</code>（netlink）で <code>tcp_get_info()</code> の値（<code>struct tcp_info</code>）を読む。<code>notsent</code> は <code>write_seq − snd_nxt</code>、<code>unacked</code> は <code>packets_out</code>。</p>',
+      deep: '<p>ss は <code>INET_DIAG</code>（netlink）で <code>tcp_get_info()</code> の値（<code>struct tcp_info</code>）を読む。<code>notsent</code> は <code>write_seq − snd_nxt</code>、<code>unacked</code> は <code>packets_out</code>、Send-Q は <code>write_seq − snd_una</code>（ss(8)・<code>net/ipv4/tcp_diag.c</code>）。数の確かめ：送った 65,536 B のうち 2 往復で 30 枚 = 43,440 B が届き、残り 22,096 B（16 枚）。delivered は届いた段の数。</p>',
       // 板の大きさは画面の px で決まる（card は UIK 倍）。板を上の真ん中に置き、行の端から下の置き場へ線を引く
       draw(t) { let s = stage({ links: this.links, hl: ['xmit', 'wq', 'rtx'], nosub: ['xmit', 'wq', 'rtx'] }); const k = UIK, W = 300, LH = 24, w = W * k, x0 = 500 - w / 2, y0 = 80;
-        const lines = [['$ ss -tin dst 203.0.113.80', '#7fd1a8'], 'ESTAB 0 0 10.0.0.5:51234', ' cubic rto:232 rtt:30.2/0.8', ' mss:1448 cwnd:14 ssthresh:14', ' unacked:20 retrans:0/1', ' notsent:22096 delivered:31'];
+        const lines = [['$ ss -tin dst 203.0.113.80', '#7fd1a8'], 'ESTAB 0 22096 10.0.0.5:51234', ' cubic rto:232 rtt:30.2/0.8', ' mss:1448 cwnd:16 ssthresh:16', ' unacked:16 retrans:0/1', ' notsent:0 delivered:30'];
         s += card(x0, y0, lines, { dark: true, w: W, lh: LH, size: 14, op: P(t, 0, 400) });
         const rowY = (row) => y0 + (row + 1) * LH * k;
-        const maps = [[3, 'xmit', 1600, -1], [4, 'rtx', 1600, 1], [5, 'wq', 3200, 0], [4, 'rtx', 3200, 1]];
-        maps.forEach(([row, id, a, side], i) => { const kk = P(t, a, 1000); if (kk <= 0) return; const tg = top(id, 14); const dx = i === 3 ? 24 * k : 0;
+        const maps = [[3, 'xmit', 1600, -1], [4, 'rtx', 3200, 1], [5, 'wq', 4800, 0], [4, 'rtx', 6400, 1]];
+        maps.forEach(([row, id, a, side], i) => { const kk = P(t, a, 1200); if (kk <= 0) return; const tg = top(id, 14); const dx = i === 3 ? 24 * k : 0;
           const pts = side === 0 ? [[x0 + w * .55, rowY(row) + 6 * k], [x0 + w * .55, rowY(row) + 30 * k], [tg[0], rowY(row) + 30 * k], tg] : side < 0 ? [[x0 - 4 * k, rowY(row) - 4 * k], [tg[0], rowY(row) - 4 * k], tg] : [[x0 + w + 4 * k, rowY(row) - 4 * k - dx * .5], [tg[0] + dx, rowY(row) - 4 * k - dx * .5], [tg[0] + dx, tg[1]]];
           s += line(partial(pts, kk), { c: C.orange, w: 2.2, dash: '6 4' }); });
         return s; } },
@@ -328,37 +337,55 @@
     rtcp: { t: 'tcp_rcv_established()', m: ['tcp_rcv_established'], d: '受け手で、届いたデータの並びを確かめ、ACK を作って返す関数。' }
   };
   const TALIAS = { rapp: 'recv', rgro: 'gro', rnic: 'nic', ack: 'ackf' };
-  const INTRO = { kind: 'intro', short: '言葉', title: '始める前に：言葉をそろえる', cam: [0, 0, 1000, 600], dur: 7000,
+  const INTRO = { kind: 'intro', short: '言葉', title: '始める前に：言葉をそろえる', cam: [0, 0, 1000, 600], dur: 7200,
     layout: { app: [130, 430, .9], smsg: [380, 455, .9], nic: [630, 445, .85], rapp: [895, 462, .85] }, links: [['app', 'smsg'], ['smsg', 'nic']],
     metrics: { cwnd: '10 MSS', wq: '0 B', flight: '0 B', rtx: '0 回', rtt: '30 ms' },
     terms: ['app', 'kernel', 'syscall', 'func', 'send', 'fd', 'buf', 'len', 'byte', 'socket', 'tcp', 'packet', 'ackmsg', 'rtt', 'time', 'nic'],
-    paras: [p('このレッスンは「アプリがデータを送ると、OS（Linux）の中で何が起きるか」を追う。つながるまでの 3 回のやり取りは、前のレッスン <a href="/lesson/net-005">TCP で接続する（net-005）</a> で見た。ここでは、つながった後の送信を OS の中から見る。まず登場する 4 つを覚える。', 0),
-      p('<b>アプリ</b>は、あなたが書くプログラム。<b>カーネル</b>は OS の中心で、ネットワークの部品を動かす係。アプリは部品に直接さわれないので、カーネルに<b>頼む</b>（システムコール）。', 1500),
-      p('頼む時に書くのが <code>send(fd, buf, 65536)</code>。これは <b>C 言語</b>の関数の形で、OS がこの形の窓口を持つ。Python や JavaScript で書いても、最後は OS にこの形で頼むので、ここではこの形で見る。上の黒い札の 4 つの部分を、左から順に見てほしい。', 3000),
-      p('カーネルはデータを小分けの<b>パケット</b>にして、<b>NIC</b>（線につながる部品）から相手へ送る。相手は受け取ると <b>ACK</b>（受け取ったよ）を返す。', 4600)],
+    now: [[0, 'send は送ってと頼む関数'], [1600, 'fd はどの接続かの番号札'], [3200, 'buf はデータの置き場所'], [4800, '65536 は送る量（バイト）']],
+    paras: [p('上の黒い札の <code>send(fd, buf, 65536)</code> は、アプリが OS に「送って」と頼む時の形。これは <b>C 言語</b>の関数の形で、OS がこの形の窓口を持つ。Python や JavaScript で書いても、最後は OS にこの形で頼むので、ここではこの形で見る。4 つの部分を左から順に見る。', 0),
+      p('<b>アプリ</b>は、あなたが書くプログラム。<b>カーネル</b>は OS の中心で、ネットワークの部品を動かす係。アプリは部品に直接さわれないので、カーネルに<b>頼む</b>（システムコール）。', 1600),
+      p('このレッスンは「アプリがデータを送ると、OS（Linux）の中で何が起きるか」を追う。つながるまでの 3 回のやり取りは、前のレッスン <a href="/lesson/net-005">TCP で接続する（net-005）</a> で見た。ここでは、つながった後の送信を OS の中から見る。', 3200),
+      p('カーネルはデータを小分けの<b>パケット</b>にして、<b>NIC</b>（線につながる部品）から相手へ送る。相手は受け取ると <b>ACK</b>（受け取ったよ）を返す。', 4800)],
     callout: ['たとえると', 'アプリは客、カーネルは窓口の係員、send() は「この荷物を送って」という申込書。fd は伝票番号、buf は荷物の置き場所、65536 は荷物の量。'],
     changes: [['+', '登場する 4 つ：アプリ・カーネル・NIC・相手']],
     draw(t) { let s = stage({ links: this.links, hl: ['app'], names: { app: ['アプリ', 'あなたのプログラム'], smsg: ['カーネル', 'OS の中心。部品を動かす係'], nic: ['NIC', '線につながる部品'], rapp: ['相手', '受け取る側'] } });
-      s += anatomyFit(500, 74, [['send', '#7fb2ff', '送って と頼む関数', 'send'], ['(', null], ['fd', '#f5b46b', 'どの接続か（番号札）', 'fd'], [', ', null], ['buf', '#c3a6f5', 'データの置き場所', 'buf'], [', ', null], ['65536', '#8fd6a8', '送る量（バイト）', 'len'], [')', null]], t, { center: true, step: 600, rows: [0, 0, 1, 0, 2, 0, 0, 0] });
+      // 上の端の「いま：」の行（画面の上で 10〜40px）の下に置く。部分の札は 1.6 秒ごとに 1 つ（言葉 4 つ）
+      s += anatomyFit(500, 74 + 36 * UIK, [['send', '#7fb2ff', '送って と頼む関数', 'send'], ['(', null], ['fd', '#f5b46b', 'どの接続か（番号札）', 'fd'], [', ', null], ['buf', '#c3a6f5', 'データの置き場所', 'buf'], [', ', null], ['65536', '#8fd6a8', '送る量（バイト）', 'len'], [')', null]], t, { center: true, step: 800, rows: [0, 0, 1, 0, 2, 0, 0, 0] });
       const W = wire('nic', 'rapp'); s += line(W, { c: 'var(--ink)', w: 3, head: false, op: .5 });
-      if (t > 4600) { const path = [top('app'), top('smsg'), top('nic'), ...W.slice(1), top('rapp')]; const k = Lin((t - 4600) % 3000, 0, 2400); s += skb(along(path, k), 'データ', C.blue, { w: 40 }); const back = [top('rapp'), W[2], W[1], top('nic')]; if (k > .9) s += skb(along(back, Lin((t - 4600) % 3000, 2400, 600)), 'ACK', C.green, { w: 30 }); }
       return s; } };
   steps.unshift(INTRO);
   withNow(steps);
   // ---- シーケンス図（learn-standard.md 23.4）：図の荷物と同じ時刻・同じ色。step は言葉をそろえるステップ（0）を足した後の番号 ----
-  const seq = { lanes: [['アプリ', C.blue], ['カーネル', C.teal], ['NIC', C.purple], ['相手', C.gray]], msgs: [
-    { step: 1, at: 0, from: 'アプリ', to: 'カーネル', label: 'send(64 KB)', c: C.blue, d: 'send()：64 KB を送ってとカーネルに頼む' },
-    { step: 1, at: 1600, from: 'カーネル', to: 'アプリ', label: '戻る（40 µs）', c: C.green, d: 'send() が戻る。送信キューに入れただけで、まだ届いていない' },
-    { step: 1, at: 3200, from: 'カーネル', to: 'NIC', label: 'データ', c: C.blue, d: 'キューを渡ったデータが NIC へ' },
+  const K = 'カーネル';
+  const seq = { lanes: [['アプリ', C.blue], [K, C.teal], ['NIC', C.purple], ['相手', C.gray]], msgs: [
+    { step: 1, at: 0, from: 'アプリ', to: K, label: 'send(64 KB)', c: C.blue, d: 'send()：64 KB を送ってとカーネルに頼む' },
+    { step: 1, at: 1600, from: K, to: 'アプリ', label: '戻る（40 µs）', c: C.green, d: 'send() が戻る。送信キューに入れただけで、まだ届いていない' },
+    { step: 1, at: 3200, from: K, to: 'NIC', label: 'データ', c: C.blue, d: 'キューを渡ったデータが NIC へ' },
     { step: 1, at: 4800, from: 'NIC', to: '相手', label: '約 75 ms 後', c: C.blue, d: '全部が相手に届くのは約 75 ms 後（3 往復目）' },
-    { step: 5, at: 3200, from: 'カーネル', to: 'NIC', label: 'A1′ をリングへ', c: C.purple, d: 'qdisc の時刻が来て、写し A1′ がドライバの送信リングへ' },
+    { step: 2, at: 0, from: 'アプリ', to: K, label: '64 KB を写す', c: C.blue, d: 'tcp_sendmsg_locked()：アプリのデータを skb に写す' },
+    { step: 2, at: 1600, from: K, to: K, label: 'A・B・C', c: C.teal, d: 'カーネルの中：A・B・C を送信キューに並べる' },
+    { step: 3, at: 0, from: K, to: K, label: 'A を覗く', c: C.blue, d: 'tcp_write_xmit()：送信キューの先頭 A を見て、送ってよいかを確かめる' },
+    { step: 3, at: 3200, from: K, to: K, label: 'A1 を切る', c: C.blue, d: 'A の先頭 2 MSS を A1 に切り出す' },
+    { step: 4, at: 0, from: K, to: K, label: 'A1 を渡す', c: C.blue, d: 'A1 が tcp_transmit_skb() へ' },
+    { step: 4, at: 1600, from: K, to: K, label: '写しを IP へ', c: C.purple, d: '写し A1′ にヘッダを付けて IP の層へ' },
+    { step: 4, at: 3200, from: K, to: K, label: '元は再送キュー', c: C.blue, d: '元の A1 は再送キューで ACK を待つ' },
+    { step: 5, at: 1600, from: K, to: 'NIC', label: 'A1′ をリングへ', c: C.purple, d: 'A1′ は時刻が来ているので、すぐドライバの送信リングへ' },
+    { step: 5, at: 3200, from: K, to: K, label: 'A2′ は待つ', c: C.purple, d: 'A2′ は約 3 ms 後の時刻まで fq の中で待つ' },
     { step: 6, at: 3200, from: 'NIC', to: '相手', label: '2 枚（A1′）', c: C.purple, d: 'TSO で割った 2 枚が線で受け手へ' },
     { step: 7, at: 3200, from: '相手', to: 'NIC', label: 'ACK 2,897', c: C.green, d: 'ACK：2,897 番の前までは全部受け取った' },
-    { step: 8, at: 0, from: 'NIC', to: 'カーネル', label: 'ACK（softirq）', c: C.green, d: 'ACK が割り込み → softirq で tcp_ack() へ' },
-    { step: 8, at: 3600, from: 'カーネル', to: 'NIC', label: 'A 残り・B', c: C.blue, d: 'cwnd が増えたので、続きの 28,960 B を送る' },
-    { step: 9, at: 0, from: 'NIC', to: '相手', label: '20 枚（#4 落ち）', c: C.blue, d: '次の 20 枚。4 枚目が途中で落ちる' },
-    { step: 9, at: 2000, from: '相手', to: 'NIC', label: 'dup ACK・SACK', c: C.green, d: '同じ ack の重複 ACK と、5〜20 枚目を持っている知らせ（SACK）' },
-    { step: 9, at: 4000, from: 'NIC', to: '相手', label: '#4 再送', c: C.red, d: '再送キューに残した 4 枚目を送り直す' }
+    { step: 8, at: 0, from: 'NIC', to: K, label: 'ACK（softirq）', c: C.green, d: 'A1 の ACK が割り込み → softirq で tcp_ack() へ' },
+    { step: 8, at: 2000, from: K, to: K, label: 'A1 を外す', c: C.green, d: 'A1 を再送キューから外す' },
+    { step: 8, at: 5200, from: K, to: 'NIC', label: '続き 4 MSS', c: C.blue, d: 'cwnd が 12 になり、空いた 4 MSS 分の続きを送る' },
+    { step: 9, at: 0, from: 'NIC', to: '相手', label: '20 枚', c: C.blue, d: '次の往復の 20 枚（#1〜#20）' },
+    { step: 9, at: 1600, from: 'NIC', to: '相手', label: '#4 落ちる', c: C.red, d: '4 枚目が途中で落ちる', lost: true },
+    { step: 9, at: 3200, from: '相手', to: 'NIC', label: 'dup ACK・SACK', c: C.green, d: '同じ ack の重複 ACK と、5〜20 枚目を持っている知らせ（SACK）' },
+    { step: 9, at: 4800, from: 'NIC', to: '相手', label: '#4 再送', c: C.red, d: '再送キューに残した 4 枚目を送り直す' },
+    { step: 9, at: 6400, from: K, to: K, label: 'cwnd → 16', c: C.red, d: 'cwnd を 23 から 16 へ、PRR で少しずつ減らす' }
+  ],
+  // いまのステップに矢印が無い時、前の矢印を指す（運用・まとめ）
+  marks: [
+    { step: 10, at: 1600, msg: 22 }, { step: 10, at: 3200, msg: 10 }, { step: 10, at: 4800, msg: 5 }, { step: 10, at: 6400, msg: 21 },
+    { step: 11, at: 0, msg: 13 }, { step: 11, at: 2800, msg: 15 }, { step: 11, at: 5200, msg: 21 }
   ] };
   LESSONS.push({ terms: TERMS, termAlias: TALIAS, id: 'net-101', tab: 'TCP（OS の中）', color: C.blue, kick: 'ネットワーク ・ 段 3（設計と障害対応）・ 見せ方：層とキュー', title: 'OS の中の TCP（Linux カーネル）', goal: '1 つの send() を、関数・キュー・実行の文脈の単位で追い、遅さと再送の原因を図と数で読める',
     metrics: [{ k: 'cwnd', label: 'cwnd' }, { k: 'wq', label: '送信キュー' }, { k: 'flight', label: '未 ACK' }, { k: 'rtx', label: '再送' }, { k: 'rtt', label: 'RTT' }],
