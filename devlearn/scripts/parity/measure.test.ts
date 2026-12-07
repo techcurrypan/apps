@@ -4,6 +4,7 @@ import {
 	coverageEdges,
 	textIssues,
 	coverage,
+	diffBox,
 	median,
 	overlapArea,
 	outsideCount,
@@ -114,6 +115,19 @@ describe('pixelDiffRatio（Q-8）', () => {
 	});
 	it('大きさが違えば全て違う', () => {
 		expect(pixelDiffRatio(new Uint8Array(8), new Uint8Array(4), 16)).toBe(1);
+	});
+});
+
+describe('diffBox（Q-8 が落ちた時の手がかり）', () => {
+	// 3×2 の絵。違うのは (1,0) と (2,1)
+	const px = (v: number[]) => new Uint8Array(v.flatMap((x) => [x, x, x, 255]));
+	const a = px([0, 0, 0, 0, 0, 0]);
+	const b = px([0, 90, 0, 0, 0, 90]);
+	it('tol より違う画素を囲む四角（画素の数も）', () => {
+		expect(diffBox(a, b, 3, 16)).toEqual({ x: 1, y: 0, w: 2, h: 2, n: 2 });
+	});
+	it('違いが無ければ null', () => {
+		expect(diffBox(a, a, 3, 16)).toBeNull();
 	});
 });
 

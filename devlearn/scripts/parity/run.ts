@@ -13,6 +13,7 @@ import { DONE, TRIAL, trialPath, type DoneLesson } from '../../src/lib/learn3/do
 import {
 	annotations,
 	coverageEdges,
+	diffBox,
 	judgeCoverageMedian,
 	judgeStep,
 	medianMetrics,
@@ -58,6 +59,8 @@ type StepRec = {
 	/** シーケンス図が見えていた（23.4。Q-1 の線に seqSceneWidthRatio の 2 乗を掛ける） */
 	seq?: boolean;
 	tips: { n: number; bad: string[] };
+	/** 撮った時のステップの時刻（S.t）。Q-8 が落ちた時の手がかり */
+	st?: number;
 	/** 落ちた時に直す手がかり（字の名前） */
 	issues: Record<string, string>;
 };
@@ -117,6 +120,7 @@ async function measure(browser: Browser, url: string, vp: [number, number]): Pro
 		const dur = (await page.evaluate(`window.__s.L().steps[${i}].dur || 5000`)) as number;
 		await page.clock.runFor(LIM.settleMs);
 		const snap = (await page.evaluate(SNAP)) as Snap;
+		const st0 = (await page.evaluate('window.__s.S.t')) as number;
 		const png = await svgPng(page);
 		const base = rgba(png);
 		const total = dur + LIM.settleMs + LIM.Q5_loopRestartExtraMs;
@@ -136,6 +140,7 @@ async function measure(browser: Browser, url: string, vp: [number, number]): Pro
 		out.push({
 			issues: { ...textIssues(snap, LIM.Q3_minTextPx, LIM.Q4_insetPx), 'Q-2': coverageEdges(snap) },
 			step: i,
+			st: st0,
 			seq: !!snap.seq,
 			metrics: stepMetrics(snap, LIM.Q6_roundedMinPoints, LIM.Q4_insetPx),
 			png,
@@ -265,6 +270,14 @@ async function main() {
 					proto: LIM.Q8_pixelDiffRatio,
 					ok: d <= LIM.Q8_pixelDiffRatio
 				});
+				// 落ちた時の手がかり：両方の頁のステップの時刻と、違う画素を囲む四角（CI でだけ揺れる原因を注記で読むため）
+				if (t && d > LIM.Q8_pixelDiffRatio) {
+					const w = PNG.sync.read(r.png).width;
+					const b = diffBox(rgba(r.png), rgba(t.png), w, LIM.Q8_channelTolerance);
+					Object.assign(rows[rows.length - 1] ?? {}, {
+						why: `S.t 本番 ${r.st} 試作 ${t.st}${b ? ` 差の四角 x${b.x} y${b.y} ${b.w}×${b.h} ${b.n} 画素` : ''}`
+					});
+				}
 			}
 		};
 		// Q-8：本番の組み立てで作った試作の 4 本と learn11.html（--self では、試作をもう一度開いて同じ絵になるか）

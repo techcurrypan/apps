@@ -140,6 +140,34 @@ export function pixelDiffRatio(a: Uint8Array, b: Uint8Array, tol: number): numbe
 	return diff / n;
 }
 
+/** Q-8 が落ちた時の手がかり：色が tol より違う画素を囲む四角（画素）と、その数。w は絵の幅。違いが無ければ null */
+export function diffBox(
+	a: Uint8Array,
+	b: Uint8Array,
+	w: number,
+	tol: number
+): { x: number; y: number; w: number; h: number; n: number } | null {
+	let x0 = Infinity;
+	let y0 = Infinity;
+	let x1 = -1;
+	let y1 = -1;
+	let n = 0;
+	for (let i = 0; i < Math.min(a.length, b.length); i += 4) {
+		let d = false;
+		for (let c = 0; c < 4; c++) if (Math.abs((a[i + c] ?? 0) - (b[i + c] ?? 0)) > tol) d = true;
+		if (!d) continue;
+		const k = i / 4;
+		const x = k % w;
+		const y = Math.floor(k / w);
+		n++;
+		x0 = Math.min(x0, x);
+		y0 = Math.min(y0, y);
+		x1 = Math.max(x1, x);
+		y1 = Math.max(y1, y);
+	}
+	return n ? { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, n } : null;
+}
+
 /** 1 つのステップの数（Q-1〜Q-4・Q-6） */
 export type StepMetrics = {
 	objectArea: number;
