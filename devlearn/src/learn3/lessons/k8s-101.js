@@ -57,7 +57,7 @@
     s += o.under || '';
     for (const id of others) { const q = at(id); const nm = (o.names || {})[id]; if (q.op > .3) s += objLabel(nm ? { ...q, f: nm[0], sub: nm[1] } : q, { sub: UIK < 1.7 || hl.includes(id), op: q.op, term: id }); }
     for (const id of nodes) { const q = at(id); if (q.op < .3) continue; const nr = (o.notReady || []).includes(id); const fl = nfront(id); const cpu = OB[id].cpu + (o.cpuAdd?.[id] || 0);
-      s += tag(fl[0], fl[1] + 26 * k, OB[id].f, { size: 15, dot: nr ? C.red : C.green, op: q.op, term: 'node' }) + cpuTag(id, fl, `CPU 要求 ${cpu.toFixed(2).replace(/0$/, '')} / 4`, { size: 12, dot: cpu > 3.6 ? C.red : C.teal, op: q.op, sw: 1.2 });
+      s += tag(fl[0], fl[1] + 26 * k, OB[id].f, { size: 15, dot: nr ? C.red : C.green, op: q.op, term: 'node' }) + (o.noCpu ? '' : cpuTag(id, fl, `CPU 要求 ${cpu.toFixed(2).replace(/0$/, '')} / 4`, { size: 12, dot: cpu > 3.6 ? C.red : C.teal, op: q.op, sw: 1.2 }));
       const kq = KL(id); s += badge(kq[0], kq[1] - 8 * k, 'kubelet', hl.includes('k' + id) ? C.blue : C.gray, { center: true, size: 12.5, op: q.op });
       if (nr) s += badge(fl[0] - 100 * k, fl[1] + 26 * k, 'NotReady', C.red, { size: 12.5, center: true }); }
     return s; }
@@ -182,9 +182,9 @@
         return s; } },
     { kind: 'fail', short: 'ノードが消える', title: '失敗：ノードが黙ると、待ってから別の所で作り直す', cam: [0, 0, 1000, 600], layout: { etcd: [180, 130, .62], ctrl: [500, 120, .7], n2: [230, 430, .64], n3: [760, 430, .64] }, links: [['etcd', 'ctrl', 'watch']], dur: 8800,
       metrics: { want: '3', ready: '3', rs: '0 回', bo: '—' },
-      now: [[0, 'node-3 の電源が落ち、Lease が止まる'], [1600, '40〜50 s 届かず、NotReady にする'], [3200, 'web-b は 300 s 耐えて待つ'], [4800, 'web-b を追い出し、紙を作り直す'], [6400, 'scheduler が web-e を node-2 に置く']],
+      now: [[0, 'node-3 の電源が落ち、Lease が止まる'], [1600, '50 s 届かず、NotReady にする'], [3200, 'web-b は 300 s 耐えて待つ'], [4800, 'web-b を追い出し、紙を作り直す'], [6400, 'scheduler が web-e を node-2 に置く']],
       paras: [p('node-3 の kubelet は数秒ごとに <b>Lease</b>（生きている印）を更新している。電源が落ちると、それが止まる。', 0),
-        p('約 <span class="n">40〜50 s</span>（node-monitor-grace-period・版で違う）届かないと、node controller が node-3 を <b>NotReady</b> にし、<code>unreachable:NoExecute</code> の taint を付ける。', 1600),
+        p('<span class="n">50 s</span>（node-monitor-grace-period の既定。v1.32 から。v1.31 までは 40 s）届かないと、node controller が node-3 を <b>NotReady</b> にし、<code>unreachable:NoExecute</code> の taint を付ける。', 1600),
         p('Pod は既定で <span class="n">300 s</span> この taint に耐える（すぐ消すと、一時的な切断で大量に作り直してしまうため）。過ぎると追い出され、ReplicaSet のループが「2 つしかない」と見て紙を作り、scheduler が node-2 に置く。', 3200)],
       callout: ['代償', '既定のままだと、ノードが死んでから作り直しまで<b>約 6 分</b>。速くしたいなら Pod の tolerationSeconds を短くする。ただし一時的な切断でも動くので、短すぎると揺れる。'],
       changes: [['~', 'node-3：Ready → NotReady'], ['-', 'web-b を追い出した'], ['+', 'web-e を node-2 に作った']],
@@ -192,7 +192,7 @@
         s += pod(slot('n2', 0), 'web-a', 'ready', { s: nsc('n2') }) + pod(slot('n2', 1), 'web-c', 'ready', { s: nsc('n2') });
         const k3 = KL('n3'); if (t < 1200) s += pulse(k3[0], k3[1], t, C.green, 16, { iso: true }); else s += `<g style="opacity:${P(t, 1200, 300)}">${cross(k3[0] + 50 * UIK, k3[1] - 10, 8 * UIK, C.red, { flat: true })}</g>`;
         const n3 = pos('n3');
-        if (t > 1600 && t < 2800) s += clock(n3[0] - 80, n3[1] - 150, `知らせなし ${Math.round(lerp(0, 40, Lin(t, 1600, 1200)))} s`, C.red);
+        if (t > 1600 && t < 2800) s += clock(n3[0] - 80, n3[1] - 150, `知らせなし ${Math.round(lerp(0, 50, Lin(t, 1600, 1200)))} s`, C.red);
         if (nr) s += badge(n3[0], n3[1] - 175, 'taint unreachable:NoExecute', C.red, { center: true, mono: true, op: P(t, 2800, 300) });
         if (t < 6000) s += pod(slot('n3', 0), 'web-b', nr ? 'unk' : 'ready', { s: nsc('n3'), op: t > 4800 ? 1 - P(t, 4800, 1200) : 1 });
         if (t > 3200 && t < 4800) s += clock(n3[0] - 80, n3[1] - 130, `耐える ${Math.round(lerp(0, 300, Lin(t, 3200, 1200)))} / 300 s`, C.orange);
@@ -216,7 +216,7 @@
       now: [[0, '書く：望む状態を etcd に'], [1600, '回る：2 つのループ'], [3200, '見張る：kubelet']],
       paras: [p('<b>書く</b>：kubectl → apiserver → etcd。望む状態を帳簿に書くだけ。', 0),
         p('<b>回る</b>：controller（数を合わせる）・scheduler（置き場を決める）・kubelet（起こして見張る）。どれも watch で観て、比べて、差だけ動く。', 1600),
-        p('<b>落ちたら</b>：コンテナは kubelet が待ち時間を倍にしつつ起こし直す。ノードは 40〜50 s で NotReady、300 s で追い出し、ReplicaSet が作り直す。', 3200)],
+        p('<b>落ちたら</b>：コンテナは kubelet が待ち時間を倍にしつつ起こし直す。ノードは 50 s（v1.32 から）で NotReady、300 s で追い出し、ReplicaSet が作り直す。', 3200)],
       callout: ['教えるとき', '「誰が命令したか」ではなく「どのループが差を見たか」で考えると、障害の Events が読める。'],
       changes: [['+', '書く・回る・落ちたら']],
       draw(t) { const hl = t < 1600 ? ['etcd'] : t < 3200 ? ['ctrl', 'sched'] : ['kn2', 'kn3']; let s = base({ t, links: this.links, hl, act: t > 1600 && t < 3200 ? ['etcd', 'sched'] : null, cpuAdd: { n2: .5, n3: .25 } }); s += startPods();
@@ -252,7 +252,7 @@
   const PODN = ['checkout-6c9f8-x2kq', 'checkout-6c9f8-p7tw', 'checkout-6c9f8-m4zd'];
   const tr = { cam: [0, 0, 1000, 600], layout: { n2: [290, 370, .7], n3: [720, 370, .7] }, ps: 'ops@admin:~$', who: '決済チーム', req: 'checkout の Pod が何度も再起動していて、時々 502 が出る。原因を見つけて直して。',
     cards: ['kubectl get pods -l app=checkout', 'kubectl describe pod ' + PODN[0], 'kubectl logs ' + PODN[0] + ' --previous', 'kubectl top pod -l app=checkout', 'kubectl set resources deploy/checkout --requests=memory=512Mi --limits=memory=512Mi', 'kubectl rollout status deploy/checkout', 'kubectl get events --sort-by=.lastTimestamp'],
-    refs: [['kubectl', 'https://kubernetes.io/docs/reference/kubectl/'], ['Pod の一生', 'https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/'], ['リソース', 'https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/']],
+    refs: [['kubectl', 'https://kubernetes.io/docs/reference/kubectl/'], ['Pod の一生', 'https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/'], ['リソース', 'https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/'], ['kube-controller-manager（node-monitor-grace-period）', 'https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/'], ['v1.32 の変更（PR #126287）', 'https://github.com/kubernetes/kubernetes/pull/126287']],
     tasks: [{ t: 'Pod の状態を見る', ok: (s) => s.f.get }, { t: '落ちた理由を describe で見る', ok: (s) => s.f.desc }, { t: '落ちる直前のログを見る', ok: (s) => s.f.logs }, { t: 'メモリの上限を上げる', ok: (s) => s.f.set }, { t: '入れ替えが終わり、全部 Running か確かめる', ok: (s) => s.f.get2 }],
     init: () => ({ lines: [{ o: '# 本番クラスタ。checkout は replicas 3、上限 256Mi', k: 'd' }], hist: [], f: {}, fixed: false, rolled: false }),
     metrics: (s) => ({ want: '3', ready: s.rolled ? '3' : '1', rs: s.rolled ? '0 回' : '14 回', bo: s.rolled ? '—' : '160 s' }),
@@ -336,7 +336,7 @@
       p('図の真ん中の六角の台が Kubernetes の受付（apiserver）。右の台がノードで、上に Pod が乗っている。', 4600)],
     callout: ['たとえると', 'あなたは店長、YAML は「棚に商品を 3 つ並べておいて」というメモ。Kubernetes は店員たちで、減ったら補充し、棚が壊れたら別の棚に並べ直す。'],
     changes: [['+', '登場する物：kubectl・Kubernetes の受付・ノード・Pod']],
-    draw(t) { let s = base({ t, links: this.links, hl: ['api'], names: { api: ['Kubernetes の受付', 'kube-apiserver'], kubectl: ['kubectl', '命令を送る道具'] } }); s += pod(slot('n2', 0), 'Pod', 'ready', { s: nsc('n2'), label: '' }) + pod(slot('n2', 1), 'Pod', 'ready', { s: nsc('n2'), label: '' }) + pod(slot('n2', 3), 'Pod', 'ready', { s: nsc('n2'), label: '' });
+    draw(t) { let s = base({ t, links: this.links, hl: ['api'], noCpu: true, names: { api: ['Kubernetes の受付', 'kube-apiserver'], kubectl: ['kubectl', '命令を送る道具'] } }); s += pod(slot('n2', 0), 'Pod', 'ready', { s: nsc('n2'), label: '' }) + pod(slot('n2', 1), 'Pod', 'ready', { s: nsc('n2'), label: '' }) + pod(slot('n2', 3), 'Pod', 'ready', { s: nsc('n2'), label: '' });
       s += anatomy(500, 80, [['kubectl', '#9aa3b2', '命令を送る道具', 'kubectl'], [' ', null], ['apply', '#7fb2ff', '書いた通りにして', 'apply'], [' ', null], ['-f', '#f5b46b', 'ファイルから読む'], [' ', null], ['web.yaml', '#8fd6a8', '望む状態を書いた紙', 'yaml']], t, { center: true, step: 600, rows: [0, 0, 1, 0, 2, 0, 0] });
       if (t > 3000) { const k = Lin((t - 3000) % 2600, 0, 2000); s += doc(along([top('kubectl'), top('api'), top2('n2', 0)], k), 'web.yaml', C.green); }
       return s; } };

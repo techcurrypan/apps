@@ -233,7 +233,9 @@ describe('seqDraw（シーケンス図。learn-standard.md 23.4）', () => {
 		for (let i = 2; i < ps.length; i++)
 			expect((ps[i]?.l ?? 0) - (ps[i - 2]?.r ?? 0)).toBeGreaterThanOrEqual(4);
 		// 矢印は 2 段目の札より下から
-		const y = Number(/data-msg="0"[\s\S]*?<path d="M[\d.]+ ([\d.]+)/.exec(f.seqDraw(six, 1, 5000, 320, 386))?.[1]);
+		const y = Number(
+			/data-msg="0"[\s\S]*?<path d="M[\d.]+ ([\d.]+)/.exec(f.seqDraw(six, 1, 5000, 320, 386))?.[1]
+		);
 		expect(y).toBeGreaterThan(Math.max(...ps.map((p) => p.y)) + 26);
 	});
 	it('名前が間に入る時（4 レーン）は 1 段のまま', () => {

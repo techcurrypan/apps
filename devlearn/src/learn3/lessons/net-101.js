@@ -189,7 +189,7 @@
       now: [[0, 'ss -tin で接続の中の数を見る'], [1600, 'cwnd と unacked を図に結ぶ'], [3200, 'notsent と retrans を結ぶ']],
       paras: [p('現場では <code>ss -tin</code> で、1 本の接続の中の数を読む。図のどこを数えているかを結ぶ。', 0),
         p('<code>cwnd:14</code> は tcp_write_xmit() が見る窓、<code>unacked:20</code> は再送キューの中の数。', 1600),
-        p('<code>notsent:22096</code> は送信キューの未送信、<code>retrans:0/1</code> は送り直しの数（今・合計）。<code>rtt:30.2/0.8</code> は平均と揺れ。retrans が増え続ける・cwnd が育たないなら、線の途中のキューあふれを疑う。<code>nstat -az TcpExtTCPLostRetransmit</code> と <code>tc -s qdisc</code> の dropped も見る。', 3200)],
+        p('<code>notsent:22096</code> は送信キューの未送信、<code>retrans:0/1</code> は送り直しの数（今・合計）。<code>rtt:30.2/0.8</code> は平均と揺れ。retrans が増え続ける・cwnd が育たないなら、線の途中のキューあふれを疑う。<code>nstat -az TcpRetransSegs</code> と <code>tc -s qdisc</code> の dropped も見る。', 3200)],
       callout: ['目安', '1 分あたりの再送が送った段の 1% を超えるなら調べる。RTT の揺れ（後ろの数）が平均の半分を超えるなら、途中のキューが伸び縮みしている。'],
       changes: [['+', 'ss の数と図の置き場の対応']],
       deep: '<p>ss は <code>INET_DIAG</code>（netlink）で <code>tcp_get_info()</code> の値（<code>struct tcp_info</code>）を読む。<code>notsent</code> は <code>write_seq − snd_nxt</code>、<code>unacked</code> は <code>packets_out</code>。</p>',
@@ -207,13 +207,13 @@
       now: [[0, '送る道：送信キューから NIC へ'], [2800, 'ACK の道：NIC から tcp_ack() へ'], [5200, '落ちたら再送キューから送り直す']],
       paras: [p('<b>送る道</b>（システムコール）：send() → tcp_sendmsg_locked() → 送信キュー → tcp_write_xmit() → tcp_transmit_skb() → qdisc → NIC（TSO）→ 線。', 0),
         p('<b>ACK の道</b>（割り込み → softirq）：NIC → NAPI・GRO → tcp_ack() → 再送キューを片付け、cwnd を増やし、tcp_write_xmit() で続きを送る。', 2800),
-        p('<b>落ちた時</b>：再送キューに残した元から送り直し、cwnd を減らす。4 つの置き場（送信キュー・再送キュー・qdisc・リング）のどこで待っているかが、遅さの答え。', 5200)],
+        p('<b>落ちた時</b>：再送キューに残した元から送り直し、cwnd を減らす。送り直しも qdisc と NIC を通る。4 つの置き場（送信キュー・再送キュー・qdisc・リング）のどこで待っているかが、遅さの答え。', 5200)],
       callout: ['教えるとき', 'よくある誤解は「send() が戻った＝相手に届いた」。正しくは「カーネルの送信キューに入った」。'],
       changes: [['+', '送る道・ACK の道・送り直す道']],
       draw(t) { let s = stage({ links: this.links, hl: ['xmit', 'ack', 'wq', 'rtx', 'fq', 'nic'], nosub: Object.keys(OB), act: actAt(t, [[0, 800, 'wq>xmit'], [800, 1600, 'xmit>fq'], [1600, 2400, 'fq>nic'], [2800, 3600, 'nic>ack'], [3600, 4400, 'ack>rtx']]) });
         const send = [top('wq'), top('xmit'), top('fq'), top('nic')];
         const ackr = [top('nic'), top('ack'), top('rtx')];
-        const re = [top('rtx'), [top('rtx')[0], 575], [top('nic')[0], 575], top('nic')];
+        const re = [top('rtx'), top('fq'), top('nic')];
         if (t < 2600) s += skb(along(send, P(t, 0, 2400)), 'データ', C.blue, { w: 30 });
         else if (t >= 2800 && t < 5000) s += skb(along(ackr, P(t, 2800, 1800)), 'ACK', C.green, { w: 30 });
         else if (t >= 5200) { s += line(partial(re, P(t, 5200, 1600)), { c: C.red, w: 2.2, dash: '6 4', head: false }); s += skb(along(re, P(t, 5200, 1600)), '再送', C.red, { w: 30 }); }
@@ -239,20 +239,20 @@
       if (Pm.loss > 0) s += badge(x0 + 8, y0 + 14, '赤：落ちて 0.7 倍', C.red, { size: 11 }); return s; } };
   // ---- やってみる：遅い転送の原因を絞る ----
   const tr = { cam: [0, 0, 1000, 600], layout: { xmit: [160, 220], fq: [470, 300], rtx: [160, 470, .85], nic: [720, 330, .85], rnic: [900, 330, .7] }, ps: 'ops@web-1:~$', who: '配信チーム', req: '大きなファイルの配信だけ遅い。回線は空いているはず。どこで詰まっているか調べて、直せる所を直して。',
-    cards: ['ss -tin dst 203.0.113.80', 'nstat -az TcpExtTCPLostRetransmit', 'tc -s qdisc show dev eth0', 'ethtool -k eth0 | grep segmentation', 'sysctl net.ipv4.tcp_congestion_control', 'sysctl -w net.ipv4.tcp_congestion_control=bbr', 'tc qdisc replace dev eth0 root fq'],
+    cards: ['ss -tin dst 203.0.113.80', 'nstat -az TcpRetransSegs', 'tc -s qdisc show dev eth0', 'ethtool -k eth0 | grep segmentation', 'sysctl net.ipv4.tcp_congestion_control', 'sysctl -w net.ipv4.tcp_congestion_control=bbr', 'tc qdisc replace dev eth0 root fq'],
     refs: [['ss', 'https://man7.org/linux/man-pages/man8/ss.8.html'], ['nstat', 'https://man7.org/linux/man-pages/man8/nstat.8.html'], ['tc', 'https://man7.org/linux/man-pages/man8/tc.8.html'], ['ethtool', 'https://man7.org/linux/man-pages/man8/ethtool.8.html'], ['sysctl (ip-sysctl)', 'https://docs.kernel.org/networking/ip-sysctl.html']],
     tasks: [{ t: 'ss で cwnd と再送を見る', ok: (s) => s.f.ss }, { t: '再送の数を nstat で確かめる', ok: (s) => s.f.nstat }, { t: 'qdisc の落とした数を見る', ok: (s) => s.f.tc }, { t: '輻輳制御を BBR に、qdisc を fq にする', ok: (s) => s.f.bbr && s.f.fq }, { t: 'もう一度 ss で cwnd が育ったか確かめる', ok: (s) => s.f.ss2 }],
     init: () => ({ lines: [{ o: '# web-1 から 203.0.113.80 への 1 本の接続が遅い', k: 'd' }], hist: [], f: {}, cc: 'cubic', q: 'pfifo_fast' }),
     metrics: (s) => ({ cwnd: s.f.ss2 ? '86 MSS' : '9 MSS', rtx: s.f.ss2 ? '0 回' : '412 回', rtt: s.f.ss2 ? '31 ms' : '58 ms', wq: s.f.ss2 ? '0 B' : '4,194,304 B', flight: s.f.ss2 ? '124,528 B' : '13,032 B' }),
     run(cmd, s) { const c = cmd.replace(/\s+/g, ' ').trim(); const o = (x, k) => ({ o: x, k });
       if (/^ss -t?i?n?( dst \S+)?$|^ss -tin dst 203\.0\.113\.80$/.test(c) || c.startsWith('ss -ti')) { const fixed = s.cc === 'bbr' && s.q === 'fq'; if (fixed && s.f.bbr && s.f.fq) s.f.ss2 = true; s.f.ss = true;
-        return { out: fixed ? [o('ESTAB 0 0 10.0.0.5:51234 203.0.113.80:443'), o(' bbr wscale:7,7 rto:232 rtt:31.1/1.2 mss:1448'), o(' cwnd:86 bytes_retrans:0 unacked:86 retrans:0/0'), o(' pacing_rate 412Mbps delivery_rate 398Mbps notsent:0', 'h')]
+        return { out: fixed ? [o('ESTAB 0 0 10.0.0.5:51298 203.0.113.80:443'), o(' bbr wscale:7,7 rto:232 rtt:31.1/1.2 mss:1448'), o(' cwnd:86 bytes_retrans:0 unacked:86 retrans:0/0'), o(' pacing_rate 33.2Mbps delivery_rate 31.9Mbps notsent:0', 'h'), o('# 繋ぎ直した新しい接続（51298）。86 × 1,448 B ÷ 31.1 ms ≒ 32 Mbps', 'd')]
           : [o('ESTAB 0 0 10.0.0.5:51234 203.0.113.80:443'), o(' cubic wscale:7,7 rto:268 rtt:58.4/22.1 mss:1448'), o(' cwnd:9 ssthresh:9 unacked:9 retrans:1/412', 'e'), o(' delivery_rate 1.8Mbps notsent:4194304', 'e'), o('# cwnd が 9 で育たず、再送が 412 回。RTT の揺れ 22.1 ms は途中のキューの伸び縮み', 'd')] }; }
-      if (c.startsWith('nstat')) { s.f.nstat = true; return { out: [o('#kernel'), o('TcpExtTCPLostRetransmit          1873     0.0', 'e'), o('# 失われたと決めて送り直した数が多い', 'd')] }; }
-      if (c.startsWith('tc -s qdisc')) { s.f.tc = true; return { out: s.q === 'fq' ? [o('qdisc fq 8001: root refcnt 2 limit 10000p flow_limit 100p'), o(' Sent 92883321 bytes 64302 pkt (dropped 0, overlimits 0)', 'h')] : [o('qdisc pfifo_fast 0: root refcnt 2 bands 3'), o(' Sent 92883321 bytes 64302 pkt (dropped 2214, overlimits 0)', 'e'), o(' backlog 1478Kb 1012p', 'e'), o('# 手元の qdisc で 2,214 個落とし、1,012 個が溜まっている（bufferbloat）', 'd')] }; }
+      if (c.startsWith('nstat')) { s.f.nstat = true; return { out: [o('#kernel'), o('TcpRetransSegs                  1873               0.0', 'e'), o('# 起動してから送り直した段の合計（全ての接続）', 'd')] }; }
+      if (c.startsWith('tc -s qdisc')) { s.f.tc = true; return { out: s.q === 'fq' ? [o('qdisc fq 8001: root refcnt 2 limit 10000p flow_limit 100p'), o(' Sent 1830426 bytes 1209 pkt (dropped 0, overlimits 0 requeues 0)', 'h'), o('# 替えた時に数は 0 から数え直し。落とした数は 0', 'd')] : [o('qdisc pfifo_fast 0: root refcnt 2 bands 3'), o(' Sent 92883321 bytes 64302 pkt (dropped 2214, overlimits 0 requeues 0)', 'e'), o(' backlog 1450Kb 981p', 'e'), o('# 手元の qdisc で 2,214 個落とし、981 個が溜まっている（上限 1,000 個の近く。bufferbloat）', 'd')] }; }
       if (c.startsWith('ethtool -k')) return { out: [o('tcp-segmentation-offload: on'), o('generic-segmentation-offload: on')] };
       if (c === 'sysctl net.ipv4.tcp_congestion_control') return { out: [o('net.ipv4.tcp_congestion_control = ' + s.cc)] };
-      if (c === 'sysctl -w net.ipv4.tcp_congestion_control=bbr') { s.cc = 'bbr'; s.f.bbr = true; return { out: [o('net.ipv4.tcp_congestion_control = bbr', 'h'), o('# 新しい接続から効く', 'd')] }; }
+      if (c === 'sysctl -w net.ipv4.tcp_congestion_control=bbr') { s.cc = 'bbr'; s.f.bbr = true; return { out: [o('net.ipv4.tcp_congestion_control = bbr', 'h'), o('# 新しい接続から効く。今の接続は cubic のまま（アプリが繋ぎ直すと bbr）', 'd')] }; }
       if (/^tc qdisc (replace|add) dev eth0 root fq/.test(c)) { s.q = 'fq'; s.f.fq = true; return { out: [o('# qdisc を fq にした（流れごとの公平とペーシング）', 'd')] }; }
       if (c === 'help') return { out: [o('使える命令：下の見本を押すと入る')] };
       return { out: [o('bash: ' + c.split(' ')[0] + ': この場面では使えない（help）', 'e')] }; },
