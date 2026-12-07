@@ -346,13 +346,13 @@
   const LN = { kubectl: ['kubectl', C.gray], api: ['API', C.teal], etcd: ['etcd', C.purple], ctrl: ['controller', C.blue], sched: ['scheduler', C.blue], kl: ['kubelet', C.green] };
   const m = (from, to, label, step, at, d) => ({ from: LN[from][0], to: LN[to][0], label, step, at, c: LN[from][1], d });
   const seq = { lanes: Object.values(LN), msgs: [
-    m('kl', 'api', 'web-a 落ちた', 1, 0, 'node-2 の kubelet が、web-a が落ちたと API に書く'), m('ctrl', 'api', 'Pod を作る', 1, 3200, 'controller が 2 / 3 の差を見て、Pod の紙を作る'), m('kl', 'api', 'Ready', 1, 6400, 'node-3 の kubelet が web-d を起こし、Ready と書く'),
+    m('kl', 'api', 'web-a 落ちた', 1, 0, 'node-2 の kubelet が、web-a が落ちたと API に書く'), m('ctrl', 'api', 'Pod を作る', 1, 3200, 'controller が 2 / 3 の差を見て、Pod の紙を作る'), m('sched', 'api', 'bind web-d', 1, 4800, 'scheduler が web-d の置き場を node-3 と書く'), m('kl', 'api', 'Ready', 1, 6400, 'node-3 の kubelet が web-d を起こし、Ready と書く'),
     m('kubectl', 'api', 'apply', 2, 0, 'kubectl が web.yaml を HTTP で送る'), m('api', 'etcd', '書く', 2, 3200, 'API が望む状態を etcd に書く'), m('api', 'kubectl', '201 Created', 2, 4800, '書けたという返事。まだ何も動いていない'),
-    m('api', 'ctrl', 'watch', 3, 0, 'controller は watch で変化の知らせを受ける'), m('ctrl', 'api', 'Pod × 3', 3, 4800, '望む 3・今 0 の差だけ、Pod の紙を書く'),
-    m('sched', 'api', 'bind', 4, 3200, 'scheduler が Pod の nodeName を書く'),
-    m('kl', 'api', 'Ready', 5, 8000, 'kubelet が起こした Pod の状態を書き戻す'),
+    m('api', 'ctrl', 'watch', 3, 0, 'controller は watch で変化の知らせを受ける'), m('ctrl', 'api', 'ReplicaSet', 3, 1600, 'Deployment の controller が ReplicaSet を書く'), m('ctrl', 'api', 'Pod × 3', 3, 4800, '望む 3・今 0 の差だけ、Pod の紙を書く'),
+    m('api', 'sched', 'watch', 4, 0, 'scheduler は watch で置き場未定の Pod を知る'), m('sched', 'api', 'bind', 4, 3200, 'scheduler が Pod の nodeName を書く'),
+    m('api', 'kl', 'watch', 5, 0, 'kubelet は watch で自分宛ての Pod を知る'), m('kl', 'api', 'Ready', 5, 8000, 'kubelet が起こした Pod の状態を書き戻す'),
     m('kl', 'api', 'OOMKilled', 6, 1600, 'kubelet が、上限で殺されたと書く'),
-    m('ctrl', 'api', 'NotReady', 7, 1600, 'node controller が、黙ったノードを NotReady にする'), m('sched', 'api', 'bind web-e', 7, 6400, '作り直した Pod を node-2 に結ぶ')
+    m('ctrl', 'api', 'NotReady', 7, 1600, 'node controller が、黙ったノードを NotReady にする'), m('ctrl', 'api', 'Pod を作る', 7, 4800, 'web-b を追い出し、ReplicaSet の controller が Pod の紙を作り直す'), m('sched', 'api', 'bind web-e', 7, 6400, '作り直した Pod を node-2 に結ぶ')
   ] };
   LESSONS.push({ terms: TERMS, termAlias: TALIAS, id: 'k8s-101', tab: 'Kubernetes（制御ループ）', color: C.teal, kick: 'コンテナ基盤 ・ 段 2（仕組み）・ 見せ方：クラスタと制御ループ', title: 'Pod が落ちても戻るのはなぜか',
     goal: '望む状態・3 つのループ・待ち時間の伸び方で、Pod の起動と復旧を説明し、Events から原因の部品を当てられる',
