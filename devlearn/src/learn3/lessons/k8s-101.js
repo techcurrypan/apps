@@ -188,7 +188,7 @@
         // 待ちの帯：いま待っている区間を赤く、済んだ区間をだいだい、まだの区間を薄く
         waits.forEach((w, i) => { const ww = ww0 * w / tot; const shown = i < 3 && t >= waitAt[i][0]; const cur = !!wait && wait[1] === w; s += bar3d(x, Y + 42 * k, ww - 4 * k, 28 * k, cur ? C.red : shown ? C.orange : C.gray, { op: shown ? 1 : .3, dx: 5 * k }); if (ww > 24 * k) s += T(x + ww / 2, Y + 61 * k, w, { a: 'middle', size: 12.5, mono: true, w: 800, fill: shown ? 'var(--ink)' : 'var(--dim)' }); x += ww; });
         return s; } },
-    { kind: 'fail', short: 'ノードが消える', title: '失敗：ノードが黙ると、待ってから別の所で作り直す', cam: [0, 0, 1000, 600], layout: { etcd: [100, 135, .5], api: [340, 125, .55], ctrl: [590, 125, .56], sched: [865, 130, .48], n2: [240, 422, .66], n3: [760, 422, .66] }, links: [['etcd', 'api', 'both'], ['api', 'ctrl', 'watch']], dur: 12800,
+    { kind: 'fail', short: 'ノードが消える', title: '失敗：ノードが黙ると、待ってから別の所で作り直す', cam: [0, 0, 1000, 600], layout: { etcd: [100, 135, .5], api: [322, 125, .55], ctrl: [604, 125, .56], sched: [865, 130, .48], n2: [240, 422, .66], n3: [760, 422, .66] }, links: [['etcd', 'api', 'both'], ['api', 'ctrl', 'watch']], dur: 12800,
       metrics: { want: '3', ready: '3', rs: '0 回', bo: '—' },
       now: [[0, 'node-3 の電源が落ち、Lease が止まる'], [1600, '知らせの無い時間を数える'], [3200, '50 s に届き、NotReady にする'], [4800, 'web-b は 300 s 耐えて待つ'], [6400, '時間切れで web-b を追い出す'], [8000, 'controller が Pod の紙を作る'], [9600, 'scheduler が web-e を node-2 に'], [11200, 'kubelet が web-e を起こす']],
       paras: [p('node-3 の kubelet は数秒ごとに <b>Lease</b>（生きている印）を API に書いている。電源が落ちると、それが止まる。', 0),
