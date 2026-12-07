@@ -1,16 +1,17 @@
 # 段 10　本文
 
-状態: **進行中**（10-0 済。**今は 10-Q の手順 10・11 と 10-S（D-29）を並べて進めている**。10-Q は手順 1〜9 済・手順 10 は判定 1 回目の直しまで・手順 11 は未。10-S は手順 1〜5・7 の途中（net-005 は試し）。順は 10-Q → 10-S → 10-B → 10-R → 10-C → 9-2 → 10-D → 10-E → 10-W → 11 → 12。止まらない）
+状態: **進行中**（10-0 済。**今は 10-S（D-29）の手順 9 の判定の直し**。10-Q は手順 1〜9・11 済、手順 10 は判定 2 回目まで（prg-006 の N-1 は直った・N-2 の誤りは 10-S の直しと一緒に直す）。10-S は手順 1〜8 済・手順 9 は判定 1 回目で J-1〜J-3 が不合格。順は 10-Q → 10-S → 10-B → 10-R → 10-C → 9-2 → 10-D → 10-E → 10-W → 11 → 12。止まらない）
 
-## 次の実行が読む所（2026-12-07 の実行で更新）
+## 次の実行が読む所（2026-12-07 の 3 回目の実行で更新）
 
-1. **最初に**：公開 URL の「配信：」が origin/main の最新か。違えば CI の注記（`https://api.github.com/repos/techcurrypan/apps/check-runs/<job id>/annotations`。`rtk bypass curl` で読む。API が回数の上限で断る時は、誰でも見られる頁 `https://github.com/techcurrypan/apps/actions/runs/<run id>` の HTML に注記の文がある。走りの一覧は `…/actions/workflows/deploy-devlearn.yml` の HTML の `runNumber`。手元の `.cache/waitci.sh <runNumber>` が終わるまで待つ）で落ちた物を読み、直す。Q-8 の `_proto/tcp` step 11 はときどき 1% 揺れる（原因は未確定。同じ物の push し直しで通った）
-2. `docs/learn-standard.md` 第 23 章（全て）・第 22.6・22.7、`decisions.md` D-29 と「自分で決めたこと」の 2026-12-07
-3. この頁の「10-S」の表と「10-Q 手順 10 の判定」（下）。次は（12-07 の 2 回目の実行の終わり）：**10-S 手順 8 の k8s-101**（実況・1 つずつ・`seq`。レーンは kubectl・API・etcd・controller・scheduler・kubelet の 6 つで、1280×720 の右 38% では名前の札が入らない → `seqDraw` で札を 2 段に互い違いにする案）→ 判定 2 回目 → 手順 11（公開 URL で parity）→ 10-S 手順 9。旧：CI の注記で net-005 の試しが全て通ったか → 通れば `done.ts` の `DONE` へ移し、`topSample` をネットワークの見本 net-005 に（手順 7）→ 判定 2 回目（prg-006 の N-1 を判定者に見せ直す。材料は `scripts/parity/judge-shots.ts`）→ 手順 11（公開 URL で `npm run parity -- --base https://devlearn.techcurrybread.workers.dev`）→ 10-S 手順 6（net-101）・8（k8s-101・prg-006・sta-019）
-4. 第 23 章の作り：`ext.js` の `withNow(steps)`（各ステップの `now` を図の左上に）・`seqDraw`、`host.js` が `#seq` を置く。レッスンの `seq` の `step` は言葉をそろえるステップを足した後の番号。直したレッスンは `done.ts` の `MOTION_PENDING` から外す（検査 64〜67 が当たる）
-5. 手元で測る：`npm run build` → `node .cache/serve.mjs`（無ければ作る：`.svelte-kit/cloudflare` を 4174 番で出し、拡張子なしの道を `.html` に当てる。手元の wrangler dev は応答しないことがある）→ `npx tsx scripts/parity/run.ts --base http://127.0.0.1:4174 --skip-q8 --cache-proto`。`npm run test` は `.svelte-kit` を消す
-6. Python で書き換える時は `newline=''`（CRLF になると prettier が落ちる）
-7. 判定の残り（直すべき誤り。判定者 A・B の 1 回目）：net-101 の TSO の塊（7.7 Mbps なら 2 MSS）・nstat の数の名前・bbr は新しい接続・tc の数・まとめの札・fd と文脈の説明、k8s-101 の版（v1.31 40 s／v1.32 50 s）・Events の文・言葉のステップの CPU の札、prg-006 の中身までの書き方・node の出力の undefined、sta-019 のやってみるの出力が本物でない（「試作の対話」の字）・言葉「確率」の当て方
+1. **最初に**：公開 URL の「配信：」が origin/main の最新（devlearn を変えた物）か。違えば CI の注記（`https://api.github.com/repos/techcurrypan/apps/check-runs/<job id>/annotations`。job id は `…/actions/runs/<run id>/jobs`）で落ちた物を読み、直す。Q-8 が落ちた時は注記に `S.t 本番 … 試作 …` と差の四角が出る（`f68fbdd`）。時刻が違えば撮り方、同じなら描画の揺れとして調べる（`decisions.md` 自分で決めたこと 2026-12-07）
+2. `docs/learn-standard.md` 第 23 章（全て）・22.6・22.7、`decisions.md` D-29
+3. この頁の「10-S 手順 9 の判定」の **直す物** を上から（正確さ → J-3 → J-1・J-2 → N-4）。レッスンごとに直して、手元で `scripts/parity/run.ts --lessons <id>` と `.cache/margin.ts`（1280×720 で端・間を 10px 以上）を通してコミット。直した事実の誤りは `errata.md`
+4. 全て直したら判定 2 回目：`npx tsx scripts/parity/judge-motion.ts`（公開 URL）と `judge-shots.ts` を撮り直し、判定者 A・B（別のエージェント。ネットワーク 2 本と残り 3 本に分けて 4 回）に J-1〜J-4 と、net-005・prg-006 の N-1〜N-4 を見せる。prg-006 は JavaScript（Node v24）。依頼に「Python」と書かない
+5. J-1〜J-4 が全て合格したら 10-S を「済」にし、10-Q の残り（22.7 の 5：判定の記録は済、N-2 の「<」が直ったか）を確かめて 10-B へ（plan.md の 10-B の節と、その段の読む物）
+6. 手元で測る：`rm -rf .svelte-kit && npm run build`（`npm run gen` はしない。型はコミット済みの物）→ `node .cache/serve.mjs`（4174 番）→ `npx tsx scripts/parity/run.ts --base http://127.0.0.1:4174 --skip-q8 --cache-proto --lessons <id>`。`npm run test` は `.svelte-kit` を消す。lint・check は終了コードで確かめる（手元の出力の縮めで prettier の失敗が見えないことがある）
+7. CI の Linux の字は手元より広い。1280×720 で端から 10px 未満の札は CI ではみ出すことがある
+8. Python で書き換える時は `newline=''`。`decisions.md` は CRLF、`phase-10.md` は LF
 
 ## 10-Q　試作 learn11 のファイルそのものを動かす（D-28。2026-12-02 に始めた。進行中）
 
@@ -27,8 +28,8 @@
 | 7 本文の検査をレッスンのファイルへ | **済**：`content:check` が凍結した core.js・ext.js の後にレッスンのファイルを `node:vm` で読み（`scripts/lib/learn3-vm.ts`）、検査 41〜45・47 を当てる（`src/lib/learn3/check-file.ts`。単体テスト）。当てた時に 4 本で 86 件落ちた → 言葉の説明を 1〜2 文・自分を使わない・後で出る言葉を使わない形に書き直し、足りない専門語を足した。検査 46・48 は Q-1〜Q-7 が受け持つ | `c8f3230` |
 | 8 見せる物 | 済（トップの見本 net-101・地図の見本は `done.ts`・旧版の印） | `0c4076e` |
 | 9 古い第 3 版の部品を外す | **済**：`/lesson/[id]` から LearnV3 を外し、`ui/learn3`・`Scene3`・`kit/`・`/kit`・lab・try3・recall3・check-v3・`content/v3` などを消した（`Stage`・`uik` は第 1・2 版が使うので残す）。prerender は `done.ts` の道を飛ばす | `a596a29` |
-| 10 判定（数で測れない物） | 1 回目（2026-12-07）：A は 4 本 × N-1〜N-4 が全て「≥」、B は prg-006 の N-1 だけ「<」（配列の番号がステップで変わる・できた順と番号が逆）。直した（`2343b07`）。2 回目は prg-006 を見せ直す。下の「10-Q 手順 10 の判定」 | `2343b07` |
-| 11 公開 URL で Q-1〜Q-8 と記録 | 未 | |
+| 10 判定（数で測れない物） | 1 回目（2026-12-07）：A は 4 本 × N-1〜N-4 が全て「≥」、B は prg-006 の N-1 だけ「<」（配列の番号がステップで変わる・できた順と番号が逆）。直した（`2343b07`）。2 回目（配信 `91d6e43`）：prg-006 の N-1 は A・B とも「≥」（番号はできた順で変わらない）。N-2（正確さ）は prg-006 で A・B とも「<」（事実の誤り 3 つ。下）。下の「10-Q 手順 10 の判定」 | `2343b07` |
+| 11 公開 URL で Q-1〜Q-8 と記録 | **済**（2026-12-07、配信 `91d6e43`）：`npm run parity -- --base https://devlearn.techcurrybread.workers.dev` で Q-8 132/132・Q-1〜Q-7 各 171/171・Q-2m 15/15、**1857 項目が全て通った**（`docs/progress/parity/public-2026-12-07.json`）。試作と並べた画面は手元の `.cache/judge2/`（`judge-shots.ts` で撮り直せる。撮った画面はリポジトリに入れない） | `f68fbdd` |
 
 ### 10-Q 手順 10 の判定（判定者 2 人＝作った本人でない別のエージェント。数で測れない物だけ。材料は `scripts/parity/judge-shots.ts` で公開 URL の 4 本の全ステップと試作の同じ番号を横に並べた 44 枚）
 
@@ -37,6 +38,7 @@
 | 回 | 判定者 A | 判定者 B | 直した物 |
 |---|---|---|---|
 | 1（配信 `c32b938`） | 4 本 × 4 項目が全て「≥」。直すべき誤り：net-101 の「60 ms」は約 75 ms・skb の大きさの理由（相手の窓の半分）・len と byte の説明、k8s-101 の kubelet の順・Mi の読み、prg-006 の #2/#1・根とヒープの説明、sta-019 の中心極限定理・片側・常連の文 | prg-006 の N-1 が「<」（言葉のステップの [1, 2] が #2、concat で一時の [4] が #3）。ほかは「≥」。直すべき誤りは A とほぼ同じ＋ネットワークの TSO の塊・nstat の名前、言葉の当て方（上限・積・確率） | `2343b07`：上の誤りのうち、本文と言葉で直せる物（prg-006 の番号をできた順に・言葉のステップは #1、根・ヒープ・席の合計、sta-019 の中心極限定理・片側・常連・n・ヒストグラム、k8s-101 の順・メモリ上限・Mi、net-101 の 75 ms・skb の大きさ・65536）。残りは「次の実行が読む所」7 |
+| 2（配信 `91d6e43`） | prg-006：N-1 ≥・N-2 <・N-3 ≥・N-4 ≥（DevTools・slice・sort・番地・評価・要素に説明が無い）。net-005（新しい見本。試作 tcp と比べる）：N-1 ≥・N-2 <・N-3 ≥・N-4 <（CLOSED・200 OK・OS・アプリ） | 同じ（独立に同じ結論）。N-4 は prg-006 で説明の無い言葉に true/false・グローバルも | 未（下の「10-S 手順 9 の判定」の直す物に入れた）。prg-006 の N-1 は 2 回目で直った |
 
 ## 10-S　動きが何を示すか分かる・シーケンス図（D-29。2026-12-07 に始めた。進行中）
 
@@ -51,8 +53,33 @@
 | 5 検査 64〜67 | 済：`checkMotion`（単体テスト）を `content:check` に。当てる物は `done.ts` の新しい画面のレッスンのうち `MOTION_PENDING`（まだ直していない 4 本）を除く物 | `bd1fa2e` |
 | 6 net-101 を直す | 済：題「OS の中の TCP（Linux カーネル）」、塊 A1（2 MSS）を 1 つずつ追う・実況・シーケンス図（アプリ・カーネル・NIC・相手）。狭い図（1280×720 で約 520px）では説明の札を強調の物だけに。CI の Linux で Q-4 が 2 件（札の字が広い）→ 札を短く（`7949fd6`） | `8cbf8e3`・`7949fd6` |
 | 7 net-005 を作る | 試し（`TRIAL`）：13 ステップ（言葉・問題・SYN・SYN-ACK・ACK・状態・頼みと答え・閉じる・RST・返事が無い・1 往復・curl -v・まとめ）、1 つずつ動き now と seq の矢印は同じ時刻、やってみるは記録した本物の curl（`net-007-http.json`）。CI の Q-4o を直して `DONE` へ。トップと地図のネットワークの見本は net-005 | `bd1fa2e`・`2343b07`・`ef889b9`・`6288256` |
-| 8 k8s-101・prg-006・sta-019 | sta-019 済（雨と人を 1 つずつ・実況は右上 `withNow(steps, { right: true })`。CI で母集団の題と実況が 390×844 で重なり → 題を短く `7949fd6`）。prg-006 済（点はいま通る矢印だけ・実況は左上・カメラ `CAMN`。手元 363/363）。**k8s-101 は未**（実況・1 つずつ・seq。`MOTION_PENDING` に残る） | `719c2ca`・`193c354` |
-| 9 判定 J-1〜J-4 | 未 | |
+| 8 k8s-101・prg-006・sta-019 | **済**：sta-019（`719c2ca`）・prg-006（`193c354`）・k8s-101（`de0daf0`〜`91d6e43`：実況・1 つずつ・シーケンス図 6 レーン（名札は 2 段に互い違い）・実況のある出来事に全て矢印・CI の Linux の字で札が端からはみ出した 4 件を内側へ）。`MOTION_PENDING` は空 | `719c2ca`・`193c354`・`de0daf0`・`ed822c8`・`91d6e43` |
+| 9 判定 J-1〜J-4 | 1 回目（2026-12-07、配信 `91d6e43`。材料 `judge-motion.ts`）：J-4 は 5 本とも A・B 合格。J-1〜J-3 は 5 本とも不合格（下の「10-S 手順 9 の判定」）。直しは 2 回目へ | — |
+
+### 10-S 手順 9 の判定（判定者 A・B。2026-12-07 の 1 回目。同じ項目の直しは 3 回まで）
+
+材料：`npx tsx scripts/parity/judge-motion.ts`（公開 URL を 0.5 倍で流し、実況が替わるごとに図とシーケンス図を撮る。1280×720）と `judge-shots.ts`。判定者は A・B を「ネットワーク 2 本」と「残り 3 本」に分けた 4 回（どの項目も 2 人が独立に見た）。
+
+| レッスン | J-1 速さ | J-2 何が動いたか | J-3 図とシーケンス図 | J-4 題と分野 |
+|---|---|---|---|---|
+| net-005 | ✗ A・B | ✗ A・B | ✗ A・B | ○ A・B |
+| net-101 | ✗ A・B | ✗ A・B | ✗ A・B | ○ A・B |
+| k8s-101 | ✗ A・B | ✗ A・B | ✗ A・B | ○ A・B |
+| prg-006 | ✗ A・B | ✗ A・B | （seq 無し） | ○ A・B |
+| sta-019 | ✗ A・B | ✗ A・B | （seq 無し） | ○ A・B |
+
+**直す物（2 回目の前に）**。正確さ（直したら `errata.md`）を先に、次に J-3、J-1・J-2。
+
+- 正確さ net-005：S8 閉じる時の状態（送った側 FIN-WAIT-1 → FIN-WAIT-2 → TIME-WAIT、受けた側 CLOSE-WAIT → LAST-ACK → 最後の ACK で CLOSED。RFC 9293 3.3.2）・「4 回」と言い切らない（FIN と ACK をまとめて 3 回も多い）。S6 curl は待たない connect()（EINPROGRESS → poll）・クライアントは SYN-ACK を受けた時に ESTABLISHED（サーバーより先）。S9 RST は約 1 往復（30 ms）後で「after 0 ms」にならない。S10 送り直して待つ例は「途中で SYN が捨てられる」に（同じ網で電源が切れていれば ARP が答えず No route to host）。S12 端末の行は本物の curl 8.5.0 の「Connected to 192.0.2.80 (192.0.2.80) port 80」。S13 SYN が線にある間に ESTABLISHED・FIN の間に CLOSED と出る
+- 正確さ net-101：S8 札「10 枚を 1 つに」→ 本文どおり 2 枚（A1〜A5 は約 3 ms 空くので GRO は塊をまたいでまとめない）。S9 ACK 1 つで「cwnd 10→20」→ A1 の ACK（2 MSS）で 10→12、5 つで 20。S11 ss の数（ack=18,825 なら unacked 17・Send-Q は write_seq−snd_una で 0 でない・delivered と 13+16 の食い違い・retrans 1/1）。S6 送ってよい時刻（EDT）を付けるのは TCP（tcp_wstamp_ns。4.20 以降）で fq は守るだけ、A1 は待たずに出て約 3 ms 待つのは A2 から。S10 #1〜#3 の ACK で cwnd は 23 → 0.7 倍で約 16、PRR で段階的に減る（要確認）。S11 題「ss -ti」と本文「ss -tin」をそろえる。S6 札「2 ms」と実況「約 3 ms」
+- 正確さ prg-006（JavaScript・Node v24・V8）：S10 `let d = []` の席は 0（`capAll` の `Math.max(1, …)` が原因）、席 17 の計算も合わせる。S10 輪を片付ける時「参照 0」→ 自分を指す矢印は残るので「参照 1・辿れない」。S11 node の対話で `let a = [1, 2, 3], b = a` の後の `undefined`（前回の残り）・この対話の配列は席 3 で c は無いのに図が「#1・席 20」と c を出す
+- 正確さ k8s-101：controller・scheduler が etcd と直の線で結ばれて見える（S2・4・5・8・10）→ apiserver を通す線に。S2 と S6 で同じ node-2 の CPU 要求が 0.5 と 1.0
+- 正確さ sta-019：S9「± 1.96 SE だと外れる確率は 5% にならない」は n=2 で計算すると 4.9%（左 0%・右 4.9%）。本当の問題は両側に 2.5% ずつ分かれないこと。S5 本文の 3.2・4.5・3.9 と図の 3.39・3.79・5.38。S10 標本の平均 3.79 なのに判断の線が 4.6。「SD」と「σ」の書き方
+- J-3：net-005 S1（SYN-ACK）・S2（頼み）・S9（SYN:8081・RST）・S10（SYN と送り直し）に矢印、S4 の SYN-ACK に seq=5000・ack=1001、S6・S11〜13 は今の出来事の矢印を強める。net-101 S1（NIC → 相手）・S3（アプリ → カーネル）・S3〜5 カーネルの中の移動は自分への矢印・S2 の概要の矢印が後のステップより上に出る順・S12 の 3 つの道を強める。k8s-101 S1（web.yaml）・S2（controller の watch）・S5（残り 2 つの bind）・S6（①〜④は kubelet の自分への矢印）・S7（2・3 回目に落ちた書き戻し）・S8（NotReady は 50 s に届く時刻に・追い出しの矢印・Lease が止まる様子）・前のステップの矢印が上に残り時の順が逆に見える
+- J-1（同時に 2 つ・短すぎる）：net-005 S1・S2 の分解の札（0.6 秒ごと → 1.2 秒以上）・S3〜6 荷物と状態の札が同時・S10 SYN の落下 0.5 秒・S12 結ぶ線 1.0 秒で 2 本が重なる。net-101 S1・S9（A と B・A1 の消去と cwnd）・S10（8 枚が一斉・#4 が 0.7 秒で落ちる）・S11（線が 2 本ずつ）。k8s-101 S5（web-b と web-c を同時に結ぶ）・S7（待つ・起こす・落ちるが 1 区間）・S9（Pulling・Created・Started が同時）。prg-006 S2（席の取り直しと 3 が入る）・S5（席 2 → 20 が一瞬）・S7（配列が出る間に値が入る）・S10（取り直しと自分を指す矢印）。sta-019 S1・S2・S4（30 人が約 0.2 秒ごと → 初めの数人は 2.4 秒ずつ、残りは早送りと札で示す）・S5（約 600 日を 10 秒）
+- J-2：言葉をそろえるステップにも実況（net-005・net-101 の S1）。k8s-101 S2・S8 実況「scheduler が置く」のに図に scheduler が無い・S3 /registry の札は etcd に書く時に・S7 本文「すぐ起こし直す」と実況「10 s 待って」・待ちの帯・S10 図に kubectl と apiserver が無い・題「3 つのループ」と実況「2 つ」。prg-006 S6 add() のフレームが下に描かれる（試作も同じ）・S10 c と d の色が凡例と違う・S11 比べる [1,2,3] と写しがヒープに出ない・S12 外したのに a・b が #1 を指したまま。sta-019 S3 実況「一人ずつ落ちる」と本文・S9 常連の話で何も動かない・S1 本文の式と札の式
+- N-4（説明の無い言葉）：net-005 の CLOSED・200 OK・OS・アプリ。prg-006 の DevTools・--inspect・--trace-gc・slice・sort・番地・評価・要素・true/false・グローバル
+
 
 ## 10-P　試作 learn11 を本番に移す（D-25。2026-11-26 に始めた。進行中）
 
