@@ -205,6 +205,40 @@ describe('seqDraw（シーケンス図。learn-standard.md 23.4）', () => {
 		for (let i = 1; i < rects.length; i++)
 			expect((rects[i]?.[0] ?? 0) - (rects[i - 1]?.[1] ?? 0)).toBeGreaterThanOrEqual(4);
 	});
+	// 6 レーン（k8s-101）を狭い幅で描くと、名前の字が隣の間より広い → 札を 2 段に互い違いに置く
+	const six: Seq = {
+		lanes: [
+			['kubectl', '#888'],
+			['API', '#2a9d8f'],
+			['etcd', '#7a4cc2'],
+			['controller', '#3b7ddd'],
+			['scheduler', '#3b7ddd'],
+			['kubelet', '#2f9e6b']
+		],
+		msgs: [{ from: 'kubectl', to: 'API', label: 'apply', at: 0, step: 1 }]
+	};
+	const pills = (s: string) =>
+		[...s.matchAll(/<rect x="([\d.-]+)" y="(\d+)" width="([\d.]+)"/g)].map((m) => ({
+			l: Number(m[1]),
+			r: Number(m[1]) + Number(m[3]),
+			y: Number(m[2])
+		}));
+	it('名前の字が隣の間に入らない時は、札を 2 段に互い違いに置き、同じ段の札どうしは 4px 以上離れる', () => {
+		const s = f.seqDraw(six, 1, 0, 320, 386);
+		const ps = pills(s);
+		expect(ps.length).toBe(6);
+		expect(new Set(ps.map((p) => p.y)).size).toBe(2);
+		const names = ['kubectl', 'API', 'etcd', 'controller', 'scheduler', 'kubelet'];
+		ps.forEach((p, i) => expect(p.r - p.l).toBeGreaterThanOrEqual(f.tw(names[i] ?? '', 13) + 8));
+		for (let i = 2; i < ps.length; i++)
+			expect((ps[i]?.l ?? 0) - (ps[i - 2]?.r ?? 0)).toBeGreaterThanOrEqual(4);
+		// 矢印は 2 段目の札より下から
+		const y = Number(/data-msg="0"[\s\S]*?<path d="M[\d.]+ ([\d.]+)/.exec(f.seqDraw(six, 1, 5000, 320, 386))?.[1]);
+		expect(y).toBeGreaterThan(Math.max(...ps.map((p) => p.y)) + 26);
+	});
+	it('名前が間に入る時（4 レーン）は 1 段のまま', () => {
+		expect(new Set(pills(f.seqDraw(four, 1, 0, 320, 386)).map((p) => p.y)).size).toBe(1);
+	});
 	it('一番下の矢印は、再生の釦の帯（下の 48px）より上に描く', () => {
 		const s = f.seqDraw(four, 1, 5000, 320, 386);
 		const ys = [

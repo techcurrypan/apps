@@ -77,19 +77,22 @@ function seqDraw(seq, step, t, w, h) {
 		const i = lanes.findIndex((x) => x.n === n);
 		return 24 + gap * (i + 0.5);
 	};
-	const top = 50,
+	// 名前の字が隣の間に入らない時（6 レーンを狭い幅で）は、名前の札を 2 段に互い違いに置く（同じ段の札は 1 つおき）
+	const stag = lanes.some((ln) => tw(ln.n, 13) + 8 > gap - 6);
+	const top = stag ? 80 : 50,
 		msgs = seq.msgs,
 		// 下の 48px は再生の釦（もう一度・一時停止・速さ）が重なる帯なので、矢印はその上に収める
 		rowH = Math.min(44, (h - top - 56) / Math.max(1, msgs.length)),
 		dy = Math.min(14, rowH * 0.4);
 	let s = '';
-	for (const ln of lanes) {
-		const x = lx(ln.n);
+	for (const [i, ln] of lanes.entries()) {
+		const x = lx(ln.n),
+			py = stag && i % 2 ? 40 : 10;
 		s += `<g data-lane="${esc(ln.n)}" data-d="${esc(ln.n)}：シーケンス図の縦の線。上から下へ時間が進む" style="cursor:help">`;
 		s += `<path d="M${x.toFixed(1)} ${top - 8} V${(h - 8).toFixed(1)}" style="stroke:${ln.c};stroke-width:2;stroke-dasharray:5 5;opacity:.55"/>`;
-		const fw = Math.min(tw(ln.n, 13) + 20, gap - 6);
-		s += `<rect x="${(x - fw / 2).toFixed(1)}" y="10" width="${fw.toFixed(1)}" height="26" rx="13" style="fill:color-mix(in srgb, ${ln.c} 16%, var(--pn));stroke:${ln.c};stroke-width:1.6"/>`;
-		s += `<text x="${x.toFixed(1)}" y="27.7" text-anchor="middle" style="font-size:13px;font-weight:800;fill:var(--ink)">${esc(ln.n)}</text></g>`;
+		const fw = stag ? tw(ln.n, 13) + 14 : Math.min(tw(ln.n, 13) + 20, gap - 6);
+		s += `<rect x="${(x - fw / 2).toFixed(1)}" y="${py}" width="${fw.toFixed(1)}" height="26" rx="13" style="fill:color-mix(in srgb, ${ln.c} 16%, var(--pn));stroke:${ln.c};stroke-width:1.6"/>`;
+		s += `<text x="${x.toFixed(1)}" y="${py + 17.7}" text-anchor="middle" style="font-size:13px;font-weight:800;fill:var(--ink)">${esc(ln.n)}</text></g>`;
 	}
 	msgs.forEach((m, i) => {
 		if (m.step > step || (m.step === step && t < m.at)) return;
