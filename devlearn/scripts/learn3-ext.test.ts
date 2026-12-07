@@ -303,6 +303,18 @@ describe('seqDraw（シーケンス図。learn-standard.md 23.4）', () => {
 		expect(len).toBeLessThan(lenFull * 0.7);
 		expect(s).toContain('data-lost="1"');
 	});
+	it('右半分のレーンの自分への矢印は、輪と札を左へ出す（図の右の端からはみ出さない）', () => {
+		const s = f.seqDraw(
+			{ ...six, msgs: [{ from: 'kubelet', to: 'kubelet', label: '② イメージ', at: 0, step: 1 }] },
+			1,
+			5000,
+			320,
+			386
+		);
+		const m = /data-msg="0"[\s\S]*?<text x="([\d.]+)"[^>]*text-anchor="(\w+)"/.exec(s);
+		expect(m?.[2]).toBe('end');
+		expect(Number(m?.[1])).toBeLessThan(320 - 24);
+	});
 	it('矢印が多くて入らない時は、古い矢印から上へ送り、矢印の間は 22px 以上・いまの矢印は見える', () => {
 		const many: Seq = {
 			lanes: seq.lanes,

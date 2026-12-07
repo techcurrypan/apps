@@ -123,13 +123,15 @@ function seqDraw(seq, step, t, w, h) {
 		s += `<g data-msg="${i}"${cur ? ' data-cur="1"' : ''}${m.lost ? ' data-lost="1"' : ''} data-d="${esc(m.d || m.label)}" style="opacity:${op};cursor:help">`;
 		let tx, ty, a;
 		if (m.from === m.to) {
-			// 自分への矢印：レーンの右へ出て、少し下で戻る輪
+			// 自分への矢印：レーンの外側（左半分のレーンは右、右半分は左）へ出て、少し下で戻る輪。札は輪の外側
+			const li = lanes.findIndex((x) => x.n === m.from),
+				dir = li < lanes.length / 2 ? 1 : -1;
 			const r = Math.min(34, gap * 0.42),
 				yb = y1 + Math.max(8, dy);
 			const pts = [
 				[x1, y1],
-				[x1 + r, y1],
-				[x1 + r, yb],
+				[x1 + dir * r, y1],
+				[x1 + dir * r, yb],
 				[x1, yb]
 			];
 			const pp = partial(pts, p);
@@ -138,10 +140,10 @@ function seqDraw(seq, step, t, w, h) {
 				e0 = pp[pp.length - 2] || pts[0];
 			a = Math.atan2(e[1] - e0[1], e[0] - e0[0]);
 			if (p > 0.05) s += head(e[0], e[1], a, c, 10);
-			tx = x1 + r + 4;
+			tx = x1 + dir * (r + 4);
 			// 札は輪の上の辺の高さ（次の行の矢印の札と重ならない）
 			ty = y1 + 2;
-			s += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="start" class="m" style="paint-order:stroke;stroke:var(--pn);stroke-width:4px;stroke-linejoin:round;font-size:${cur ? 13.5 : 12.5}px;font-weight:800;fill:${edgeC(c)};opacity:${p.toFixed(3)}">${esc(m.label)}</text></g>`;
+			s += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${dir > 0 ? 'start' : 'end'}" class="m" style="paint-order:stroke;stroke:var(--pn);stroke-width:4px;stroke-linejoin:round;font-size:${cur ? 13.5 : 12.5}px;font-weight:800;fill:${edgeC(c)};opacity:${p.toFixed(3)}">${esc(m.label)}</text></g>`;
 			return;
 		}
 		const x2 = lx(m.to),
