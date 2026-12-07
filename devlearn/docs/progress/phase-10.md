@@ -4,9 +4,9 @@
 
 ## 次の実行が読む所（2026-12-07 の実行で更新）
 
-1. **最初に**：公開 URL の「配信：」が origin/main の最新か。違えば CI の注記（`https://api.github.com/repos/techcurrypan/apps/check-runs/<job id>/annotations`。`rtk bypass curl` で読む）で落ちた物を読み、直す。Q-8 の `_proto/tcp` step 11 はときどき 1% 揺れる（原因は未確定。同じ物の push し直しで通った）
+1. **最初に**：公開 URL の「配信：」が origin/main の最新か。違えば CI の注記（`https://api.github.com/repos/techcurrypan/apps/check-runs/<job id>/annotations`。`rtk bypass curl` で読む。API が回数の上限で断る時は、誰でも見られる頁 `https://github.com/techcurrypan/apps/actions/runs/<run id>` の HTML に注記の文がある。走りの一覧は `…/actions/workflows/deploy-devlearn.yml` の HTML の `runNumber`。手元の `.cache/waitci.sh <runNumber>` が終わるまで待つ）で落ちた物を読み、直す。Q-8 の `_proto/tcp` step 11 はときどき 1% 揺れる（原因は未確定。同じ物の push し直しで通った）
 2. `docs/learn-standard.md` 第 23 章（全て）・第 22.6・22.7、`decisions.md` D-29 と「自分で決めたこと」の 2026-12-07
-3. この頁の「10-S」の表と「10-Q 手順 10 の判定」（下）。次は：CI の注記で net-005 の試しが全て通ったか → 通れば `done.ts` の `DONE` へ移し、`topSample` をネットワークの見本 net-005 に（手順 7）→ 判定 2 回目（prg-006 の N-1 を判定者に見せ直す。材料は `scripts/parity/judge-shots.ts`）→ 手順 11（公開 URL で `npm run parity -- --base https://devlearn.techcurrybread.workers.dev`）→ 10-S 手順 6（net-101）・8（k8s-101・prg-006・sta-019）
+3. この頁の「10-S」の表と「10-Q 手順 10 の判定」（下）。次は（12-07 の 2 回目の実行の終わり）：**10-S 手順 8 の k8s-101**（実況・1 つずつ・`seq`。レーンは kubectl・API・etcd・controller・scheduler・kubelet の 6 つで、1280×720 の右 38% では名前の札が入らない → `seqDraw` で札を 2 段に互い違いにする案）→ 判定 2 回目 → 手順 11（公開 URL で parity）→ 10-S 手順 9。旧：CI の注記で net-005 の試しが全て通ったか → 通れば `done.ts` の `DONE` へ移し、`topSample` をネットワークの見本 net-005 に（手順 7）→ 判定 2 回目（prg-006 の N-1 を判定者に見せ直す。材料は `scripts/parity/judge-shots.ts`）→ 手順 11（公開 URL で `npm run parity -- --base https://devlearn.techcurrybread.workers.dev`）→ 10-S 手順 6（net-101）・8（k8s-101・prg-006・sta-019）
 4. 第 23 章の作り：`ext.js` の `withNow(steps)`（各ステップの `now` を図の左上に）・`seqDraw`、`host.js` が `#seq` を置く。レッスンの `seq` の `step` は言葉をそろえるステップを足した後の番号。直したレッスンは `done.ts` の `MOTION_PENDING` から外す（検査 64〜67 が当たる）
 5. 手元で測る：`npm run build` → `node .cache/serve.mjs`（無ければ作る：`.svelte-kit/cloudflare` を 4174 番で出し、拡張子なしの道を `.html` に当てる。手元の wrangler dev は応答しないことがある）→ `npx tsx scripts/parity/run.ts --base http://127.0.0.1:4174 --skip-q8 --cache-proto`。`npm run test` は `.svelte-kit` を消す
 6. Python で書き換える時は `newline=''`（CRLF になると prettier が落ちる）
@@ -49,9 +49,9 @@
 | 3 シーケンス図 | 済：`seqDraw`（単体テスト：レーン・まだの矢印は出さない・前のステップは薄く・いまの矢印は荷物と同じ色で伸びる・札 12.5px 以上・data-d）。`host.js` が `#seq` を `#svg` の右 38%（携帯は下）。`#svg` は 62%・5:3 で縦の中央 | `f9eefab`・`bd1fa2e` |
 | 4 比べるテスト | 済：seq のあるステップは Q-1 の線に 0.62²、`#seq` の字に Q-3（一番小さい字）・Q-4・Q-7（測る関数の単体テスト） | `f9eefab` |
 | 5 検査 64〜67 | 済：`checkMotion`（単体テスト）を `content:check` に。当てる物は `done.ts` の新しい画面のレッスンのうち `MOTION_PENDING`（まだ直していない 4 本）を除く物 | `bd1fa2e` |
-| 6 net-101 を直す | 未 | |
-| 7 net-005 を作る | 試し（`TRIAL`）：13 ステップ（言葉・問題・SYN・SYN-ACK・ACK・状態・頼みと答え・閉じる・RST・返事が無い・1 往復・curl -v・まとめ）、1 つずつ動き now と seq の矢印は同じ時刻、やってみるは記録した本物の curl（`net-007-http.json`）。手元の比べるテストで 393/393 が通る。CI の Linux の結果待ち | `bd1fa2e`・`2343b07` |
-| 8 k8s-101・prg-006・sta-019 | 未 | |
+| 6 net-101 を直す | 済：題「OS の中の TCP（Linux カーネル）」、塊 A1（2 MSS）を 1 つずつ追う・実況・シーケンス図（アプリ・カーネル・NIC・相手）。狭い図（1280×720 で約 520px）では説明の札を強調の物だけに。CI の Linux で Q-4 が 2 件（札の字が広い）→ 札を短く（`7949fd6`） | `8cbf8e3`・`7949fd6` |
+| 7 net-005 を作る | 試し（`TRIAL`）：13 ステップ（言葉・問題・SYN・SYN-ACK・ACK・状態・頼みと答え・閉じる・RST・返事が無い・1 往復・curl -v・まとめ）、1 つずつ動き now と seq の矢印は同じ時刻、やってみるは記録した本物の curl（`net-007-http.json`）。CI の Q-4o を直して `DONE` へ。トップと地図のネットワークの見本は net-005 | `bd1fa2e`・`2343b07`・`ef889b9`・`6288256` |
+| 8 k8s-101・prg-006・sta-019 | sta-019 済（雨と人を 1 つずつ・実況は右上 `withNow(steps, { right: true })`。CI で母集団の題と実況が 390×844 で重なり → 題を短く `7949fd6`）。prg-006 済（点はいま通る矢印だけ・実況は左上・カメラ `CAMN`。手元 363/363）。**k8s-101 は未**（実況・1 つずつ・seq。`MOTION_PENDING` に残る） | `719c2ca`・`193c354` |
 | 9 判定 J-1〜J-4 | 未 | |
 
 ## 10-P　試作 learn11 を本番に移す（D-25。2026-11-26 に始めた。進行中）
