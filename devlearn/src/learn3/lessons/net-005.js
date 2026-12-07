@@ -88,7 +88,7 @@
         else s += exchange(t, [[1600, 'go', 'ACK', C.green]]);
         s += state('cli', t < 1200 ? 'SYN-SENT' : 'ESTABLISHED', t < 1200 ? C.orange : C.green);
         s += state('srv', t < 3600 ? 'SYN-RECEIVED' : 'ESTABLISHED', t < 3600 ? C.orange : C.green);
-        if (t > 3600) s += badge(500, 560, '3 ウェイ・ハンドシェイク：SYN → SYN-ACK → ACK', C.green, { center: true, size: 14, op: P(t, 3600, 400) });
+        if (t > 3600) s += badge(500, 560, '3 ウェイ・ハンドシェイク', C.green, { center: true, size: 14, op: P(t, 3600, 400) });
         return s; } },
     { kind: 'inside', short: '状態', title: '中身：両側の状態と、やっているのはカーネル', cam: [0, 0, 1000, 600], layout: L2, dur: 6000,
       now: [[0, 'サーバーは LISTEN で待つ'], [1600, 'SYN を受けて SYN-RECEIVED'], [3200, 'ACK を受けて ESTABLISHED'], [4800, 'curl の connect() がここで戻る']],
@@ -137,7 +137,7 @@
       changes: [['+', 'SYN（8081 番へ）'], ['+', 'RST']],
       draw(t) { let s = stage({ hl: ['srv'] }) + exchange(t, [[0, 'go', 'SYN :8081', C.blue], [1600, 'back', 'RST', C.red]]);
         s += state('srv', '8081 番：待つ物なし', C.red, P(t, 1200, 400)) + state('cli', t < 3600 ? 'SYN-SENT' : 'CLOSED', t < 3600 ? C.orange : C.red);
-        if (t > 3600) s += cross(top('cli')[0] + 90, top('cli')[1] - 40, 12, C.red) + badge(500, 560, 'curl: (7) Couldn\'t connect to server', C.red, { center: true, size: 14, mono: true, op: P(t, 3600, 400) });
+        if (t > 3600) s += cross(top('cli')[0] + 90, top('cli')[1] - 40, 12, C.red) + badge(500, 560, 'Couldn\'t connect', C.red, { center: true, size: 14, mono: true, op: P(t, 3600, 400) });
         return s; } },
     { kind: 'fail', short: '返事が無い', title: '失敗：相手が止まっていると、送り直して待つ', cam: [0, 0, 1000, 600], layout: L2, dur: 6000,
       metrics: { st: 'SYN-SENT', pk: '3 個' },

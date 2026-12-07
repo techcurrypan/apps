@@ -162,6 +162,40 @@ describe('seqDraw（シーケンス図。learn-standard.md 23.4）', () => {
 			expect(Number(m[1])).toBeGreaterThanOrEqual(12);
 		expect((s.match(/data-d="[^"]+"/g) ?? []).length).toBeGreaterThanOrEqual(3);
 	});
+	// 4 レーンを狭い幅（1280 × 720 の右 38% ≒ 320px）で描いても、名前の札どうしが触れない
+	const four: Seq = {
+		lanes: [
+			['アプリ', '#3b7ddd'],
+			['カーネル', '#2a9d8f'],
+			['NIC', '#7a4cc2'],
+			['相手', '#888']
+		],
+		msgs: Array.from({ length: 12 }, (_, i) => ({
+			from: 'アプリ',
+			to: 'カーネル',
+			label: 'M' + i,
+			at: 0,
+			step: 1
+		}))
+	};
+	it('狭い幅でもレーンの名前の札どうしが 4px 以上離れる', () => {
+		const s = f.seqDraw(four, 1, 0, 320, 386);
+		const rects = [...s.matchAll(/<rect x="([\d.-]+)" y="10" width="([\d.]+)"/g)].map((m) => [
+			Number(m[1]),
+			Number(m[1]) + Number(m[2])
+		]);
+		expect(rects.length).toBe(4);
+		for (let i = 1; i < rects.length; i++)
+			expect((rects[i]?.[0] ?? 0) - (rects[i - 1]?.[1] ?? 0)).toBeGreaterThanOrEqual(4);
+	});
+	it('一番下の矢印は、再生の釦の帯（下の 48px）より上に描く', () => {
+		const s = f.seqDraw(four, 1, 5000, 320, 386);
+		const ys = [
+			...s.matchAll(/data-msg="\d+"[\s\S]*?<path d="M[\d.]+ ([\d.]+)L[\d.]+ ([\d.]+)/g)
+		].map((m) => Math.max(Number(m[1]), Number(m[2])));
+		expect(ys.length).toBe(12);
+		expect(Math.max(...ys)).toBeLessThanOrEqual(386 - 48);
+	});
 });
 
 describe('speedFrom（初めの速さ。learn-standard.md 23.1）', () => {

@@ -10,7 +10,7 @@ export type DoneLesson = { id: string; type: ViewType | string; title: string };
 export const DONE: DoneLesson[] = [
 	// net-005：ネットワークの見本（learn-standard.md 23.5）。CI の試しで Q-1〜Q-7 の 393 項目が全て通った（2026-12-07・ef889b9）
 	{ id: 'net-005', type: 'stack', title: 'TCP で接続する' },
-	{ id: 'net-101', type: 'stack', title: 'TCP で送って ACK が返るまで' },
+	{ id: 'net-101', type: 'stack', title: 'OS の中の TCP（Linux カーネル）' },
 	{ id: 'k8s-101', type: 'cluster', title: 'Pod が落ちても戻るのはなぜか' },
 	// prg-006：CI の試しで Q-1〜Q-7 の 363 項目が全て通った（2026-12-03・a0d7b24）
 	{ id: 'prg-006', type: 'memory', title: '同じ物を指す変数' },
@@ -24,7 +24,7 @@ export const TRIAL: DoneLesson[] = [];
 
 /** 新しい画面のレッスンのうち、第 23 章（実況 now・1 つずつ動く・シーケンス図）にまだ直していない物（plan.md 10-S 手順 6・8）。
  * 検査 64〜67 はこれを除く新しい画面のレッスン（DONE と TRIAL）に当てる。直したら外す。10-S の完成で空になる */
-export const MOTION_PENDING: string[] = ['net-101', 'k8s-101', 'prg-006', 'sta-019'];
+export const MOTION_PENDING: string[] = ['k8s-101', 'prg-006', 'sta-019'];
 
 /** 検査 64〜67（learn-standard.md 23.6）を当てるレッスン */
 export const motionChecked = (): string[] =>

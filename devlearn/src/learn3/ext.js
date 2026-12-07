@@ -71,20 +71,23 @@ function seqDraw(seq, step, t, w, h) {
 	const lanes = seq.lanes.map((x) =>
 		Array.isArray(x) ? { n: x[0], c: x[1] } : { n: x, c: C.gray }
 	);
+	// 左右の余白 24px。レーンの間 gap は、名前の札が隣と 6px 空くように札の幅を抑えるのに使う
+	const gap = (w - 48) / lanes.length;
 	const lx = (n) => {
 		const i = lanes.findIndex((x) => x.n === n);
-		return 36 + ((w - 72) * (i + 0.5)) / lanes.length;
+		return 24 + gap * (i + 0.5);
 	};
 	const top = 50,
 		msgs = seq.msgs,
-		rowH = Math.min(44, (h - top - 16) / Math.max(1, msgs.length)),
+		// 下の 48px は再生の釦（もう一度・一時停止・速さ）が重なる帯なので、矢印はその上に収める
+		rowH = Math.min(44, (h - top - 56) / Math.max(1, msgs.length)),
 		dy = Math.min(14, rowH * 0.4);
 	let s = '';
 	for (const ln of lanes) {
 		const x = lx(ln.n);
 		s += `<g data-lane="${esc(ln.n)}" data-d="${esc(ln.n)}：シーケンス図の縦の線。上から下へ時間が進む" style="cursor:help">`;
 		s += `<path d="M${x.toFixed(1)} ${top - 8} V${(h - 8).toFixed(1)}" style="stroke:${ln.c};stroke-width:2;stroke-dasharray:5 5;opacity:.55"/>`;
-		const fw = tw(ln.n, 13) + 20;
+		const fw = Math.min(tw(ln.n, 13) + 20, gap - 6);
 		s += `<rect x="${(x - fw / 2).toFixed(1)}" y="10" width="${fw.toFixed(1)}" height="26" rx="13" style="fill:color-mix(in srgb, ${ln.c} 16%, var(--pn));stroke:${ln.c};stroke-width:1.6"/>`;
 		s += `<text x="${x.toFixed(1)}" y="27.7" text-anchor="middle" style="font-size:13px;font-weight:800;fill:var(--ink)">${esc(ln.n)}</text></g>`;
 	}
