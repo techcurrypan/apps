@@ -27,8 +27,10 @@ describe('新しい画面のレッスン（learn-standard.md 22.5）', () => {
 });
 
 describe('見せる物（learn-standard.md 22.5）', () => {
-	it('トップの見本は新しい画面のレッスン', () => {
+	it('トップの見本は新しい画面のレッスン。ネットワークの見本は net-005（learn-standard.md 23.5）', () => {
 		expect(isDone(topSample().id)).toBe(true);
+		expect(topSample().id).toBe('net-005');
+		expect(mapSamples()[0]?.id).toBe('net-005');
 		expect(topSample().title.length).toBeGreaterThan(0);
 	});
 	it('地図の見本は done.ts のレッスンだけ', () => {
