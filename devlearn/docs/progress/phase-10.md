@@ -29,7 +29,7 @@
 | 8 見せる物 | 済（トップの見本 net-101・地図の見本は `done.ts`・旧版の印） | `0c4076e` |
 | 9 古い第 3 版の部品を外す | **済**：`/lesson/[id]` から LearnV3 を外し、`ui/learn3`・`Scene3`・`kit/`・`/kit`・lab・try3・recall3・check-v3・`content/v3` などを消した（`Stage`・`uik` は第 1・2 版が使うので残す）。prerender は `done.ts` の道を飛ばす | `a596a29` |
 | 10 判定（数で測れない物） | 1 回目（2026-12-07）：A は 4 本 × N-1〜N-4 が全て「≥」、B は prg-006 の N-1 だけ「<」（配列の番号がステップで変わる・できた順と番号が逆）。直した（`2343b07`）。2 回目（配信 `91d6e43`）：prg-006 の N-1 は A・B とも「≥」（番号はできた順で変わらない）。N-2（正確さ）は prg-006 で A・B とも「<」（事実の誤り 3 つ。下）。下の「10-Q 手順 10 の判定」 | `2343b07` |
-| 11 公開 URL で Q-1〜Q-8 と記録 | **済**（2026-12-07、配信 `91d6e43`）：`npm run parity -- --base https://devlearn.techcurrybread.workers.dev` で Q-8 132/132・Q-1〜Q-7 各 171/171・Q-2m 15/15、**1857 項目が全て通った**（`docs/progress/parity/public-2026-12-07.json`）。試作と並べた画面は手元の `.cache/judge2/`（`judge-shots.ts` で撮り直せる。撮った画面はリポジトリに入れない） | `f68fbdd` |
+| 11 公開 URL で Q-1〜Q-8 と記録 | **済**（2026-12-07、配信 `91d6e43`）：`npm run parity -- --base https://devlearn.techcurrybread.workers.dev` で Q-8 132/132・Q-1〜Q-7 各 171/171・Q-2m 15/15、**1857 項目が全て通った**（細目は手元の `docs/progress/parity/public-2026-12-07.json`。この置き場は .gitignore なので、数はこの表に残す）。試作と並べた画面は手元の `.cache/judge2/`（`judge-shots.ts` で撮り直せる。撮った画面はリポジトリに入れない） | `f68fbdd` |
 
 ### 10-Q 手順 10 の判定（判定者 2 人＝作った本人でない別のエージェント。数で測れない物だけ。材料は `scripts/parity/judge-shots.ts` で公開 URL の 4 本の全ステップと試作の同じ番号を横に並べた 44 枚）
 
