@@ -28,8 +28,11 @@ type Fns = {
 	anatomyFit: (...a: unknown[]) => string;
 	tw: (s: string, size: number) => number;
 	nowAt: (t: number, now: [number, string][]) => [number, string] | null;
-	nowLine: (t: number, now: [number, string][]) => string;
-	withNow: (steps: { draw: (t: number) => string; now?: [number, string][] }[]) => void;
+	nowLine: (t: number, now: [number, string][], o?: { right?: boolean }) => string;
+	withNow: (
+		steps: { draw: (t: number) => string; now?: [number, string][] }[],
+		o?: { right?: boolean }
+	) => void;
 	seqDraw: (seq: Seq, step: number, t: number, w: number, h: number) => string;
 	S: { cam: number[] };
 	speedFrom: (s: string | null) => number;
@@ -113,6 +116,20 @@ describe('nowLine（いま何が起きているかの 1 行。learn-standard.md 
 		f.withNow(steps);
 		expect(steps[0]!.draw(0)).toMatch(/^<g id="a"\/>.*いま：アプリが/);
 		expect(steps[1]!.draw(0)).toBe('<g id="b"/>');
+	});
+	it('right を渡すと、今の構図の右上に置く（左上に題を持つ図のため）', () => {
+		f.S.cam = [100, 50, 1000, 600];
+		const s = f.nowLine(2000, now, { right: true });
+		const x = Number(/<rect x="([\d.]+)"/.exec(s)?.[1]);
+		const w = Number(/<rect [^>]*width="([\d.]+)"/.exec(s)?.[1]);
+		expect(x + w).toBeGreaterThan(100 + 1000 - 30);
+		expect(x + w).toBeLessThanOrEqual(100 + 1000);
+		const steps: { draw: (t: number) => string; now?: [number, string][] }[] = [
+			{ draw: () => '', now: now }
+		];
+		f.withNow(steps, { right: true });
+		const x2 = Number(/<rect x="([\d.]+)"/.exec(steps[0]!.draw(2000))?.[1]);
+		expect(x2).toBeCloseTo(x, 3);
 	});
 });
 

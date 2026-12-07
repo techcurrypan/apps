@@ -30,17 +30,17 @@ function nowAt(t, now) {
 	for (const e of now || []) if (t >= e[0]) cur = e;
 	return cur;
 }
-// 図の上の端（今の構図の左上）に「いま：〜」の 1 行。画面の上で 16px（UIK で寄っても引いても同じ）。替わる時に 0.3 秒で現れる
-function nowLine(t, now) {
+// 図の上の端（今の構図の左上。o.right なら右上）に「いま：〜」の 1 行。画面の上で 16px（UIK で寄っても引いても同じ）。替わる時に 0.3 秒で現れる
+function nowLine(t, now, o = {}) {
 	const e = nowAt(t, now);
 	if (!e) return '';
 	const k = UIK,
 		sz = 16 * k,
 		s = 'いま：' + e[1];
-	const x = S.cam[0] + 12 * k,
-		y = S.cam[1] + 10 * k,
-		h = sz + 14 * k,
-		w = tw(s, sz) + 26 * k;
+	const h = sz + 14 * k,
+		w = tw(s, sz) + 26 * k,
+		x = o.right ? S.cam[0] + S.cam[2] - 12 * k - w : S.cam[0] + 12 * k,
+		y = S.cam[1] + 10 * k;
 	const op = P(t, e[0], 300);
 	return (
 		`<g data-now="1" style="opacity:${op.toFixed(3)};pointer-events:none">` +
@@ -48,14 +48,14 @@ function nowLine(t, now) {
 		`<text x="${(x + 13 * k).toFixed(1)}" y="${(y + h / 2 + sz * 0.36).toFixed(1)}" style="font-size:${sz.toFixed(2).replace(/\.?0+$/, '')}px;font-weight:800;fill:var(--ink)">${esc(s)}</text></g>`
 	);
 }
-// 各ステップの絵の後に実況を足す（now の無いステップはそのまま）
+// 各ステップの絵の後に実況を足す（now の無いステップはそのまま）。o は nowLine に渡す（o.right：右上に置く）
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- 同じ頁のレッスンのファイルから呼ぶ
-function withNow(steps) {
+function withNow(steps, o = {}) {
 	for (const stp of steps) {
 		if (!stp.now || !stp.now.length || stp.__now) continue;
 		const d = stp.draw;
 		stp.draw = function (t) {
-			return d.call(this, t) + nowLine(t, this.now);
+			return d.call(this, t) + nowLine(t, this.now, o);
 		};
 		stp.__now = true;
 	}

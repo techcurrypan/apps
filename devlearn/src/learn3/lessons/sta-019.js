@@ -18,14 +18,17 @@
   const BW = 0.2, NB = Math.round(XMAX / BW);
   function hist(means, k) { const h = new Array(NB).fill(0); for (let i = 0; i < k; i++) { const b = Math.floor(means[i] / BW); if (b >= 0 && b < NB) h[b]++; } return h; }
   // 毎日の平均が 1 つずつ落ちて積もる（落ち着いた後も図が止まらないように。標本の値は種つきの擬似乱数で前もって決めた物）
-  function rain(means, t, c = C.orange) { const k = UIK; let s = ''; for (let j = 0; j < 3; j++) { const u = t / 700 + j / 3, i = Math.floor(u) % 200, f = u % 1; const x = X(means[i]), y = lerp(HY0 - HH - 6, HY0 - 8 * k, ease(Math.min(1, f * 1.25)));
-    s += `<circle cx="${x}" cy="${y}" r="${8 * k}" style="fill:${c};stroke:var(--ink);stroke-width:${1.4 * k};opacity:${(1 - Math.max(0, f - .8) * 5).toFixed(2)}"/>`; } return s; }
+  // 1 つずつ（learn-standard.md 23.2）：1 つが 1.2 秒で落ち、0.4 秒あけて次。t0 より前は落とさない
+  function rain(means, t, c = C.orange, t0 = 0) { if (t < t0) return ''; const k = UIK; const u = (t - t0) / 1600, i = Math.floor(u) % 200, f = (u % 1) * 1600 / 1200; if (f > 1) return '';
+    const x = X(means[i]), y = lerp(HY0 - HH - 6, HY0 - 8 * k, ease(f));
+    return `<circle cx="${x}" cy="${y}" r="${8 * k}" style="fill:${c};stroke:var(--ink);stroke-width:${1.4 * k};opacity:${(1 - Math.max(0, f - .85) * 6).toFixed(2)}"/>`; }
   // 母集団の図の上に、一人ひとりの待ち時間が 1 つずつ落ちる（1 日目の 30 人。値は種つきの擬似乱数で前もって決めた物）
-  function people(t, c = C.teal) { const k = UIK, row = SET30().firsts[0]; let s = ''; for (let j = 0; j < 3; j++) { const u = t / 600 + j / 3, i = Math.floor(u) % row.length, f = u % 1; const x = X(Math.min(row[i], XMAX)), y = lerp(PY0 - PH, PY0 - 7 * k, ease(Math.min(1, f * 1.25)));
-    s += `<circle cx="${x}" cy="${y}" r="${7 * k}" style="fill:${c};stroke:var(--ink);stroke-width:${1.4 * k};opacity:${(1 - Math.max(0, f - .8) * 5).toFixed(2)}"/>`; } return s; }
+  function people(t, c = C.teal, t0 = 0) { if (t < t0) return ''; const k = UIK, row = SET30().firsts[0]; const u = (t - t0) / 1600, i = Math.floor(u) % row.length, f = (u % 1) * 1600 / 1200; if (f > 1) return '';
+    const x = X(Math.min(row[i], XMAX)), y = lerp(PY0 - PH, PY0 - 7 * k, ease(f));
+    return `<circle cx="${x}" cy="${y}" r="${7 * k}" style="fill:${c};stroke:var(--ink);stroke-width:${1.4 * k};opacity:${(1 - Math.max(0, f - .85) * 6).toFixed(2)}"/>`; }
   // 絵
   const PY0 = 176, PH = 120, HY0 = 560, HH = 210;
-  function popPanel(shape = 0, prog = 1, o = {}) { let s = `<g data-term="pop" style="cursor:help">` + slab(20, 14, 960, 176, { r: 16, d: 8, c: C.teal }) + T(36, 40, o.title || `母集団：窓口の待ち時間（${SH[shape]}・平均 4 分・SD ${SIG[shape].toFixed(2)} 分）`, { size: 13, w: 700 });
+  function popPanel(shape = 0, prog = 1, o = {}) { let s = `<g data-term="pop" style="cursor:help">` + slab(20, 14, 960, 176, { r: 16, d: 8, c: C.teal }) + T(36, 40, o.title || `母集団：待ち時間（${SH[shape]}・平均 4・SD ${SIG[shape].toFixed(2)}）`, { size: 13, w: 700 });
     let mx = 0; for (let x = 0; x <= XMAX; x += .05) mx = Math.max(mx, pdf(x, shape)); const pts = []; for (let x = 0; x <= XMAX * prog; x += .05) pts.push([X(x), PY0 - pdf(x, shape) / mx * PH]);
     if (pts.length > 1) s += `<path d="M${X(0) + 10} ${PY0 - 7}L${pts.map((q) => (q[0] + 10).toFixed(1) + ' ' + (q[1] - 7).toFixed(1)).join('L')}L${pts[pts.length - 1][0] + 10} ${PY0 - 7}Z" style="fill:${C.teal};fill-opacity:.35;stroke:${C.teal};stroke-width:1;opacity:.7"/>`;
     if (pts.length > 1) s += `<path d="M${X(0)} ${PY0}L${pts.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L')}L${pts[pts.length - 1][0].toFixed(1)} ${PY0}Z" style="fill:${C.teal};fill-opacity:.28;stroke:${C.teal};stroke-width:2"/>`;
@@ -49,16 +52,18 @@
   const steps = [
     { kind: 'problem', short: '問題', title: '今日の平均は 4.6 分。待ち時間は長くなったのか', cam: [0, 0, 1000, 600], dur: 5600,
       metrics: { n: '30', cnt: '1', mm: '4.60', sd: '—', se: '?' },
+      now: [[0, '今日の 30 人を 1 人ずつ測る'], [2800, '平均 4.6 と、長い目の 4.0 を比べる'], [4400, '問い：平均はどれくらいぶれるか']],
       paras: [p('窓口の待ち時間は、長い目で見ると平均 <span class="n">4 分</span>。今日 <span class="n">30</span> 人を測ったら平均 <span class="n">4.6 分</span>だった。', 0),
-        p('店長は「混むようになった、人を増やそう」と言う。でも 30 人を選び直せば、平均は毎日少しずつ違う。<b>0.6 分の差は、偶然のぶれの中か、外か。</b>', 2600),
+        p('店長は「混むようになった、人を増やそう」と言う。でも 30 人を選び直せば、平均は毎日少しずつ違う。<b>0.6 分の差は、偶然のぶれの中か、外か。</b>', 2800),
         p('このレッスンで答える問い：<b>平均はどれくらいぶれるのか。その幅は何で決まるのか。</b>', 4400)],
       callout: ['ポイント', '1 日の平均だけを見ても判断できない。「平均というもの自体がどれくらいぶれるか」を知る必要がある。'],
       changes: [['+', '今日の 30 人と、その平均 4.6']],
       draw(t) { let s = popPanel(0) + tray(story(), 200, t, { gap: 70 }) + histPanel(new Array(NB).fill(0), 10, { title: '？ 平均はどれくらいぶれる' });
         if (t > 2800) s += `<g style="opacity:${P(t, 2800, 400)}">` + line([[X(4), 330], [X(4), HY0]], { c: C.teal, w: 1.6, dash: '4 3', head: false }) + line([[X(4.6), 330], [X(4.6), HY0]], { c: C.orange, w: 2, head: false }) + T(X(4.6) + 8, 420, '4.6 は外れている？', { size: 15, w: 800, fill: C.orange }) + T(X(4) - 8, 420, '4.0', { a: 'end', size: 15, w: 800, fill: C.teal, mono: true }) + '</g>';
         return s; } },
-    { kind: 'mech', short: '母集団', title: '母集団：多くは短く、少しだけ長い人がいる', cam: [0, 0, 1000, 320], dur: 4600,
+    { kind: 'mech', short: '母集団', title: '母集団：多くは短く、少しだけ長い人がいる', cam: [0, 0, 1000, 320], dur: 5200,
       metrics: { n: '30', cnt: '0', mm: '—', sd: '—', se: '—' },
+      now: [[0, '母集団の形を描く：右に長い'], [1800, 'σ は 4 分、中央値は 2.8 分'], [3400, '一人ずつ待ち時間が落ちる']],
       paras: [p('一人ひとりの待ち時間は<b>右に長い</b>形（指数分布）。すぐ終わる人が多く、たまに 10 分を超える人がいる。', 0),
         p('平均は <span class="n">4 分</span>、ばらつき（標準偏差 σ）も <span class="n">4 分</span>。真ん中の人（中央値）は <span class="n">4 × ln 2 ≈ 2.8 分</span>で、平均より短い。', 1800),
         p('この形は左右対称の山とはまるで違う。それでも<b>平均</b>を何度も取ると、話が変わる。', 3400)],
@@ -66,31 +71,34 @@
       changes: [['+', '母集団：平均 4・σ 4・中央値 2.8']],
       draw(t) { let s = popPanel(0, P(t, 0, 1400)) + tray([], 0, 0, { mean: false, title: '標本（まだ取っていない）' });
         if (t > 1800) { const o = P(t, 1800, 400); s += `<g style="opacity:${o}">` + line([[X(4), 150], [X(8), 150]], { c: C.purple, w: 2.4, head: true }) + T(X(6), 144, 'σ = 4', { a: 'middle', size: 12.5, w: 800, fill: C.purple }) + line([[X(2.77), 100], [X(2.77), PY0]], { c: C.gray, w: 1.5, dash: '3 3', head: false }) + T(X(2.77) - 6, 112, '中央値 2.8', { a: 'end', size: 12.5, w: 700, fill: C.gray }) + '</g>'; }
-        if (t > 3000) s += T(X(11), 120, '10 分を超える人：約 8%', { size: 12.5, w: 700, fill: C.teal, op: P(t, 3000, 400) });
-        s += people(t); return s; } },
-    { kind: 'mech', short: '1 日分', title: '30 人を取り、平均を 1 つ出し、下に積む', cam: [0, 0, 1000, 600], dur: 4800,
+        if (t > 1800) s += T(X(11), 120, '10 分を超える人：約 8%', { size: 12.5, w: 700, fill: C.teal, op: P(t, 1800, 400) });
+        s += people(t, C.teal, 3400); return s; } },
+    { kind: 'mech', short: '1 日分', title: '30 人を取り、平均を 1 つ出し、下に積む', cam: [0, 0, 1000, 600], dur: 5600,
       metrics: { n: '30', cnt: '1', mm: '—', sd: '—', se: '—' },
+      now: [[0, '母集団から 30 人を 1 人ずつ取る'], [2600, '平均を 1 つ出して、下の段へ落とす'], [4200, '下の段は「1 日の平均」の並び']],
       paras: [p('母集団から <span class="n">30</span> 人をでたらめに取る（標本）。点が 1 人ずつ落ちてくる。', 0),
         p('30 人の待ち時間を足して 30 で割ると、<b>平均が 1 つ</b>できる。これを下の段に 1 つ積む。', 2600),
-        p('下の段は「一人の待ち時間」ではなく「<b>1 日の平均</b>」を並べる所。同じ目盛りで描くので、上と幅を比べられる。', 3800)],
+        p('下の段は「一人の待ち時間」ではなく「<b>1 日の平均</b>」を並べる所。同じ目盛りで描くので、上と幅を比べられる。', 4200)],
       changes: [['+', '標本 1 組・平均 1 つ']],
       draw(t) { const v = SET30().firsts[1]; const m = v.reduce((a, b) => a + b, 0) / v.length; let s = popPanel(0) + tray(v, 100, t, { gap: 70 });
-        const h = new Array(NB).fill(0); const land = 3000; if (t > land + 700) h[Math.floor(m / BW)] = 1; s += histPanel(h, 12);
-        if (t > land && t < land + 700) { const y = lerp(283, HY0 - 10, P(t, land, 700)); s += `<polygon points="${X(m) - 9},${y} ${X(m) + 9},${y} ${X(m)},${y + 14}" style="fill:${C.orange}"/>`; }
+        const h = new Array(NB).fill(0); const land = 2800; if (t > land + 1200) h[Math.floor(m / BW)] = 1; s += histPanel(h, 12);
+        if (t > land && t < land + 1200) { const y = lerp(283, HY0 - 10, P(t, land, 1200)); s += `<polygon points="${X(m) - 9},${y} ${X(m) + 9},${y} ${X(m)},${y + 14}" style="fill:${C.orange}"/>`; }
         return s; } },
     { kind: 'mech', short: '繰り返す', title: '毎日繰り返すと、平均が山を作る', cam: [0, 0, 1000, 600], dur: 6400,
       get metrics() { return { n: '30', cnt: '600', mm: SET30().mm.toFixed(2), sd: SET30().sd.toFixed(2), se: '—' }; },
+      now: [[0, '日ごとに 30 人を取り直す'], [2400, '平均を積むと、真ん中 4 の山になる'], [4400, '形は左右対称、幅は上より狭い']],
       paras: [p('同じことを何日も繰り返す。日ごとに 30 人は違い、平均も 3.2・4.5・3.9… と少しずつ違う。', 0),
         p('600 日分を積むと、平均の分布ができる。<b>真ん中は 4 分</b>（母集団の平均）に来る。', 2400),
         p('驚くのは形。<b>上の母集団は右に長いのに、平均の分布は左右対称の山</b>に近い。そして幅は上よりずっと狭い。', 4400)],
       callout: ['ポイント', 'これが中心極限定理：もとの形が何であれ（ばらつきが有限なら）、足し合わせた平均の分布は n が大きいほど正規分布に近づく。'],
       changes: [['+', '平均 600 個の分布'], ['~', '形：右に長い → 左右対称']],
       draw(t) { const S30 = SET30(); const k = Math.max(1, Math.floor(600 * Lin(t, 0, 5200) ** 2.2)); const H = hist(S30.means, 600); const mx = maxOf(H);
-        const v = S30.firsts[Math.min(39, Math.floor(t / 160)) % 40]; let s = popPanel(0) + tray(v, -1e9, t, { gap: 0, title: `標本：${k} 日目の 30 人` }) + histPanel(hist(S30.means, k), mx);
+        const v = S30.firsts[Math.floor(t / 800) % 40]; let s = popPanel(0) + tray(v, -1e9, t, { gap: 0, title: `標本：${k} 日目の 30 人` }) + histPanel(hist(S30.means, k), mx);
         s += T(940, 360, `${k} 日分`, { a: 'end', size: 18, w: 800, mono: true, fill: C.orange });
         return s; } },
     { kind: 'inside', short: '幅', title: '幅は σ / √n。30 人なら 4 / √30 ≈ 0.73 分', cam: [0, 300, 1000, 300], dur: 5600,
       get metrics() { return { n: '30', cnt: '600', mm: SET30().mm.toFixed(2), sd: SET30().sd.toFixed(2), se: '0.73' }; },
+      now: [[0, '平均の分布に正規の曲線を重ねる'], [2000, '幅 SE 0.73 が、積んだ山と合う'], [3600, '日ごとの平均の 95% が入る範囲']],
       paras: [p('平均の分布に、正規分布の曲線を重ねる。中心 <span class="n">4</span>、幅（標準偏差）は <b>標準誤差 SE = σ / √n = 4 / √30 ≈ 0.73 分</b>。', 0),
         p('600 日分の平均の実際の標準偏差も約 <span class="n">0.73</span>。<b>計算した幅と、積んだ山の幅が合う</b>。', 2000),
         p('平均 ± 1.96 SE（<span class="n">2.57〜5.43 分</span>）に、日ごとの平均の約 <span class="n">95%</span> が入る。', 3600)],
@@ -100,10 +108,11 @@
       draw(t) { const S30 = SET30(); const H = hist(S30.means, 600); const mx = maxOf(H); const se = 4 / Math.sqrt(30); let s = popPanel(0) + histPanel(H, mx);
         if (t > 3600) s += R(X(4 - 1.96 * se), 340, X(4 + 1.96 * se) - X(4 - 1.96 * se), HY0 - 340, { r: 4, fill: C.blue, stroke: 'none', op: .08 * P(t, 3600, 400) }) + T(X(4), 356, '95%：2.57〜5.43', { a: 'middle', size: 13, w: 800, fill: C.blue, op: P(t, 3600, 400) });
         s += curve(4, se, 600, mx, C.blue, P(t, 200, 1400));
-        if (t > 2000) { const yb = HY0 - nd(4 + se, 4, se) * 600 * BW / mx * HH; s += `<g style="opacity:${P(t, 2000, 400)}">` + line([[X(4), yb], [X(4 + se), yb]], { c: C.purple, w: 2.4 }) + T(X(4 + se) + 8, yb + 4, 'SE 0.73', { size: 13, w: 800, fill: C.purple, mono: true }) + '</g>'; }
-        s += rain(SET30().means, t); return s; } },
+        if (t > 2000) { const yb = HY0 - nd(4 + se, 4, se) * 600 * BW / mx * HH; s += `<g style="opacity:${P(t, 2000, 400)}">` + line([[X(4), yb], [X(4 + se), yb]], { c: C.purple, w: 2.4 }) + T(X(4 + se) + 8, yb + 4, 'SE 0.73', { size: 13, w: 800, fill: C.purple, mono: true }) + '</g>';  if (t < 3600) s += pulse(X(4 + se), yb, t, C.purple, 16); }
+        s += rain(SET30().means, t, C.orange, 4400); return s; } },
     { kind: 'inside', short: 'n を変える', title: 'n を 4 倍にすると、幅は半分', cam: [0, 300, 1000, 300], dur: 6000,
       get metrics() { return { n: '120', cnt: '600', mm: SET120().mm.toFixed(2), sd: SET120().sd.toFixed(2), se: '0.37' }; },
+      now: [[0, 'n = 5：広い山（SE 1.79）'], [2000, 'n = 30：SE 0.73'], [4000, 'n = 120：SE 0.37、幅は半分']],
       paras: [p('1 日 <span class="n">5</span> 人だけ測ると SE は <span class="n">4 / √5 ≈ 1.79</span>。広い山で、平均は 2 分にも 7 分にもなる。', 0),
         p('<span class="n">30</span> 人で <span class="n">0.73</span>、<span class="n">120</span> 人で <span class="n">0.37</span>。<b>√n で効くので、人数を 4 倍にしてやっと幅が半分</b>。', 2000),
         p('測る手間は人数に比例し、精度は √ でしか上がらない。「何人測れば足りるか」は、この式を逆に解いて決める。', 4000)],
@@ -113,7 +122,8 @@
         const cur = t < 2000 ? 5 : t < 4000 ? 30 : 120; const set = { 5: SET5(), 30: SET30(), 120: SET120() }[cur]; s += histPanel(hist(set.means, 600), mx, { title: `平均の分布（n = ${cur}）` });
         [[5, C.red, 0], [30, C.blue, 2000], [120, C.green, 4000]].forEach(([n, c, a]) => { if (t < a) return; const se = 4 / Math.sqrt(n); s += curve(4, se, 600, mx, c, P(t, a, 900), { op: n === cur ? 1 : .5 }); const yy = HY0 - nd(4, 4, se) * 600 * BW / mx * HH; s += T(X(4 + se * 1.1) + 6, Math.max(352, yy + 18), `n = ${n}・SE ${se.toFixed(2)}`, { size: 12.5, w: 800, fill: c, op: P(t, a + 400, 300) }); });
         return s; } },
-    { kind: 'fix', short: '判断', title: '4.6 分は、偶然でも普通に出る', cam: [0, 300, 1000, 300], dur: 5600,
+    { kind: 'fix', short: '判断', title: '4.6 分は、偶然でも普通に出る', cam: [0, 300, 1000, 300], dur: 6400,
+      now: [[0, '今日の 4.6 は z = 0.82'], [1800, 'これより外れる日は両側で約 41%'], [3600, '5.6 なら両側で約 3%']],
       get metrics() { return { n: '30', cnt: '600', mm: SET30().mm.toFixed(2), sd: SET30().sd.toFixed(2), se: '0.73' }; },
       paras: [p('今日の 4.6 は、中心から <span class="n">0.6</span> 分。SE で割ると <b>z = 0.6 / 0.73 ≈ 0.82</b>。', 0),
         p('これより外れる（両側）確率は約 <span class="n">41%</span>。<b>5 日に 2 日はこれくらいずれる</b>。混むようになった証拠にはならない。', 1800),
@@ -122,31 +132,40 @@
       changes: [['+', 'z = 0.82・両側 p ≈ 0.41']],
       draw(t) { const S30 = SET30(); const H = hist(S30.means, 600); const mx = maxOf(H); const se = 4 / Math.sqrt(30); let s = popPanel(0) + histPanel(H, mx, { c: C.gray });
         const shade = (lo, hi, c, op) => { let q = ''; H.forEach((cnt, i) => { const x = i * BW; if (!cnt || x + BW / 2 < lo || x + BW / 2 > hi) return; const bh = cnt / mx * HH; q += bar3d(X(x) + .5, HY0 - bh, 840 / NB - 3, bh, c, { dx: 3, dy: 2, op }); }); return q; };
-        if (t > 1000) s += shade(4.6, 99, C.orange, .9 * P(t, 1000, 400)) + shade(-1, 3.4, C.orange, .9 * P(t, 1000, 400));
+        if (t > 1800) s += shade(4.6, 99, C.orange, .9 * P(t, 1800, 400)) + shade(-1, 3.4, C.orange, .9 * P(t, 1800, 400));
         s += curve(4, se, 600, mx, C.blue);
         s += line([[X(4.6), 340], [X(4.6), HY0]], { c: C.orange, w: 2.4, head: false }) + T(X(4.6) + 8, 360, '今日 4.6（z = 0.82）', { size: 13, w: 800, fill: C.orange });
         if (t > 1800) { const frac = S30.means.filter((m) => Math.abs(m - 4) >= .6).length / 600; s += T(940, 470, `両側：理論 ${(2 * (1 - Phi(.6 / se)) * 100).toFixed(0)}% ・ 600 日では ${(frac * 100).toFixed(0)}%`, { a: 'end', size: 13, w: 700, fill: 'var(--mut)', op: P(t, 1800, 300) }); }
         if (t > 3600) s += `<g style="opacity:${P(t, 3600, 400)}">` + line([[X(5.6), 340], [X(5.6), HY0]], { c: C.red, w: 2, dash: '5 4', head: false }) + T(X(5.6) + 8, 404, `5.6 なら z = 2.19・両側 ${(2 * (1 - Phi(1.6 / se)) * 100).toFixed(0)}%`, { size: 12.5, w: 800, fill: C.red }) + '</g>';
-        s += rain(SET30().means, t, C.gray); return s; } },
-    { kind: 'fail', short: '崩れる時', title: '失敗：人数が少ないと山は崩れ、独立でないと幅が嘘になる', cam: [0, 300, 1000, 300], dur: 5600,
+        if (t >= 1800) s += pulse(X(4.6), HY0, t, C.orange, 22);
+        s += rain(SET30().means, t, C.gray, 4800); return s; } },
+    { kind: 'fail', short: '崩れる時', title: '失敗：人数が少ないと山は崩れ、独立でないと幅が嘘になる', cam: [0, 300, 1000, 300], dur: 6000,
       get metrics() { return { n: '2', cnt: '600', mm: SET2().mm.toFixed(2), sd: SET2().sd.toFixed(2), se: '2.83' }; },
+      now: [[0, 'n = 2 の山に正規の曲線を重ねる'], [2000, '曲線は 0 分未満にはみ出す'], [3600, '常連ばかりだと n は人数でない']],
       paras: [p('1 日 <span class="n">2</span> 人だけだと、平均の分布はまだ<b>右に長い</b>。正規の曲線（青）は左に 0 分未満まではみ出し、合っていない。', 0),
         p('この時「± 1.96 SE」で幅を出すと、外れる確率は 5% にならない。偏った母集団で n が小さい時は、ブートストラップなど別の方法を使う。', 2000),
         p('もう一つの落とし穴は<b>独立でない</b>標本。毎日同じ常連 30 人だと、日ごとの平均のぶれは、来る人全体のぶれを表さない。式の n は「独立に選んだ人数」で、見かけの人数ではない。', 3600)],
       callout: ['注意', '時系列（今日の混雑は明日にも続く）・同じ人の繰り返し・クラスタ（同じ店の客）では、実際の幅は σ/√n より広い。'],
       changes: [['+', 'n = 2 の崩れた山']],
       draw(t) { const S2 = SET2(); const H = hist(S2.means, 600); const mx = maxOf(H); const se = 4 / Math.sqrt(2); let s = popPanel(0) + histPanel(H, mx, { c: C.red, title: '平均の分布（n = 2）' });
-        s += curve(4, se, 600, mx, C.blue, P(t, 300, 1200), { w: 2 }); if (t > 1400) s += R(X(0) - 60, 340, 58, HY0 - 340, { r: 4, fill: C.blue, stroke: 'none', op: .1 }) + T(X(0) + 6, 356, '← 0 分未満？', { a: 'start', size: 12.5, w: 700, fill: C.blue });
-        s += rain(SET2().means, t, C.red); return s; } },
-    { kind: 'sum', short: 'まとめ', title: 'まとめ：平均のぶれは σ / √n で読む', cam: [0, 0, 1000, 600], dur: 3600,
+        s += curve(4, se, 600, mx, C.blue, P(t, 300, 1200), { w: 2 }); if (t > 2000) s += R(X(0) - 60, 340, 58, HY0 - 340, { r: 4, fill: C.blue, stroke: 'none', op: .1 * P(t, 2000, 400) }) + T(X(0) + 6, 356, '← 0 分未満？', { a: 'start', size: 12.5, w: 700, fill: C.blue, op: P(t, 2000, 400) });
+        if (t > 3600) s += T(940, 470, '常連 30 人なら n は 30 ではない', { a: 'end', size: 13, w: 800, fill: C.red, op: P(t, 3600, 400) });
+        if (t >= 2000) s += pulse(X(0), HY0 - 20, t, C.blue, 22);
+        s += rain(SET2().means, t, C.red, 4400); return s; } },
+    { kind: 'sum', short: 'まとめ', title: 'まとめ：平均のぶれは σ / √n で読む', cam: [0, 0, 1000, 600], dur: 5200,
+      now: [[0, '平均もぶれて、山を作る'], [1600, '幅は σ / √n、形は正規に近づく'], [3200, '判断は「差 ÷ SE」で']],
       paras: [p('<b>平均もぶれる</b>。日ごとに取り直すと、平均は母集団の平均の周りに山を作る。', 0),
-        p('<b>幅</b>は SE = σ / √n。人数を 4 倍にして半分。<b>形</b>は n が大きいほど正規に近づく（中心極限定理）。', 1000),
-        p('<b>判断</b>は「差 ÷ SE」で。小さな n・偏った形・独立でない標本では、この読み方自体が崩れる。', 2000)],
+        p('<b>幅</b>は SE = σ / √n。人数を 4 倍にして半分。<b>形</b>は n が大きいほど正規に近づく（中心極限定理）。', 1600),
+        p('<b>判断</b>は「差 ÷ SE」で。小さな n・偏った形・独立でない標本では、この読み方自体が崩れる。', 3200)],
       callout: ['教えるとき', '「平均を 600 回取って積む」絵を一度見せると、SE・信頼区間・検定が同じ 1 つの山の話だと分かる。'],
       changes: [['+', 'ぶれる・幅・形・判断']],
-      draw(t) { const S30 = SET30(); const H = hist(S30.means, 600); const mx = maxOf(H); let s = popPanel(0) + tray(SET30().firsts[3], -1e9, t, { gap: 0 }) + histPanel(H, mx) + curve(4, 4 / Math.sqrt(30), 600, mx, C.blue);
-        s += rain(SET30().means, t); return s; } }
+      draw(t) { const S30 = SET30(); const H = hist(S30.means, 600); const mx = maxOf(H); let s = popPanel(0) + tray(SET30().firsts[3], -1e9, t, { gap: 0 }) + histPanel(H, mx);
+        if (t >= 1600) s += curve(4, 4 / Math.sqrt(30), 600, mx, C.blue, P(t, 1600, 1200));
+        if (t >= 3200) s += `<g style="opacity:${P(t, 3200, 400)}">` + line([[X(4.6), 340], [X(4.6), HY0]], { c: C.orange, w: 2.2, head: false }) + T(X(4.6) + 8, 360, '差 0.6 ÷ SE 0.73 ≈ 0.82', { size: 13, w: 800, fill: C.orange }) + '</g>';
+        return s; } }
   ];
+  // 左上は段の題なので、実況は右上に置く
+  withNow(steps, { right: true });
   // ---- 試す ----
   const lab = { title: '人数・日数・母集団の形を変えて、山の幅と形を見る', cam: [0, 0, 1000, 600],
     intro: '1 日に測る人数 n、繰り返す日数、母集団の形を変える。下の段の山（実際の平均の分布）と、青い曲線（σ/√n で計算した正規分布）が合うかを見る。',
@@ -231,7 +250,7 @@
     paras: [p('このレッスンは「平均はどれくらいぶれるか」を見る。まず言葉をそろえる。', 0),
       p('上の段は<b>母集団</b>：窓口に来る全員の待ち時間の<b>分布</b>（どの長さの人がどれくらい多いか）。全員を測ることはできない。', 1400),
       p('真ん中の段は<b>標本</b>：ある日に測った 30 人。青い球 1 つが 1 人。この 30 人の<b>平均</b>（足して 30 で割った値）が 1 つ出る。', 3000),
-      p('下の段には、日ごとの平均を積んでいく。下の黒い札で、言葉と数の対応を確かめてほしい。', 4600)],
+      p('下の段には、日ごとの平均を積んでいく。下の黒い札は<b>数式</b>の形。統計では、ぶれの大きさをこの形の式で測るので、先に部品と言葉の対応をそろえる。', 4600)],
     callout: ['たとえると', '鍋のスープ全部が母集団、味見のひとさじが標本。ひとさじの味（平均）は、すくうたびに少し違う。その違いの大きさを調べる。'],
     changes: [['+', '母集団・標本・平均']],
     draw(t) { let s = popPanel(0) + tray(story(), 1400, t, { gap: 40 }) + histPanel(new Array(NB).fill(0), 10, { title: '平均の分布（まだ空）' });
