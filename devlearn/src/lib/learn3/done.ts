@@ -24,7 +24,7 @@ export const TRIAL: DoneLesson[] = [];
 
 /** 新しい画面のレッスンのうち、第 23 章（実況 now・1 つずつ動く・シーケンス図）にまだ直していない物（plan.md 10-S 手順 6・8）。
  * 検査 64〜67 はこれを除く新しい画面のレッスン（DONE と TRIAL）に当てる。直したら外す。10-S の完成で空になる */
-export const MOTION_PENDING: string[] = ['k8s-101', 'prg-006'];
+export const MOTION_PENDING: string[] = ['k8s-101'];
 
 /** 検査 64〜67（learn-standard.md 23.6）を当てるレッスン */
 export const motionChecked = (): string[] =>
