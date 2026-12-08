@@ -76,8 +76,8 @@
   const steps = [
     { kind: 'problem', short: '問題', title: 'Pod が 1 つ消えた。誰が戻したのか', cam: [0, 0, 1000, 600], layout: { etcd: [170, 150, .55], api: [500, 115, .6], ctrl: [830, 150, .62], sched: [500, 285, .5], n2: [250, 422, .66], n3: [750, 422, .66] }, links: [['etcd', 'api', 'both'], ['api', 'ctrl', 'watch'], ['api', 'sched', 'watch']], dur: 8000,
       metrics: { want: '3', ready: '3', rs: '0 回', bo: '—' },
-      now: [[0, 'node-2 の web-a が落ちる'], [1600, 'controller が差を見つける（2 / 3）'], [3200, 'controller が Pod の紙を書く'], [4800, 'scheduler が node-3 に置く'], [6400, 'web-d が Ready になり 3 つに戻る']],
-      paras: [p('web を 3 つ動かしている。そのうち node-2 の web-a が、突然消えた。', 0), p('誰も命令していないのに、少し後には新しい Pod が node-3 で動き出す。数は元に戻る。', 4800), p('このレッスンで答える問い：<b>紙はどこにあり、誰が見比べ、誰が置き場を決め、誰が起こしたのか。</b>', 6400)], analogy: { text: '店の棚から商品が売れても、店員が気づいて補充するのに当たる。', limit: '店員と違い、Kubernetes の係は命令ではなく、紙と今の差を見て動く。' }, 
+      now: [[0, 'node-2 の web-a が追い出される'], [1600, '数を見る係が足りないと気づく'], [3200, '数を見る係が Pod の紙を書く'], [4800, '置き場を決める係が node-3 を選ぶ'], [6400, 'web-d が動き、元の数に戻る']],
+      paras: [p('web を 3 つ動かしている。そのうち node-2 の web-a が、ノードのメモリ不足で追い出されて消えた。', 0), p('誰も命令していないのに、少し後には新しい Pod が動き出す。メモリ不足の node-2 を避けて、node-3 で。数は元に戻る。数を見比べる係と、置き場を決める係が動いた。中身は後のステップで見る。', 4800), p('このレッスンで答える問い：<b>紙はどこにあり、誰が見比べ、誰が置き場を決め、誰が起こしたのか。</b>', 6400)], analogy: { text: '店の棚から商品が売れても、店員が気づいて補充するのに当たる。', limit: '店員は同じ商品を棚に戻すが、本物は消えた Pod を戻さず、新しい Pod を作る。' }, 
       callout: ['ポイント', 'Kubernetes に「Pod を作れ」と命令する人はいない。<b>望む状態</b>を書くと、いくつもの<b>ループ</b>（係）が、それぞれ今と比べて差を埋める。命令を出すだけのやり方では、後で消えた時に誰も戻さない。'], 
       changes: [['-', 'web-a が消えた'], ['+', 'web-d が node-3 で動き出した']],
       draw(t) { let s = base({ t, links: this.links, hl: t >= 1600 && t < 4800 ? ['ctrl'] : t >= 4800 && t < 6400 ? ['sched'] : [], act: t >= 1600 && t < 2800 ? ['api', 'ctrl'] : t >= 3200 && t < 4400 ? ['ctrl', 'api'] : t >= 4800 && t < 6000 ? ['api', 'sched'] : null, cpuAdd: { n2: t < 1200 ? .5 : .25, n3: t >= 6000 ? .5 : .25 } });
@@ -91,8 +91,8 @@
         return s; } },
     { kind: 'mech', short: 'apply', title: 'kubectl apply：望む状態を帳簿に書くだけ', cam: [0, 0, 1000, 600], layout: { kubectl: [150, 330], api: [480, 300], etcd: [820, 300] }, links: [['kubectl', 'api'], ['api', 'etcd', 'both']], dur: 6800,
       metrics: { want: '3', ready: '0', rs: '0 回', bo: '—' },
-      now: [[0, 'kubectl が web.yaml を API へ送る'], [1600, 'API が認証・認可・受付制御を通す'], [3200, 'API が etcd に書く'], [4800, '201 Created が kubectl へ戻る']],
-      paras: [p('kubectl apply は、YAML の紙を <b>kube-apiserver</b>（受付）に送る。', 0), p('apiserver は、順に認証（誰か）、認可（してよいか）、受付制御（規則に合うか）を通す。', 1600), p('通れば <b>etcd</b>（帳簿）に書き、返事を返す。ここで kubectl は終わる。<b>まだ、どこでも何も動いていない。</b>', 3200)], analogy: { text: '店長がメモを事務所の受付に出し、台帳に書いてもらうのに当たる。', limit: '本物の受付は、出した人と中身を、決まった順に機械で確かめる。' }, 
+      now: [[0, 'kubectl が web.yaml を受付へ送る'], [1600, '受付が送った人と中身を確かめる'], [3200, '受付が etcd に書く'], [4800, '「書けた」の返事が kubectl へ']],
+      paras: [p('kubectl apply は、YAML の紙を <b>kube-apiserver</b>（受付）に送る。', 0), p('apiserver は、送った人がしてよい人か、中身が決まりに合うかを順に確かめる。', 1600), p('通れば <b>etcd</b>（帳簿）に書き、返事を返す。ここで kubectl は終わる。<b>まだ、どこでも何も動いていない。</b>', 3200)], analogy: { text: '店長がメモを事務所の受付に出し、台帳に書いてもらうのに当たる。', limit: '本物の受付は、出した人と中身を、決まった順に機械で確かめる。' }, 
       callout: ['よくある誤解', '「apply が成功した」は「Pod が動いた」ではない。apply が約束するのは「帳簿に書けた」だけ。'], 
       changes: [['+', 'etcd に Deployment「web・replicas 3」が入った']],
       deep: '<p>紙は HTTP で送られる（サーバー側 apply なら <code>PATCH</code>）。認可は RBAC で決まる。etcd のキーは <code>/registry/deployments/default/web</code>、返事は <code>201 Created</code>。動いたかは <code>kubectl rollout status</code> で待って確かめる。</p><p>apiserver は etcd に直接さわるただ 1 つの部品。ほかの部品はみな apiserver の API を読み書きし、<b>watch</b>（変化の知らせを流し続ける長い接続）で変化を受け取る。書くたびに <code>resourceVersion</code> が上がり、同時に書いた時は古い版の書き込みが 409 Conflict で負ける。</p>', 
@@ -106,8 +106,8 @@
         return s; } },
     { kind: 'mech', short: '数を合わせる', title: 'controller が差を見つけて Pod の紙を作る', cam: [0, 0, 1000, 600], layout: { etcd: [170, 360, .85], api: [490, 300, .9], ctrl: [820, 250, .9] }, links: [['api', 'etcd', 'both'], ['api', 'ctrl', 'watch']], dur: 7200,
       metrics: { want: '3', ready: '0', rs: '0 回', bo: '—' },
-      now: [[0, '観る：controller が watch で知る'], [1600, '動く：ReplicaSet web-7d9f を作る'], [3200, '比べる：望む 3・今 0'], [4800, '動く：Pod の紙を 3 枚書く']],
-      paras: [p('<b>controller-manager</b> の中で、たくさんのループが回っている。どれも同じ形：<b>観る</b>（watch）→ 比べる → 動く。', 0), p('まず、Pod の数を受け持つ係の紙 <b>ReplicaSet</b> を作る。', 1600), p('次に ReplicaSet の係が「望む 3・今 0」と見て、Pod の<b>紙</b>を書く。この時は、どこで動くかをまだ誰も決めていない。', 3200)], analogy: { text: '店員が台帳を見て「棚に 3 つ足りない」と気づき、補充の伝票を書くのに当たる。', limit: '伝票を書くだけで、どの棚に置くかも、並べるのも別の店員がする。' }, 
+      now: [[0, '観る：Deployment の係が watch で知る'], [1600, '動く：ReplicaSet web-7d9f を作る'], [3200, '比べる：望む 3・今 0'], [4800, '動く：Pod の紙を 3 枚書く']],
+      paras: [p('<b>controller-manager</b> の中で、たくさんのループが回っている。どれも同じ形：<b>観る</b>（watch）→ 比べる → 動く。', 0), p('まず Deployment の係が web.yaml を見て、<b>ReplicaSet</b> という紙を作る。Pod の数を受け持つ係の紙だ。', 1600), p('次に ReplicaSet の係が「望む 3・今 0」と見て、Pod の<b>紙</b>を書く。この時は、どこで動くかをまだ誰も決めていない。', 3200)], analogy: { text: '店員が台帳を見て「棚に 3 つ足りない」と気づき、補充の伝票を書くのに当たる。', limit: '店員は時々台帳を見に行くが、本物の係は台帳が変わるたびに知らせを受ける。' }, 
       callout: ['ポイント', 'controller は Pod を起こさない。作るのは API の上の紙だけ。置き場を決めるのも起こすのも、別の係の仕事。'], 
       changes: [['+', 'ReplicaSet web-7d9f'], ['+', 'Pod の紙 3 枚（置き場未定）']],
       deep: '<p>最初に動くのは Deployment の係で、web に対応する ReplicaSet <code>web-7d9f</code> を作る。Pod の紙の <code>nodeName</code> は空のまま。</p><p>ReplicaSet controller は ownerReferences で「自分の子」を数え、<code>replicas − 今の数</code> だけ作る（一度に作る数は 1, 2, 4… と倍に増やす slow start）。差が負なら消す。Informer が watch の結果を手元に写して持つので、ループは毎回 apiserver に全件を聞きに行かない。</p>', 
@@ -122,9 +122,9 @@
         return s; } },
     { kind: 'inside', short: '置き場', title: 'scheduler：ふるいにかけ、点を付け、結ぶ', cam: [0, 0, 1000, 600], layout: { etcd: [130, 140, .5], api: [400, 130, .55], sched: [720, 130, .7], n1: [175, 440, .55], n2: [500, 445, .55], n3: [825, 440, .55] }, links: [['etcd', 'api', 'both'], ['api', 'sched', 'watch']], dur: 8800,
       metrics: { want: '3', ready: '0', rs: '0 回', bo: '—' },
-      now: [[0, 'scheduler が置き場未定の Pod を知る'], [1600, 'ふるい：node-1 は CPU が足りない'], [3200, '点を付け、web-a を node-2 に結ぶ'], [4800, 'web-b は点で node-3 に結ぶ'], [6400, 'web-c は node-2 に結ぶ']],
-      paras: [p('<b>kube-scheduler</b> は、置き場の決まっていない Pod を watch で知る。まず<b>ふるい</b>にかけて、入らないノードを外す。node-1 は <b>CPU</b> が足りないので外れる。', 0), p('残ったノードに、置きやすさの<b>点</b>を付けて、点の高い方に決める。scheduler がするのは、Pod の紙に置き場を書くことだけ。', 3200), p('次の Pod は node-3 へ。同じ web の Pod を別々のノードに分けると、点が高くなるため。', 4800), p('最後の Pod は node-2 へ。scheduler は起こさない。<b>紙に置き場を書いただけ</b>。', 6400)], 
-      callout: ['知っておくと便利', 'Pod を詳しく見た時に「入るノードが無い」と出るのは、このふるいの結果そのもの。'], 
+      now: [[0, 'scheduler が置き場未定の Pod を知る'], [1600, 'ふるい：node-1 は CPU の予約が満杯'], [3200, '点を付け、web-a を node-2 に結ぶ'], [4800, 'web-b は点で node-3 に結ぶ'], [6400, 'web-c は node-2 に結ぶ']],
+      paras: [p('<b>kube-scheduler</b> は、置き場の決まっていない Pod を watch で知る。まず<b>ふるい</b>にかけて、入らないノードを外す。node-1 は、計算の力（<b>CPU</b>）の予約がもう埋まっているので外れる。実際に使っている量は見ない。', 0), p('残ったノードに、置きやすさの<b>点</b>を付ける。予約の空きが多いほど点が高い。点の高い方に決める。scheduler がするのは、Pod の紙に置き場を書くことだけ。これを「結ぶ」という。', 3200), p('次の Pod は node-3 へ。同じ web の Pod は、別々のノードに分けると点が上がる。1 台が止まっても、全部は消えないため。', 4800), p('最後の Pod は node-2 へ。scheduler は起こさない。<b>紙に置き場を書いただけ</b>。', 6400)], 
+      callout: ['知っておくと便利', 'kubectl describe で Pod を詳しく見ると、「入るノードが無い」と出ることがある。これは、このふるいの結果そのもの。'], 
       changes: [['~', 'Pod の nodeName：空 → node-2・node-3・node-2'], ['+', 'Events：Scheduled']],
       deep: '<p>web-a の要求 CPU は 0.25。node-1 は 3.8 + 0.25 &gt; 4 で外れる。ふるいは Filter、点は Score、置き場を書くのは bind（Pod の nodeName を API に書く）。<code>kubectl describe pod</code> の Events に「0/3 nodes are available: 1 Insufficient cpu…」と出る。</p><p>処理は scheduling framework の拡張点で組まれる：PreFilter → Filter（NodeResourcesFit・NodeAffinity・TaintToleration…）→ PostFilter（入らなければ優先度の低い Pod を押し出す preemption）→ Score（NodeResourcesBalancedAllocation・PodTopologySpread…）→ Reserve → Permit → Bind。判断に使うのは実際の使用量ではなく <b>requests</b>。</p>', 
       draw(t) { const placed = [t >= 4400, t >= 6000, t >= 7600]; let s = base({ t, links: this.links, hl: ['sched'], act: t < 1200 ? ['api', 'sched'] : null, cpuAdd: { n2: (placed[0] ? .25 : 0) + (placed[2] ? .25 : 0), n3: placed[1] ? .25 : 0 } });
@@ -137,8 +137,8 @@
         return s; } },
     { kind: 'inside', short: 'kubelet', title: 'kubelet：自分のノードに来た Pod を起こす', cam: [0, 0, 1000, 600], layout: { api: [800, 125, .7], n2: [790, 405, .86] }, links: [['api', 'n2', 'watch']], dur: 9600,
       metrics: { want: '3', ready: '3', rs: '0 回', bo: '—' },
-      now: [[0, 'kubelet が自分宛ての Pod に気づく'], [1600, '① sandbox を作り IP をもらう'], [3200, '② イメージ nginx:1.27 を取る'], [4800, '③ コンテナを起こす（Running）'], [6400, '④ readiness probe が通る'], [8000, '⑤ API に Ready と書き戻す']],
-      paras: [p('各ノードの <b>kubelet</b> は、自分のノードに置かれた Pod を watch している。置き場は決めない。気づくと、コンテナを起こす係に頼む。', 0), p('① Pod の入れ物を作り、IP アドレスをもらう。② <b>イメージ</b>を取る。③ コンテナを起こす。', 1600), p('起きても、すぐ客は来ない。④ 検査に通って初めて <b>Ready</b> になり、客を受けてよくなる。kubelet はこの状態を apiserver に書き戻す。', 6400)], 
+      now: [[0, 'kubelet が自分宛ての Pod に気づく'], [1600, '① 入れ物を作り IP アドレスをもらう'], [3200, '② イメージを取る'], [4800, '③ コンテナを起こす'], [6400, '④ 準備の検査が通る'], [8000, '⑤ API に Ready と書き戻す']],
+      paras: [p('各ノードの <b>kubelet</b> は、自分のノードに置かれた Pod を watch している。置き場は決めない。気づくと、コンテナを起こす係に頼む。', 0), p('① Pod の入れ物を作り、IP アドレス（網の上の住所の番号）をもらう。② <b>イメージ</b>を取る。③ コンテナを起こす。', 1600), p('起きても、すぐ客は来ない。④ 準備ができたかの検査に通って初めて <b>Ready</b> になり、客を受けてよくなる。kubelet はこの状態を apiserver に書き戻す。', 6400)], 
       callout: ['注意', '「動いている」と「Ready」は別。Ready でない Pod には、客は送られない。'], 
       changes: [['~', 'web-a：Pending → ContainerCreating → Running → Ready'], ['+', 'Pod の IP 10.244.1.7']],
       deep: '<p>kubelet はコンテナランタイム（containerd）に <b>CRI</b> で頼む。① sandbox を作る（<b>CNI</b> が IP <code>10.244.1.7</code> を配る）② イメージ <code>nginx:1.27</code> を取る ③ コンテナを起こす。ここまでの状態は <code>ContainerCreating</code>。④ <b>readiness probe</b>（<code>GET /healthz</code>）が通ると Ready になり、Service の行き先に加わる。</p><p>kubelet は syncPod の中で、RunPodSandbox（pause コンテナとネットワーク名前空間）→ PullImage → CreateContainer → StartContainer を CRI の gRPC で呼ぶ。startupProbe が通るまで liveness/readiness は始まらない。状態は Pod の <code>status.conditions</code>（PodScheduled・Initialized・ContainersReady・Ready）に書かれる。</p>', 
@@ -155,34 +155,34 @@
         return s; } },
     { kind: 'fail', short: 'OOMKilled', title: '失敗：メモリ上限で殺され、待ち時間が倍に伸びる', cam: [0, 0, 1000, 600], layout: { n2: [600, 400, .9], api: [895, 120, .72] }, links: [['api', 'n2', 'watch']], dur: 14400,
       metrics: { want: '3', ready: '2', rs: '2 回', bo: '40 s' },
-      now: [[0, 'web-c のメモリが上限に届く'], [1600, 'OOM killer が web-c を止める'], [3200, 'kubelet が 10 s 待つ'], [4800, 'kubelet が起こし直す（1 回目）'], [6400, 'また上限に届いて落ちる'],
-        [8000, '待ちは倍の 20 s'], [9600, 'kubelet が起こし直す（2 回目）'], [11200, 'また落ちる'], [12800, 'CrashLoopBackOff：次は 40 s']],
-      paras: [p('web-c には、使ってよいメモリの<b>上限</b>がある。使う量が上限に届くと、プロセスはその場で止められる。', 0), p('この終わり方を <b>OOMKilled</b>（メモリが足りずに止められた）という。', 1600), p('kubelet は起こし直す。ただし、すぐではなく、少し待ってから。', 3200), p('待った後に起こし直す。でも上限は同じなので、また上限に届いて落ちる。', 4800), p('落ちるたびに、待ち時間を倍に延ばしていく。', 8000), p('この待っている状態を <b>CrashLoopBackOff</b> という。直すのは「上限を上げる」か「使う量を減らす」。起こし直すだけでは直らない。', 12800)], 
+      now: [[0, 'web-c のメモリが上限に届く'], [1600, 'web-c が止められる（OOMKilled）'], [3200, 'kubelet がすぐ起こし直す'], [4800, 'web-c がまた動き出す'], [6400, 'また上限に届いて落ちる'],
+        [8000, '今度は少し待つ'], [9600, '待ってから起こし直す'], [11200, 'また落ちる'], [12800, 'CrashLoopBackOff：待ちは倍に']],
+      paras: [p('web-c には、使ってよいメモリの<b>上限</b>がある。上限を超えて使おうとし、空きを作れないと、中のアプリはその場で止められる。', 0), p('この終わり方を <b>OOMKilled</b>（メモリが足りずに止められた）という。', 1600), p('kubelet は、同じ Pod の中でコンテナを起こし直す。別のノードには移さない。最初はすぐ起こす。', 3200), p('でも上限は同じなので、また上限に届いて落ちる。', 4800), p('次からは、起こす前に待つ。落ちるたびに、待ち時間を倍に延ばしていく。', 8000), p('この待っている状態を <b>CrashLoopBackOff</b> という。直すのは「上限を上げる」か「使う量を減らす」。起こし直すだけでは直らない。', 12800)], 
       callout: ['注意', 'CrashLoopBackOff は原因ではなく、「待っている」という状態の名前。原因は、前に落ちた時の記録にある。'], 
-      changes: [['~', 'web-c：Running → OOMKilled（137）→ 起こし直し × 2'], ['~', '待ち時間 10 → 20 → 40 s']],
-      deep: '<p>web-c の <code>limits.memory</code> は 256 Mi。超えると cgroup の中でカーネルの OOM killer がプロセスを殺す。終了コードは 137（128 + 9：SIGKILL）。kubelet は restartPolicy: Always で起こし直し、待ちは 10 → 20 → 40 → 80 → 160 → 300 s（上限 5 分）。起こし直した回数は <code>kubectl get pod</code> の RESTARTS（再起動の回数）に出る。原因は describe の Last State と <code>logs --previous</code> で見る。</p><p>上限は cgroup v2 の <code>memory.max</code> に書かれる。超えるとカーネルが cgroup 内で oom_kill を起こす（ノード全体の OOM とは別）。待ち時間は 10 s から倍になり 300 s で止まり、10 分間問題なく動けば元に戻る（Kubernetes の Pod のライフサイクルの説明。2026-12-08 確認）。終了コード 137 は「外から SIGKILL」なので、上限が原因かは Reason: OOMKilled で見分ける。</p>', 
+      changes: [['~', 'web-c：Running → OOMKilled（137）→ 起こし直し × 2'], ['~', '待ち時間 0（すぐ）→ 10 → 20 s']],
+      deep: '<p>web-c の <code>limits.memory</code> は 256 Mi。超えると cgroup の中でカーネルの OOM killer がプロセスを殺す。終了コードは 137（128 + 9：SIGKILL）。kubelet は restartPolicy: Always で起こし直す。1 回目はすぐ起こし、2 回目からは待つ。待ちは 10 → 20 → 40 → 80 → 160 → 300 s（上限 5 分）。起こし直した回数は <code>kubectl get pod</code> の RESTARTS（再起動の回数）に出る。原因は describe の Last State と <code>logs --previous</code> で見る。</p><p>上限は cgroup v2 の <code>memory.max</code> に書かれる。超えるとカーネルが cgroup 内で oom_kill を起こす（ノード全体の OOM とは別）。待ち時間は 10 s から倍になり 300 s で止まり、10 分間問題なく動けば元に戻る（Kubernetes の Pod のライフサイクルの説明。2026-12-08 確認）。終了コード 137 は「外から SIGKILL」なので、上限が原因かは Reason: OOMKilled で見分ける。</p>', 
       draw(t) { let s = base({ t, links: this.links, hl: ['kn2'], cpuAdd: { n2: .5 }, names: { api: ['API', ''] } }); s += pod(slot('n2', 0), 'web-a', 'ready', { s: nsc('n2') });
         // 上がる区間（1.2 秒）：[始まり, 何回目の起こし直しか]。上がり切ると落ちる
         const cyc = [[0, 0], [4800, 1], [9600, 2]]; let st = 'run', mem = 120, lab = 'Running';
         cyc.forEach(([a, i]) => { if (t >= a) { mem = lerp(120, 256, Lin(t, a + (i ? 400 : 0), 1200)); if (t >= a + 1600) { st = 'dead'; lab = 'OOMKilled ・ exit 137'; } else { st = 'run'; lab = `Running（起こし直し ${i} 回）`; } } });
-        const waitAt = [[3200, 10], [8000, 20], [12800, 40]]; let wait = null; for (const [a, w] of waitAt) if (t >= a && (a === 12800 || t < a + 1600)) wait = [a, w];
-        if (t >= 12800) { st = 'dead'; lab = 'CrashLoopBackOff'; mem = 0; } else if (wait) { st = 'dead'; lab = '待っている'; mem = 0; }
+        const waitAt = [[3200, 0], [8000, 10], [12800, 20]]; let wait = null; for (const [a, w] of waitAt) if (t >= a && (a === 12800 || t < a + 1600)) wait = [a, w];
+        if (t >= 12800) { st = 'dead'; lab = 'CrashLoopBackOff'; mem = 0; } else if (wait) { st = 'dead'; lab = wait[1] ? '待っている' : '落ちた'; mem = 0; }
         // kubelet → API の書き戻し（シーケンス図の矢印と同じ時刻）
         for (const a of [1600, 6400, 11200, 12800]) if (t >= a && t < a + 1200) s += pk3([KL('n2'), top('api')], P(t, a, 1200));
         const c = slot('n2', 1); s += pod(c, 'web-c', st, { label: lab, s: nsc('n2') }); const k = UIK;
         for (const a of [1600, 6400, 11200]) if (t >= a && t < a + 1200) s += pulse(c[0], c[1], t, C.red, 30, { iso: true });
         const bx = c[0] - 60 * k, by = c[1] - 54 * nsc('n2') - 64 * k; if (!wait && t < 12800) s += R(bx, by, 120 * k, 10 * k, { r: 5 * k, fill: 'var(--ln)', stroke: 'var(--ink)', sw: k }) + R(bx, by, 120 * k * mem / 256, 10 * k, { r: 5 * k, fill: mem > 240 ? C.red : C.orange, stroke: 'none' }) + T(c[0], by - 8 * k, `メモリ ${Math.round(mem)} / 256 Mi`, { a: 'middle', size: 12.5, w: 800, mono: true, halo: true });
-        if (wait) s += clock(c[0] - 40 * k, c[1] - 80 * k, `${wait[1]} s 待つ`, wait[1] >= 40 ? C.red : C.orange);
+        if (wait) s += clock(c[0] - 40 * k, c[1] - 80 * k, wait[1] ? `${wait[1]} s 待つ` : 'すぐ起こす', wait[1] >= 20 ? C.red : C.orange);
         const X0 = 20, Y = 80; s += card(X0, Y, [['起こし直すまでの待ち（秒）', 'var(--mut)'], [''], [''], ['上限 300 s・10 分無事で戻る', 'var(--dim)']], { w: 250, lh: 26, size: 13.5 });
         const waits = [10, 20, 40, 80, 160, 300]; const tot = waits.reduce((a, b) => a + b, 0); let x = X0 + 14 * k; const ww0 = 222 * k;
         // 待ちの帯：いま待っている区間を赤く、済んだ区間をだいだい、まだの区間を薄く
-        waits.forEach((w, i) => { const ww = ww0 * w / tot; const shown = i < 3 && t >= waitAt[i][0]; const cur = !!wait && wait[1] === w; s += bar3d(x, Y + 42 * k, ww - 4 * k, 28 * k, cur ? C.red : shown ? C.orange : C.gray, { op: shown ? 1 : .3, dx: 5 * k }); if (ww > 24 * k) s += T(x + ww / 2, Y + 61 * k, w, { a: 'middle', size: 12.5, mono: true, w: 800, fill: shown ? 'var(--ink)' : 'var(--dim)' }); x += ww; });
+        waits.forEach((w, i) => { const ww = ww0 * w / tot; const shown = i < 2 && t >= waitAt[i + 1][0]; const cur = !!wait && wait[1] === w; s += bar3d(x, Y + 42 * k, ww - 4 * k, 28 * k, cur ? C.red : shown ? C.orange : C.gray, { op: shown ? 1 : .3, dx: 5 * k }); if (ww > 24 * k) s += T(x + ww / 2, Y + 61 * k, w, { a: 'middle', size: 12.5, mono: true, w: 800, fill: shown ? 'var(--ink)' : 'var(--dim)' }); x += ww; });
         return s; } },
     { kind: 'fail', short: 'ノードが消える', title: '失敗：ノードが黙ると、待ってから別の所で作り直す', cam: [0, 0, 1000, 600], layout: { etcd: [130, 135, .5], api: [350, 125, .55], ctrl: [610, 125, .56], sched: [865, 130, .48], n2: [240, 422, .66], n3: [760, 422, .66] }, links: [['etcd', 'api', 'both'], ['api', 'ctrl', 'watch']], dur: 14400,
       metrics: { want: '3', ready: '3', rs: '0 回', bo: '—' },
-      now: [[0, 'node-3 の電源が落ち、Lease が止まる'], [1600, '知らせの無い時間を数える'], [3200, '50 s に届き、NotReady にする'], [4800, 'web-b は 300 s 耐えて待つ'], [6400, '時間切れで web-b を追い出す'], [8000, 'controller が Pod の紙を作る'], [9600, 'scheduler が web-e を node-2 に'], [11200, 'kubelet が web-e を起こす'], [12800, 'web-e が Ready になる']],
-      paras: [p('node-3 の kubelet は、何秒かごとに <b>Lease</b>（生きている印）を書く。電源が落ちると、それが止まる。', 0), p('controller-manager の中の係が、知らせの無い時間を数える。', 1600), p('決まった時間に届くと、node-3 を <b>NotReady</b> にする。そして「近寄るな」の印 <b>taint</b> を付ける。', 3200), p('Pod は、この印にしばらく耐える。すぐ消すと、一時的な切断でも作り直してしまうため。', 4800), p('待ちが過ぎると、web-b は追い出される。', 6400), p('ReplicaSet の係が「足りない」と見て、Pod の紙を作る。', 8000), p('scheduler が node-2 に置き、node-2 の kubelet が起こす。', 9600), p('web-e が Ready になり、数が元に戻る。', 12800)], deep: '<p>数える時間は node-monitor-grace-period（既定 50 s。v1.32 から。v1.31 までは 40 s）。付く taint は <code>node.kubernetes.io/unreachable:NoExecute</code> で、Pod は既定で 300 s 耐える（tolerationSeconds）。作り直しまでは 50 s ＋ 300 s ＋ 起こす時間で、約 6 分。</p>', 
-      callout: ['代償', '設定を変えない時の値（既定）のままだと、ノードが止まってから作り直しまで<b>約 6 分</b>。速くしたいなら、耐える時間を短くする。ただし短すぎると、一時的な切断でも動いてしまう。'], 
+      now: [[0, 'node-3 の電源が落ち、Lease が止まる'], [1600, '知らせの無い時間を数える'], [3200, '決まった時間に届き、NotReady にする'], [4800, 'web-b はしばらく残って待つ'], [6400, '時間切れで web-b を追い出す'], [8000, 'controller が Pod の紙を作る'], [9600, 'scheduler が web-e を node-2 に'], [11200, 'kubelet が web-e を起こす'], [12800, 'web-e が Ready になる']],
+      paras: [p('node-3 の kubelet は、何秒かごとに <b>Lease</b>（生きている印）を書く。電源が落ちると、それが止まる。', 0), p('controller-manager の中の、ノードを見張る係が、知らせの無い時間を数える。', 1600), p('知らせの無い時間が決まった長さを超えると、node-3 を <b>NotReady</b>（使えない）にする。そして「近寄るな」の印 <b>taint</b> を付ける。', 3200), p('Pod は、この印にしばらく耐える。すぐ消すと、一時的な切断でも作り直してしまうため。', 4800), p('待ちが過ぎると、web-b は追い出される。', 6400), p('ReplicaSet の係が「足りない」と見て、Pod の紙を作る。', 8000), p('scheduler が node-2 に置き、node-2 の kubelet が起こす。', 9600), p('web-e が Ready になり、数が元に戻る。', 12800)], deep: '<p>数える時間は node-monitor-grace-period（既定 50 s。v1.32 から。v1.31 までは 40 s）。付く taint は <code>node.kubernetes.io/unreachable:NoExecute</code> で、Pod は既定で 300 s 耐える（tolerationSeconds）。作り直しまでは 50 s ＋ 300 s ＋ 起こす時間で、約 6 分。</p>', 
+      callout: ['代償', '設定を変えない時の値（既定）のままだと、NotReady まで待ち、さらに耐える時間を待つ。ノードが止まってから作り直しまで、合わせて<b>約 6 分</b>。速くしたいなら、耐える時間を短くする。ただし短すぎると、一時的な切断でも動いてしまう。'], 
       changes: [['~', 'node-3：Ready → NotReady'], ['-', 'web-b を追い出した'], ['+', 'web-e を node-2 に作った']],
       draw(t) { const nr = t >= 3200; let s = base({ t, names: SHORT, links: this.links, hl: t >= 1600 && t < 4800 ? ['ctrl'] : t >= 6400 && t < 9600 ? ['ctrl'] : t >= 9600 && t < 11200 ? ['sched'] : t >= 11200 ? ['kn2'] : [], act: t >= 3200 && t < 4400 ? ['ctrl', 'api'] : t >= 8000 && t < 9200 ? ['ctrl', 'api'] : null, notReady: nr ? ['n3'] : [], cpuAdd: { n2: .5 + (t >= 10800 ? .25 : 0), n3: t < 7600 ? .25 : 0 } });
         s += pod(slot('n2', 0), 'web-a', 'ready', { s: nsc('n2') }) + pod(slot('n2', 1), 'web-c', 'ready', { s: nsc('n2') });
@@ -199,8 +199,8 @@
     { kind: 'ops', short: 'describe', title: '運用：describe の Events を、出した部品に結ぶ', cam: [0, 0, 1000, 600], layout: { api: [560, 120, .55], sched: [840, 130, .6], n2: [700, 395, .8] }, links: [], dur: 9600,
       metrics: { want: '3', ready: '2', rs: '2 回', bo: '40 s' },
       now: [[0, 'Scheduled は scheduler が出した'], [1600, 'Pulling は kubelet が出した'], [3200, 'Created も kubelet'], [4800, 'Started も kubelet'], [6400, 'BackOff も kubelet が出した'], [8000, '原因は Last State：OOMKilled']],
-      paras: [p('Pod を詳しく見ると出る <b>Events</b> は、<b>どの部品が</b>何をしたかの記録。各行の From の欄には、記録を出した部品の名前がある。それを見ると、図のどこで起きたかが分かる。Scheduled は scheduler が出した。', 0), p('Pulling・Created・Started は、node-2 の kubelet が出した。', 1600), p('BackOff も kubelet。待ち時間を延ばして起こし直している。', 6400), p('原因は Events ではなく、その上の <b>Last State</b>（前に止まった時の様子）にある。ここに OOMKilled とあれば、上限の問題だと分かる。', 8000)], deep: '<p>打つのは <code>kubectl describe pod web-c</code>。Last State は <code>Terminated ・ Reason: OOMKilled ・ Exit Code: 137</code>。前のログは <code>kubectl logs web-c --previous</code>。ふるいの理由（Pending）や、イメージ・ボリューム・CNI の問題（ContainerCreating）も Events に出る。</p>', 
-      callout: ['目安', 'Pending（置き場が決まらない）のまま → scheduler の Events を見る。ContainerCreating（起こしている途中）のまま → kubelet を見る。起こし直しを繰り返す → Last State と前のログを見る。'], 
+      paras: [p('kubectl describe で Pod を詳しく見ると、<b>Events</b> が出る。<b>どの部品が</b>何をしたかの記録だ。各行の From（出した者）の欄に、部品の名前がある。それを見ると、図のどこで起きたかが分かる。Scheduled は scheduler が出した。', 0), p('Pulling・Created・Started は、node-2 の kubelet が出した。順に、イメージを取る・コンテナを作った・起こした、の意味。', 1600), p('BackOff も kubelet。待ち時間を延ばして起こし直している。', 6400), p('原因は Events ではなく、その上の <b>Last State</b>（前に止まった時の様子）にある。ここに OOMKilled とあれば、上限の問題だと分かる。', 8000)], deep: '<p>打つのは <code>kubectl describe pod web-c</code>。Last State は <code>Terminated ・ Reason: OOMKilled ・ Exit Code: 137</code>。前のログは <code>kubectl logs web-c --previous</code>。ふるいの理由（Pending）や、イメージ・ボリューム・CNI の問題（ContainerCreating）も Events に出る。</p>', 
+      callout: ['目安', '状態が Pending（置き場が未定）のまま → scheduler の Events を見る。ContainerCreating（起こしている途中）のまま → kubelet を見る。起こし直しを繰り返す → Last State と、前に落ちたコンテナが出した記録（ログ）を見る。'], 
       changes: [['+', 'Events と部品の対応']],
       draw(t) { let s = base({ t, links: this.links, hl: t < 1600 ? ['sched'] : ['kn2'], cpuAdd: { n2: .5 } }); s += pod(slot('n2', 0), 'web-a', 'ready', { s: nsc('n2'), label: '' }) + pod(slot('n2', 1), 'web-c', 'dead', { label: 'CrashLoopBackOff', s: nsc('n2') });
         const rows = [['Last State: Terminated', C.red, 8000], ['  Reason:    OOMKilled', C.red, 8000, 'pod'], ['  Exit Code: 137', C.red, 8000], ['Events:', '#9aa3b2', 0], ['Scheduled  default-scheduler', '#9fd3a8', 0, 'sched'], ['Pulling    kubelet', '#9fd3a8', 1600, 'k'], ['Created    kubelet', '#9fd3a8', 3200, 'k'], ['Started    kubelet', '#9fd3a8', 4800, 'k'], ['BackOff    kubelet', '#f2a7a7', 6400, 'k']];
@@ -209,8 +209,8 @@
         rows.forEach(([a, c, at, tgt], i) => { if (tgt && t >= at) { const to = tgt === 'sched' ? top('sched', 0) : tgt === 'k' ? KL('n2') : slot('n2', 1); const y = Y + (9 + (i + 1) * 28 - 9) * k; const later = rows.some((r, j) => j !== i && r[3] && r[2] > at && t >= r[2]); s += line(partial([[X + 290 * k, y], to], P(t, at, 1200)), { c: c === '#f2a7a7' || c === C.red ? C.red : C.orange, w: 2, dash: '5 4', op: later ? .35 : 1 }); } });
         return s; } },
     { kind: 'sum', short: 'まとめ', title: 'まとめ：3 つのループが差を埋め続ける', cam: [0, 0, 1000, 600], layout: { kubectl: [90, 135, .5], api: [350, 130, .55], etcd: [170, 262, .42], ctrl: [830, 125, .55], sched: [610, 262, .45], n2: [250, 440, .6], n3: [750, 440, .6] }, links: [['kubectl', 'api'], ['api', 'etcd', 'both'], ['api', 'ctrl', 'watch'], ['api', 'sched', 'watch']], dur: 8000,
-      now: [[0, '書く：kubectl → API → etcd'], [1600, '回る 1：controller が数を合わせる'], [3200, '回る 2：scheduler が置き場を決める'], [4800, '回る 3：kubelet が起こして見張る']],
-      paras: [p('<b>書く</b>：kubectl → apiserver → etcd。望む状態を帳簿に書くだけ。', 0), p('<b>回る</b>：3 つのループ。controller は数を合わせる。scheduler は置き場を決める。kubelet は起こして見張る。どれも API の watch で観て、比べて、差だけ動く。', 1600), p('<b>落ちたら</b>：コンテナは、kubelet が待ちを延ばしつつ起こし直す。ノードが黙ったら、待ってから追い出し、別のノードで作り直す。', 4800)], deep: '<p>ノードは 50 s（v1.32 から）で NotReady、300 s で追い出し、ReplicaSet が作り直す。</p>', 
+      now: [[0, '書く：kubectl → 受付 → etcd'], [1600, '回る 1：controller が数を合わせる'], [3200, '回る 2：scheduler が置き場を決める'], [4800, '回る 3：kubelet が起こして見張る']],
+      paras: [p('<b>書く</b>：kubectl → apiserver → etcd。望む状態を帳簿に書くだけ。', 0), p('<b>回る</b>：3 つのループ。controller は数を合わせる。scheduler は置き場を決める。kubelet は起こして見張る。どれも受付（apiserver）を watch で観て、比べて、差だけ動く。', 1600), p('<b>落ちたら</b>：コンテナは、kubelet が待ちを延ばしつつ起こし直す。ノードが黙ったら、待ってから追い出し、別のノードで作り直す。', 4800)], deep: '<p>ノードは 50 s（v1.32 から）で NotReady、300 s で追い出し、ReplicaSet が作り直す。</p>', 
       callout: ['教えるとき', '「誰が命令したか」ではなく「どのループが差を見たか」で考えると、障害の Events が読める。'],
       changes: [['+', '書く・回る・落ちたら']],
       draw(t) { const hl = t < 1600 ? ['kubectl', 'api', 'etcd'] : t < 3200 ? ['ctrl'] : t < 4800 ? ['sched'] : ['kn2', 'kn3']; let s = base({ t, links: this.links, hl, names: { kubectl: [OB.kubectl.f, ''], etcd: [OB.etcd.f, ''], api: [OB.api.f, ''], sched: [OB.sched.f, ''] }, act: t < 1200 ? ['kubectl', 'api'] : t >= 1600 && t < 2800 ? ['api', 'ctrl'] : t >= 3200 && t < 4400 ? ['api', 'sched'] : null, cpuAdd: { n2: .5, n3: .25 } }); s += startPods();
@@ -284,12 +284,12 @@
     cluster: { t: 'クラスタ', m: ['クラスタ'], d: '何台ものノードと、それをまとめて管理する部品の集まり。' },
     k8s: { t: 'Kubernetes', m: ['Kubernetes'], d: 'たくさんのサーバの上で、コンテナを決めた数だけ動かし続けてくれる仕組み。落ちたら勝手に戻す。' },
     kubectl: { t: 'kubectl', m: ['kubectl'], d: 'Kubernetes に命令を送るための道具（コマンド）。あなたの端末で打つ。' },
-    yaml: { t: 'YAML（web.yaml）', m: ['YAML', 'web.yaml'], d: '設定を書くための書き方の一つ。ここでは「web を 3 つ動かしたい」という望みを書いた紙（ファイル）。' },
+    yaml: { t: 'YAML（web.yaml）', m: ['YAML', 'web.yaml'], d: '設定を書くための書き方の一つ。ここでは Deployment の紙に「web を 3 つ動かしたい」と書いたファイル。' },
     apply: { t: 'apply', m: ['apply'], d: '「この紙に書いた通りの状態にして」という kubectl の命令。' },
     desired: { t: '望む状態', m: ['望む状態'], d: '「こうなっていてほしい」という目標（例：web が 3 つ）。今の状態とずれていたら、Kubernetes が直す。' },
     deploy: { t: 'Deployment', m: ['Deployment'], d: '「このアプリを何個動かすか・どう入れ替えるか」を書く設定の種類。' },
     replicas: { t: 'replicas', m: ['replicas', '望む数'], d: '同じ Pod をいくつ動かすかの数。ここでは 3。' },
-    rs: { t: 'ReplicaSet', m: ['ReplicaSet'], d: 'Pod の数を replicas に合わせ続ける係の設定。Deployment が作る。' },
+    rs: { t: 'ReplicaSet', m: ['ReplicaSet'], d: 'Pod の数を replicas に合わせ続ける係の設定。Deployment の係が作る。' },
     api: { t: 'kube-apiserver', m: ['apiserver'], d: 'Kubernetes のただ 1 つの受付。命令も状態の読み書きも、全部ここを通る。' },
     etcd: { t: 'etcd', m: ['etcd'], d: '望む状態と今の状態を記録しておく帳簿（データベース）。apiserver だけが直接さわる。' },
     sched: { t: 'kube-scheduler', m: ['scheduler'], d: '置き場所が決まっていない Pod を見つけて、どのノードで動かすかを決める係。' },
@@ -298,16 +298,16 @@
     loop: { t: '制御ループ', m: ['ループ'], d: '「観る → 比べる → 差を埋める」を繰り返し続ける仕組み。Kubernetes の部品はみなこの形。' },
     watch: { t: 'watch', m: ['watch'], d: '「変わったらすぐ知らせて」と頼んでおく仕組み。部品は apiserver に頼み、知らせが来たら動く。' },
     cpu: { t: 'CPU 要求', m: ['CPU', '要求', 'requests'], d: '「この Pod は計算の力をこれだけ使う」という予約。scheduler はこの合計で入るかを判断する。' },
-    mem: { t: 'メモリ上限（limits）', m: ['メモリ上限', 'メモリの上限', 'limits', '上限 256'], d: '「この Pod はメモリをここまでしか使ってはいけない」という線。超えると強制的に止められる。' },
+    mem: { t: 'メモリ上限（limits）', m: ['メモリ上限', 'メモリの上限', 'limits', '上限 256'], d: '「このコンテナはメモリをここまでしか使ってはいけない」という線。超えると強制的に止められる。' },
     mib: { t: 'Mi・Gi', m: ['Mi', 'Gi'], d: 'メモリの量の単位で、読みはメビとギビ。1 メビは 1,048,576 バイト、1 ギビはその 1,024 倍。' },
     oom: { t: 'OOMKilled', m: ['OOMKilled', 'OOM'], d: 'メモリ不足（Out Of Memory）で、カーネルにプロセスを強制終了された状態。' },
     exitcode: { t: '終了コード', m: ['終了コード', 'exit', 'Exit Code'], d: 'プロセスが終わる時に残す番号。0 は正常、137 は外から強制終了（SIGKILL）された印。' },
     backoff: { t: 'CrashLoopBackOff', m: ['CrashLoopBackOff', 'BackOff', '再試行'], d: '落ちては起こし直すのを繰り返しているので、次に起こすまで待っている状態の名前。原因ではない。' },
-    ready: { t: 'Ready', m: ['Ready'], d: '起動して検査（readiness probe）にも通り、客を受けてよい状態。' },
+    ready: { t: 'Ready', m: ['Ready'], d: '起動して、検査を決めていればそれにも通り、客を受けてよい状態。' },
     probe: { t: 'readiness probe', m: ['readiness probe', 'readiness', 'probe'], d: 'kubelet が「客を受けられるか」を定期的に確かめる検査（例：GET /healthz）。' },
     image: { t: 'イメージ', m: ['イメージ', 'nginx'], d: 'コンテナの元になる、アプリ一式を固めたファイル。ここから起動する。' },
     taint: { t: 'taint', m: ['taint'], d: 'ノードに付ける「近寄るな」の印。NotReady のノードには自動で付き、Pod が追い出される。' },
-    notready: { t: 'NotReady', m: ['NotReady'], d: 'ノードから生きている知らせが届かなくなった状態。' },
+    notready: { t: 'NotReady', m: ['NotReady'], d: 'ノードが Pod を受けられないと見なされた状態。知らせが途絶えた時のほか、kubelet が不調を伝えた時も出る。' },
     events: { t: 'Events', m: ['Events', 'describe'], d: 'どの部品が何をしたかの記録。kubectl の「詳しく見る」命令で読める。' },
     runtime: { t: 'containerd', m: ['containerd', 'コンテナランタイム'], d: 'ノードの上でコンテナを実際に起こす係。kubelet から頼まれて動く。' },
     cri: { t: 'CRI', m: ['CRI'], d: 'kubelet がコンテナを起こす係に頼む時の決まった話し方。' },
@@ -324,9 +324,9 @@
   const INTRO = { kind: 'intro', short: '言葉', title: '始める前に：言葉をそろえる', cam: [0, 0, 1000, 600], dur: 7200,
     layout: { kubectl: [150, 430, .9], api: [460, 440, .85], n2: [790, 440, .62] }, links: [['kubectl', 'api'], ['api', 'n2']],
     metrics: { want: '3', ready: '3', rs: '0 回', bo: '—' },
-    terms: ['server', 'container', 'pod', 'node', 'cluster', 'k8s', 'kubectl', 'apply', 'yaml', 'desired', 'replicas'],
+    terms: ['server', 'container', 'pod', 'node', 'cluster', 'k8s', 'kubectl', 'apply', 'yaml', 'deploy', 'desired', 'replicas'],
     now: [[0, 'kubectl は命令を送る道具'], [1600, 'apply は書いた通りにして'], [3200, '-f はファイルから読む'], [4800, 'web.yaml は望む状態の紙']],
-    paras: [p('このレッスンは、サーバの上でアプリを動かし続ける仕組み Kubernetes の中身を追う。あなたは<b>望む状態</b>を紙（YAML）に書き、上の黒い札の<b>コマンド</b>で渡すだけ。毎日打つ形なので、最初に部分ごとの意味をそろえる。', 0), p('アプリは<b>コンテナ</b>という箱に入れて動かす。', 1600), p('Kubernetes はコンテナを <b>Pod</b>（図の六角の柱）という単位で扱う。Pod は<b>ノード</b>（サーバ・緑の台）の上で動く。どこで動かすかは Kubernetes が決める。', 3200), p('図の真ん中の六角の台が、Kubernetes の受付。右の台がノードで、上に Pod が乗っている。', 4800)], deep: '<p>打つ形は <code>kubectl apply -f web.yaml</code>。-f は「このファイルから読む」の意味。web.yaml には <code>replicas: 3</code>（web を 3 つ）と書く。</p>', 
+    paras: [p('このレッスンは、サーバの上でアプリを動かし続ける仕組み Kubernetes の中身を追う。あなたは<b>望む状態</b>を紙（YAML）に書き、上の黒い札の<b>コマンド</b>で渡すだけ。毎日打つ形なので、最初に部分ごとの意味をそろえる。', 0), p('アプリは<b>コンテナ</b>という箱に入れて動かす。', 1600), p('Kubernetes はコンテナを <b>Pod</b>（図の六角の柱）という単位で扱う。Pod は<b>ノード</b>（サーバ・緑の台）の上で動く。どこで動かすかは Kubernetes が決める。', 3200), p('図の真ん中の、平たく大きな六角の台が Kubernetes の受付。Pod の細い柱とは別の物。右の台がノードで、上に Pod が乗っている。', 4800)], deep: '<p>打つ形は <code>kubectl apply -f web.yaml</code>。-f は「このファイルから読む」の意味。web.yaml には <code>replicas: 3</code>（web を 3 つ）と書く。</p>', 
     callout: ['たとえると', 'あなたは店長。YAML は「棚に商品を 3 つ並べておいて」というメモ。Kubernetes は店員たちで、減ったら補充し、棚が壊れたら別の棚に並べ直す。'], 
     changes: [['+', '登場する物：kubectl・Kubernetes の受付・ノード・Pod']],
     draw(t) { let s = base({ t, links: this.links, hl: ['api'], noCpu: true, names: { api: ['Kubernetes の受付', 'kube-apiserver'], kubectl: ['kubectl', '命令を送る道具'] } }); s += pod(slot('n2', 0), 'Pod', 'ready', { s: nsc('n2'), label: '' }) + pod(slot('n2', 1), 'Pod', 'ready', { s: nsc('n2'), label: '' }) + pod(slot('n2', 3), 'Pod', 'ready', { s: nsc('n2'), label: '' });
@@ -339,12 +339,12 @@
   const LN = { kubectl: ['kubectl', C.gray], api: ['API', C.teal], etcd: ['etcd', C.purple], ctrl: ['controller', C.blue], sched: ['scheduler', C.blue], kl: ['kubelet', C.green] };
   const m = (from, to, label, step, at, d) => ({ from: LN[from][0], to: LN[to][0], label, step, at, c: LN[from][1], d });
   const seq = { lanes: Object.values(LN), msgs: [
-    { ...m('kl', 'api', 'web-a 落ちた', 1, 0, 'node-2 の kubelet が、web-a が落ちたと API に書く'), only: true }, { ...m('api', 'ctrl', 'watch', 1, 1600, 'controller が watch で知り、望む 3・今 2 の差を見つける'), only: true }, { ...m('ctrl', 'api', 'Pod を作る', 1, 3200, 'controller が差の 1 つ分、Pod の紙を API に書く'), only: true }, { ...m('sched', 'api', 'bind web-d', 1, 4800, 'scheduler が web-d の置き場を node-3 と書く'), only: true }, { ...m('kl', 'api', 'Ready', 1, 6400, 'node-3 の kubelet が web-d を起こし、Ready と書く'), only: true },
+    { ...m('kl', 'api', 'web-a 追い出し', 1, 0, 'node-2 の kubelet が web-a を追い出し、API に書く'), only: true }, { ...m('api', 'ctrl', 'watch', 1, 1600, 'controller が watch で知り、望む 3・今 2 の差を見つける'), only: true }, { ...m('ctrl', 'api', 'Pod を作る', 1, 3200, 'controller が差の 1 つ分、Pod の紙を API に書く'), only: true }, { ...m('sched', 'api', 'bind web-d', 1, 4800, 'scheduler が web-d の置き場を node-3 と書く'), only: true }, { ...m('kl', 'api', 'Ready', 1, 6400, 'node-3 の kubelet が web-d を起こし、Ready と書く'), only: true },
     m('kubectl', 'api', 'apply', 2, 0, 'kubectl が web.yaml を HTTP で送る'), m('api', 'api', '認証・認可', 2, 1600, 'API の中で、認証・認可・受付制御を通す'), m('api', 'etcd', '書く', 2, 3200, 'API が望む状態を etcd に書く'), m('api', 'kubectl', '201 Created', 2, 4800, '書けたという返事。まだ何も動いていない'),
     m('api', 'ctrl', 'watch', 3, 0, 'controller は watch で変化の知らせを受ける'), m('ctrl', 'api', 'ReplicaSet', 3, 1600, 'Deployment の controller が ReplicaSet を書く'), m('ctrl', 'ctrl', '比べる 3:0', 3, 3200, 'ReplicaSet の controller が、望む 3・今 0 と比べる'), m('ctrl', 'api', 'Pod × 3', 3, 4800, '望む 3・今 0 の差だけ、Pod の紙を書く'),
     m('api', 'sched', 'watch', 4, 0, 'scheduler は watch で置き場未定の Pod を知る'), m('sched', 'sched', 'ふるい', 4, 1600, 'CPU が足りない node-1 を外す'), m('sched', 'api', 'bind web-a', 4, 3200, 'web-a の nodeName を node-2 と書く'), m('sched', 'api', 'bind web-b', 4, 4800, 'web-b の nodeName を node-3 と書く'), m('sched', 'api', 'bind web-c', 4, 6400, 'web-c の nodeName を node-2 と書く'),
     m('api', 'kl', 'watch', 5, 0, 'kubelet は watch で自分宛ての Pod を知る'), m('kl', 'kl', '① sandbox', 5, 1600, 'sandbox を作り、CNI から IP をもらう'), m('kl', 'kl', '② イメージ', 5, 3200, 'イメージ nginx:1.27 を取る'), m('kl', 'kl', '③ 起こす', 5, 4800, 'コンテナを起こす（Running）'), m('kl', 'kl', '④ probe', 5, 6400, 'readiness probe（GET /healthz）が通る'), m('kl', 'api', 'Ready', 5, 8000, 'kubelet が起こした Pod の状態を書き戻す'),
-    m('kl', 'api', 'OOMKilled', 6, 1600, 'kubelet が、上限で殺されたと書く'), m('kl', 'kl', '10 s 待つ', 6, 3200, '起こし直す前に 10 s 待つ'), m('kl', 'kl', '起こし直す', 6, 4800, '10 s 待ってから起こし直す（1 回目）'), m('kl', 'api', 'OOMKilled 2', 6, 6400, '起こし直したが、また上限で殺された'), m('kl', 'kl', '20 s 待つ', 6, 8000, '待ちは倍の 20 s'), m('kl', 'kl', '起こし直す 2', 6, 9600, '20 s 待ってから起こし直す（2 回目）'), m('kl', 'api', 'OOMKilled 3', 6, 11200, '3 回目も上限で殺された'), m('kl', 'api', 'BackOff', 6, 12800, 'CrashLoopBackOff：次は 40 s 待つ'),
+    m('kl', 'api', 'OOMKilled', 6, 1600, 'kubelet が、上限で殺されたと書く'), m('kl', 'kl', 'すぐ起こす', 6, 3200, '1 回目は待たずに起こし直す'), m('kl', 'kl', '起こし直す', 6, 4800, 'web-c がまた動き出す（1 回目）'), m('kl', 'api', 'OOMKilled 2', 6, 6400, '起こし直したが、また上限で殺された'), m('kl', 'kl', '10 s 待つ', 6, 8000, '2 回目からは待つ。初めは 10 s'), m('kl', 'kl', '起こし直す 2', 6, 9600, '10 s 待ってから起こし直す（2 回目）'), m('kl', 'api', 'OOMKilled 3', 6, 11200, '3 回目も上限で殺された'), m('kl', 'api', 'BackOff', 6, 12800, 'CrashLoopBackOff：次は倍の 20 s 待つ'),
     { ...m('kl', 'api', 'Lease', 7, 0, '数秒ごとの生きている印。電源が落ちて届かない'), lost: true }, m('ctrl', 'ctrl', '数える 50 s', 7, 1600, 'node controller が、知らせの無い時間を数える'), m('ctrl', 'api', 'NotReady', 7, 3200, '50 s に届き、node-3 を NotReady にし taint を付ける'), m('ctrl', 'api', '追い出す', 7, 6400, '300 s 耐えても戻らないので web-b を追い出す'), m('ctrl', 'api', 'Pod を作る', 7, 8000, 'ReplicaSet の controller が Pod の紙を作り直す'), m('sched', 'api', 'bind web-e', 7, 9600, '作り直した Pod を node-2 に結ぶ'), m('kl', 'kl', '起こす', 7, 11200, 'node-2 の kubelet が web-e を起こす'), m('kl', 'api', 'Ready', 7, 12800, 'web-e が Ready になったと書き戻す')
   ], marks: [] };
   // 運用（8）とまとめ（9）：いまのステップに矢印が無いので、前の矢印を指す。番号は名前から引く
@@ -353,7 +353,7 @@
     { step: 8, at: 0, msg: mi(4, 'bind web-c') }, { step: 8, at: 1600, msg: mi(5, '② イメージ') }, { step: 8, at: 3200, msg: mi(5, '③ 起こす') }, { step: 8, at: 4800, msg: mi(5, '③ 起こす') }, { step: 8, at: 6400, msg: mi(6, 'BackOff') }, { step: 8, at: 8000, msg: mi(6, 'OOMKilled') },
     { step: 9, at: 0, msg: mi(2, 'apply') }, { step: 9, at: 1600, msg: mi(3, 'Pod × 3') }, { step: 9, at: 3200, msg: mi(4, 'bind web-a') }, { step: 9, at: 4800, msg: mi(5, 'Ready') }
   ];
-  LESSONS.push({ terms: TERMS, termAlias: TALIAS, id: 'k8s-101', bridge: [{ id: 'ctr-001', t: 'イメージから動かす', lines: ['前のレッスンで、イメージからコンテナを 1 つ動かした。', 'ここでは、たくさんのコンテナを動かし続ける仕組みを見る。'] }], tab: 'Kubernetes（制御ループ）', color: C.teal, kick: 'コンテナ基盤 ・ 段 2（仕組み）・ 見せ方：クラスタと制御ループ', title: 'Pod が落ちても戻るのはなぜか',
+  LESSONS.push({ terms: TERMS, termAlias: TALIAS, id: 'k8s-101', bridge: [{ id: 'ctr-001', t: 'イメージから動かす', lines: ['前のレッスンで、イメージ（アプリを固めた元の型）からコンテナを 1 つ動かした。', 'ここでは、たくさんのコンテナを動かし続ける仕組みを見る。'] }], tab: 'Kubernetes（制御ループ）', color: C.teal, kick: 'コンテナ基盤 ・ 段 2（仕組み）・ 見せ方：クラスタと制御ループ', title: 'Pod が落ちても戻るのはなぜか',
     goal: '望む状態・3 つのループ・待ち時間の伸び方で、Pod の起動と復旧を説明し、Events から原因の部品を当てられる',
     metrics: [{ k: 'want', label: '望む数' }, { k: 'ready', label: 'Ready' }, { k: 'rs', label: '再起動' }, { k: 'bo', label: '次の再試行' }],
     legend: [['Ready', C.green], ['起動中', C.orange], ['落ちた', C.red], ['置き場未定の紙', C.purple], ['他の Pod', C.gray]], scene: true, steps, seq, lab, tr, quiz, drawQuiz, quizCam: [0, 0, 1000, 600], quizLayout: { kubectl: [120, 330, .72], api: [330, 190, .72], etcd: [560, 330, .72], sched: [770, 180, .72], ctrl: [860, 430, .66] }, note: 'Kubernetes は命令でなく、望む状態と今の差を 3 つのループが埋め続ける' });

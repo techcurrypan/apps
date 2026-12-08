@@ -283,6 +283,32 @@ describe('検査 57〜62（初心者から。explanation-standard.md 第 13 章�
 		});
 		expect(run(deepOk)).toEqual([]);
 	});
+	it('59・60：図の実況（now）も「はじめて」。数を数え、言葉は本文・題でこのステップまでに出た物だけ', () => {
+		const n = raw({
+			steps: [
+				raw().steps[0]!,
+				{ ...ok.steps[1]!, paras: [{ h: '3 回やる。', at: 0 }], now: [[0, '10 秒待つ']] }
+			]
+		});
+		expect(run(n).map((m) => m.check)).toContain(59);
+		const intro0 = { ...raw().steps[0]!, terms: ['js', 'arr', 'heap'] };
+		const w = raw({
+			steps: [intro0, { ...ok.steps[1]!, now: [[0, '言葉w1 が動く']] }]
+		});
+		expect(
+			run(w)
+				.filter((m) => m.check === 60)
+				.map((m) => m.msg)
+				.join()
+		).toContain('実況');
+		const wOk = raw({
+			steps: [
+				intro0,
+				{ ...ok.steps[1]!, paras: [{ h: '言葉w1 を使う。', at: 0 }], now: [[0, '言葉w1 が動く']] }
+			]
+		});
+		expect(run(wOk)).toEqual([]);
+	});
 	it('59：数が 2 つ以上・コードがある（中身までは数えない）', () => {
 		const n = raw({
 			steps: [raw().steps[0]!, { ...ok.steps[1]!, paras: [{ h: 'まず 3 回、次に 2 回。', at: 0 }] }]

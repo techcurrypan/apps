@@ -5,6 +5,12 @@
 
 | 日付 | レッスン・場所 | 誤り | 正しい形 | 出典（版・確認日） | 直したコミット |
 |---|---|---|---|---|---|
+| 2026-12-09 | k8s-101 失敗：メモリ上限（図・中身まで・シーケンス図） | 「kubelet は 10 s 待ってから 1 回目を起こし直す」（待ち 10 → 20 → 40 s） | 1 回目に落ちた時は待たずに起こし直し、2 回目から 10 s・20 s… と待つ（初めて落ちた時は back-off の記録が無いので待たない） | Kubernetes v1.32.0 `pkg/kubelet/kuberuntime/kuberuntime_manager.go` の doBackOff と `client-go/util/flowcontrol/backoff.go` の IsInBackOffSince・Next（2026-12-09 確認） | この行と同じコミット |
+| 2026-12-09 | k8s-101 置き場（scheduler） | 「node-1 は CPU が足りないので外れる」 | ふるいが見るのは CPU の予約（requests）の合計。実際に使っている量は見ない | kubernetes.io「Resource Management for Pods and Containers」（2026-12-09 確認） | この行と同じコミット |
+| 2026-12-09 | k8s-101 問題 | 「web-a が落ちる → 別のノードに新しい Pod」 | コンテナが落ちただけなら kubelet が同じ Pod の中で起こし直す。新しい Pod ができるのは Pod が消された・追い出された時（ここではノードのメモリ不足で追い出された） | kubernetes.io「Pod Lifecycle」「Node-pressure Eviction」（2026-12-09 確認） | この行と同じコミット |
+| 2026-12-09 | k8s-101 言葉（NotReady・Ready・メモリ上限） | NotReady は「知らせが届かなくなった状態」だけ・Ready は必ず検査に通る・上限は「この Pod は」 | NotReady は kubelet が不調を伝えた時も出る。検査を決めていなければ起きた時に Ready。上限はコンテナごと | kubernetes.io「Nodes」の Conditions・「Pod Lifecycle」の Container probes（2026-12-09 確認） | この行と同じコミット |
+| 2026-12-09 | net-005 失敗：RST（囲み）・返事が無い・curl -v | 「すぐ断られたらポート違い」と言い切っていた | RST はそのポートで待つプログラムがいない時に返る。番号の打ち間違いのほか、サーバーのプログラムが止まっている時も同じ | RFC 9293 3.10.7.1・libcurl-errors の CURLE_COULDNT_CONNECT（2026-12-09 確認） | この行と同じコミット |
+| 2026-12-09 | net-005 言葉（TIME-WAIT・ポート）・curl -v | TIME-WAIT を「最後の ACK を送った後」・「Web は普通 80 番」・「Connected は 3 回が終わった所」 | 相手の FIN を受けて最後の ACK を返す時に TIME-WAIT に入る。http:// は 80、https:// は 443。Connected はクライアントが ESTABLISHED になり ACK を送った時 | RFC 9293 3.10.7.4・RFC 9110 4.2.1・4.2.2（2026-12-09 確認） | この行と同じコミット |
 | 2026-12-08 | net-005 返事が無い | 「SYN を送り直す待ちは、送り直すたびに倍に延びる」（最初から倍） | 今の Linux（6.5 以降）は `tcp_syn_linear_timeouts`（既定 4）の回数だけ約 1 秒のまま送り直し、その後に倍：1, 1, 1, 1, 1, 2, 4… 秒 | docs.kernel.org の ip-sysctl（2026-12-08 確認）・コミット ccce324d（2023-05、Linux 6.5） | `51456cb` |
 | 2026-12-08 | net-005 つなぐ | curl の待ちが終わるのが、サーバーが ESTABLISHED になった時に見えた | poll() が戻るのは、SYN-ACK を受けてクライアントが ESTABLISHED になった時（Linux の tcp_finish_connect()） | RFC 9293 3.3.2・curl 8.5.0（2026-12-08 確認） | `51456cb` |
 | 2026-12-08 | sta-019 崩れる時 | 「± 1.96 SE で幅を出すと、外れる確率は 5% にならない」 | n = 2 の幅は −1.5〜9.5 分で、外れる日は合わせて約 4.9%（左 0%・右 4.9%）。崩れるのは、両側に 2.5% ずつ分かれるという前提 | 計算（2 人の平均は形 2・尺度 2 のガンマ分布。P(X > 9.54) = e^(−4.77)(1 + 4.77) ≈ 0.049）。2026-12-08 | この行と同じコミット |

@@ -309,8 +309,10 @@ export function checkPlain(r: RawLesson, o: PlainOptions, add: AddFile): void {
 			if (dr > 0.5)
 				add(58, where(i), `中身までの漢字の割合が ${Math.round(dr * 100)}%。50% 以下にする`);
 		}
-		// 59：数は 1 つまで。式・コードは 0
-		const nums = numberCount(noCode);
+		// 図の実況（now）も「はじめて」の層（13.1）。画面では実況の言葉に説明が出ないので、言葉は本文・題で先に出す
+		const nowTx = (s.now ?? []).map((e) => e[1]);
+		// 59：数は 1 つまで（実況の数も入れる）。式・コードは 0
+		const nums = numberCount([noCode, ...nowTx].join('\n'));
 		if (nums > 1) add(59, where(i), `数が ${nums} 個。1 つまでにして、残りは中身までへ`);
 		// 言葉の一覧にある名前（SYN-ACK・FIN-WAIT-1 など）と、英数字を - でつないだ名前（web-a・node-2 など。初めの塊は 2 字以上）は
 		// 式ではないので、式の数え方から外す（括弧や = を含む名前は外さない）
@@ -328,6 +330,27 @@ export function checkPlain(r: RawLesson, o: PlainOptions, add: AddFile): void {
 			const t = terms.find((t) => t.m.some((m) => m === w || m.includes(w)));
 			if (!t || (firstAt.get(t.id) ?? Infinity) > i)
 				add(60, where(i), `専門語「${w}」が、前提のレッスンにも、このステップまでにも無い`);
+		}
+		// 60（実況）：実況に出る言葉の一覧の言葉は、このステップまでに本文・題で出た物
+		// 長い名前から当てて消す（SYN-ACK の中の ACK を ACK と数えない）
+		const nowHit = new Set<string>();
+		const pats = terms
+			.flatMap((t) => t.m.map((m) => [m, t.id] as const))
+			.sort((a, b) => b[0].length - a[0].length);
+		for (let x of nowTx)
+			for (const [m, id] of pats)
+				if (m && x.includes(m)) {
+					nowHit.add(id);
+					x = x.split(m).join('\u0000');
+				}
+		for (const t of terms) {
+			if (!nowHit.has(t.id)) continue;
+			if ((firstAt.get(t.id) ?? Infinity) > i)
+				add(
+					60,
+					where(i),
+					`実況の言葉「${t.t}」が、このステップまでの本文・題に無い（実況には説明が出ない）`
+				);
 		}
 		// 61：問題と仕組みのステップに、たとえ
 		if (s.kind === 'problem' || s.kind === 'mech') {
