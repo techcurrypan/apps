@@ -90,7 +90,8 @@ function seqDraw(seq, step, t, w, h) {
 	// いまのステップで一番新しい矢印（いまの出来事）
 	// 無ければ、marks（前の矢印を、このステップの時刻 at から指す）で一番新しい時刻の物（同じ時刻なら全て）。
 	// marks で指した矢印は、図の荷物と同じ時計で at から 1.2 秒で伸び直す（下に薄い全体を残す）
-	const cur = new Set();
+	const cur = new Set(),
+		still = new Set();
 	let curI = -1,
 		markAt = -1;
 	for (const { m, i } of shown) if (m.step === step) curI = i;
@@ -99,7 +100,11 @@ function seqDraw(seq, step, t, w, h) {
 		for (const k of seq.marks || [])
 			if (k.step === step && t >= k.at && seq.msgs[k.msg] && k.at > markAt) markAt = k.at;
 		for (const k of seq.marks || [])
-			if (k.step === step && k.at === markAt && seq.msgs[k.msg]) cur.add(k.msg);
+			if (k.step === step && k.at === markAt && seq.msgs[k.msg]) {
+				cur.add(k.msg);
+				// still：伸び直さず、その時刻からすぐ強める（図の状態の札が変わるのと同じ時）
+				if (k.still) still.add(k.msg);
+			}
 	}
 	// 下の 48px は再生の釦（もう一度・一時停止・速さ）が重なる帯なので、矢印はその上に収める。
 	// 1 行は 22px 以上。全ての矢印が入らない時は、古い矢印から上へ送る（いまの矢印はいつも見える）
@@ -126,7 +131,7 @@ function seqDraw(seq, step, t, w, h) {
 	shown.slice(first, first + cap).forEach(({ m, i }, row) => {
 		const inStep = m.step === step,
 			isCur = cur.has(i),
-			marked = isCur && !inStep;
+			marked = isCur && !inStep && !still.has(i);
 		const p = inStep ? P(t, m.at, SEQ_GROW) : marked ? P(t, markAt, SEQ_GROW) : 1;
 		const c = m.c || C.blue;
 		const x1 = lx(m.from),

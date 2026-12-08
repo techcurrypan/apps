@@ -24,7 +24,7 @@ type Seq = {
 		lost?: boolean;
 		only?: boolean;
 	}[];
-	marks?: { step: number; at: number; msg: number }[];
+	marks?: { step: number; at: number; msg: number; still?: boolean }[];
 };
 type Fns = {
 	anatomy: (...a: unknown[]) => string;
@@ -360,6 +360,15 @@ describe('seqDraw（シーケンス図。learn-standard.md 23.4）', () => {
 			(m) => Number(m[2]) - Number(m[1])
 		);
 		expect(p2[1]).toBeCloseTo(p2[0]!, 0);
+	});
+	it('marks：still の印は伸び直さず、その時刻からすぐ強めるだけ（状態の札と同じ時に変わる）', () => {
+		const mk: Seq = { ...seq, marks: [{ step: 3, at: 1600, msg: 0, still: true }] };
+		const s = f.seqDraw(mk, 3, 1600 + 100, 380, 520);
+		const cur = /data-msg="0" data-cur="1"[\s\S]*?<\/g>/.exec(s)![0];
+		const paths = [...cur.matchAll(/<path d="M([\d.]+) [\d.]+L([\d.]+) /g)].map(
+			(m) => Number(m[2]) - Number(m[1])
+		);
+		expect(paths.length).toBe(1);
 	});
 	it('marks：指した矢印が上へ送られて見えない時は、その矢印が見える所まで戻して描く', () => {
 		const many: Seq = {

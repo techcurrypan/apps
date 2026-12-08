@@ -143,17 +143,17 @@
         s += state('srv', '80 番：待っている', C.green) + state('cli', 'SYN-SENT', C.orange) + pulse(...top('cli'), t, C.orange, 18, { iso: true });
         if (t >= 7200) s += clock(top('cli')[0] + 110, top('cli')[1] - 160, 'まだ待つ', C.orange) + badge(500, 560, '返事が無い：送り直して待つ', C.orange, { center: true, size: 14, op: P(t, 7200, 400) });
         return s; } },
-    { kind: 'cost', short: '1 往復', title: '代償：つなぐだけで 1 往復かかる', cam: [0, 0, 1000, 600], layout: L2, dur: 5600,
+    { kind: 'cost', short: '1 往復', title: '代償：つなぐだけで 1 往復かかる', cam: [0, 0, 1000, 600], layout: L2, dur: 8000,
       metrics: { rtt: '30 ms' },
-      now: [[0, 'SYN から SYN-ACK まで 1 往復'], [1600, 'やっと頼みを送れる'], [3200, '答えが届くのは 2 往復の後']],
-      paras: [p('SYN を送ってから SYN-ACK が返るまでが 1 往復。この時間を <b>RTT</b> という。', 0), p('頼み（GET）は、その後にやっと送れる。', 1600), p('答えが届くのは、つなぐ 1 往復と、頼んで答える 1 往復の後。遠いサーバーほど、待ちは長い。', 3200)], deep: '<p>RTT が 30 ms なら、答えが届くのは早くても 60 ms 後。遠いサーバー（RTT 200 ms）なら 400 ms（計算：2 × RTT。サーバーの処理の時間は 0 とした）。</p>', 
+      now: [[0, 'SYN を送る'], [1600, 'SYN-ACK が返り、1 往復'], [3200, 'やっと頼みを送れる'], [4800, '答えが返る'], [6400, '答えが届くのは 2 往復の後']],
+      paras: [p('SYN を送ってから SYN-ACK が返るまでが 1 往復。この時間を <b>RTT</b> という。', 0), p('頼み（GET）は、その後にやっと送れる。', 3200), p('答えが届くのは、つなぐ 1 往復と、頼んで答える 1 往復の後。遠いサーバーほど、待ちは長い。', 6400)], deep: '<p>RTT が 30 ms なら、答えが届くのは早くても 60 ms 後。遠いサーバー（RTT 200 ms）なら 400 ms（計算：2 × RTT。サーバーの処理の時間は 0 とした）。</p>', 
       callout: ['解決', '一度作った接続を閉じずに（FIN を送らずに）、次の頼みも同じ接続で送る。これを<b>使い回す</b>という。2 回目からはつなぐ 1 往復が要らない。'],
       changes: [['+', 'つなぐ 1 往復 ＋ 頼む 1 往復']],
       draw(t) { let s = stage({ hl: ['cli', 'srv'] }) + lanes(null); const x0 = 230, y = 150, w = 540;
         s += R(x0, y - 16, w, 32, { fill: 'var(--pn)', stroke: 'var(--ln)', r: 10 });
-        s += R(x0, y - 16, w / 2 * P(t, 0, 1200), 32, { fill: face(C.orange, 45), stroke: C.orange, r: 10 }) + T(x0 + w / 4, y + 5, 'つなぐ 30 ms', { a: 'middle', size: 14, w: 800, op: P(t, 600, 400) });
-        if (t >= 1600) s += R(x0 + w / 2, y - 16, w / 2 * P(t, 1600, 1200), 32, { fill: face(C.blue, 45), stroke: C.blue, r: 10 }) + T(x0 + w * .75, y + 5, '頼んで答える 30 ms', { a: 'middle', size: 14, w: 800, op: P(t, 2200, 400) });
-        if (t >= 3200) s += badge(x0 + w, y + 50, '合計 60 ms', C.red, { center: true, size: 14, mono: true, op: P(t, 3200, 400) });
+        s += R(x0, y - 16, w / 4 * (P(t, 0, 1200) + P(t, 1600, 1200)), 32, { fill: face(C.orange, 45), stroke: C.orange, r: 10 }) + T(x0 + w / 4, y + 5, 'つなぐ 30 ms', { a: 'middle', size: 14, w: 800, op: P(t, 600, 400) });
+        if (t >= 3200) s += R(x0 + w / 2, y - 16, w / 4 * (P(t, 3200, 1200) + P(t, 4800, 1200)), 32, { fill: face(C.blue, 45), stroke: C.blue, r: 10 }) + T(x0 + w * .75, y + 5, '頼んで答える 30 ms', { a: 'middle', size: 14, w: 800, op: P(t, 3800, 400) });
+        if (t >= 6400) s += badge(x0 + w, y + 50, '合計 60 ms', C.red, { center: true, size: 14, mono: true, op: P(t, 6400, 400) });
         return s; } },
     { kind: 'ops', short: 'curl -v', title: '実際には：curl -v の行と図を結ぶ', cam: [0, 0, 1000, 600], layout: { cli: [160, 440, 0.85], srv: [790, 440, 0.9] }, dur: 7200,
       metrics: { st: 'ESTABLISHED', pk: '7 個' },
@@ -198,15 +198,15 @@
     m(7, 4800, 's', 'ACK', C.green, 'ACK：FIN を受け取った'),
     m(7, 9600, 's', 'FIN', C.orange, 'FIN：サーバーも送り終えた'),
     m(7, 12800, 'c', 'ACK', C.green, 'ACK：FIN を受け取った。閉じる'),
-    m(8, 0, 'c', 'SYN :8081', C.blue, '8081 番へ SYN：つなぎたい'),
-    m(8, 1600, 's', 'RST', C.red, 'RST：8081 番では誰も待っていない。受けられない'),
-    m(9, 0, 'c', 'SYN', C.blue, 'SYN：途中で捨てられ、サーバーに届かない', { lost: true }),
-    m(9, 4000, 'c', 'SYN（再送）', C.blue, '送り直した SYN：これも途中で捨てられる', { lost: true })
+    m(8, 0, 'c', 'SYN :8081', C.blue, '8081 番へ SYN：つなぎたい', { only: true }),
+    m(8, 1600, 's', 'RST', C.red, 'RST：8081 番では誰も待っていない。受けられない', { only: true }),
+    m(9, 0, 'c', 'SYN', C.blue, 'SYN：途中で捨てられ、サーバーに届かない', { lost: true, only: true }),
+    m(9, 4000, 'c', 'SYN（再送）', C.blue, '送り直した SYN：これも途中で捨てられる', { lost: true, only: true })
   ],
   // いまのステップに矢印が無い時、前の矢印を指す（まとめ・状態・代償・実際には）
   marks: [
-    { step: 5, at: 1600, msg: 1 }, { step: 5, at: 3200, msg: 2 }, { step: 5, at: 4800, msg: 3 }, { step: 5, at: 6400, msg: 2 },
-    { step: 10, at: 0, msg: 1 }, { step: 10, at: 0, msg: 2 }, { step: 10, at: 1600, msg: 4 }, { step: 10, at: 3200, msg: 6 },
+    { step: 5, at: 1600, msg: 1, still: true }, { step: 5, at: 3200, msg: 2, still: true }, { step: 5, at: 4800, msg: 3, still: true }, { step: 5, at: 6400, msg: 2, still: true },
+    { step: 10, at: 0, msg: 1 }, { step: 10, at: 1600, msg: 2 }, { step: 10, at: 3200, msg: 4 }, { step: 10, at: 4800, msg: 6 },
     { step: 11, at: 0, msg: 1 }, { step: 11, at: 1600, msg: 3 }, { step: 11, at: 3200, msg: 4 }, { step: 11, at: 4800, msg: 6 },
     { step: 12, at: 0, msg: 1 }, { step: 12, at: 1600, msg: 2 }, { step: 12, at: 3200, msg: 3 }, { step: 12, at: 4800, msg: 4 }, { step: 12, at: 6400, msg: 5 },
     { step: 12, at: 8000, msg: 6 }, { step: 12, at: 9600, msg: 8 }, { step: 12, at: 11200, msg: 9 }
