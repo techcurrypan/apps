@@ -13,10 +13,11 @@ import { JARGON } from '../../src/lib/content/terms/jargon.ts';
 import {
 	checkLessonFile,
 	checkMotion,
+	checkPlain,
 	normalize,
 	type RawLesson
 } from '../../src/lib/learn3/check-file.ts';
-import { motionChecked } from '../../src/lib/learn3/done.ts';
+import { motionChecked, PLAIN_CHECKED } from '../../src/lib/learn3/done.ts';
 import { lessonFileIds, loadLessonFile } from './learn3-vm.ts';
 
 /** 実戦の解き方で使うコマンド（検査 20） */
@@ -86,6 +87,23 @@ export function report(
 			checkMotion(f, (check, where, message) =>
 				problems.push({ lessonId: f.id, check, where, message })
 			);
+	// 検査 57〜62（初心者から。explanation-standard.md 第 13 章）：本文が「はじめて」に書き直せたレッスン（done.ts の PLAIN_CHECKED）
+	const byId = new Map(lessons.map((l) => [l.id, l]));
+	const fileOf = new Map(files.map((f) => [f.id, f]));
+	for (const f of files) {
+		if (!PLAIN_CHECKED.includes(f.id)) continue;
+		const prereq = byId.get(f.id)?.prereq ?? [];
+		const prereqTerms = prereq.flatMap((id) => {
+			const pf = fileOf.get(id);
+			if (pf) return Object.values(pf.terms).flatMap((t) => t.m);
+			return (byId.get(id)?.terms ?? []).map((t) => t.word);
+		});
+		checkPlain(
+			f,
+			{ jargon: JARGON, prereq, prereqTerms, known: (id) => byId.has(id) || fileOf.has(id) },
+			(check, where, message) => problems.push({ lessonId: f.id, check, where, message })
+		);
+	}
 	const fileIds = files.map((f) => f.id).join('・') || '無し';
 	const motionIds =
 		files

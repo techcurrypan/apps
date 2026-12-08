@@ -65,3 +65,35 @@
 		border-top: 1px solid var(--ln);
 	}
 }
+/* たとえ（本文の下）と前提の橋（言葉をそろえるステップ。explanation-standard.md 13.2・13.3） */
+.dl-host .dl-analogy .dl-limit {
+	display: block;
+	margin-top: 4px;
+	color: var(--mut);
+	font-size: 12.5px;
+}
+.dl-host .dl-analogy .dl-limit i {
+	font-style: normal;
+	font-weight: 700;
+	margin-right: 6px;
+}
+.dl-host .dl-bridge {
+	border: 1px dashed var(--ln);
+	border-radius: 10px;
+	padding: 8px 12px;
+	margin: 8px 0 12px;
+	font-size: 13px;
+}
+.dl-host .dl-bridge h4 {
+	margin: 0 0 4px;
+	font-size: 12px;
+	color: var(--mut);
+}
+.dl-host .dl-bridge ul {
+	margin: 0;
+	padding-left: 18px;
+}
+.dl-host .dl-bridge a {
+	color: var(--acc2);
+	font-weight: 700;
+}

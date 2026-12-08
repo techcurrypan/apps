@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { checkLessonFile, checkMotion, normalize, type RawLesson } from './check-file.ts';
+import {
+	checkLessonFile,
+	checkMotion,
+	checkPlain,
+	normalize,
+	type PlainOptions,
+	type RawLesson
+} from './check-file.ts';
 
 const raw = (over: Partial<RawLesson> = {}): RawLesson => ({
 	id: 'x-1',
@@ -21,7 +28,7 @@ const raw = (over: Partial<RawLesson> = {}): RawLesson => ({
 			title: '言葉',
 			terms: ['js', 'arr', 'heap', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7'],
 			paras: [{ h: '<b>JavaScript</b> の配列。', at: 0 }],
-			callout: ['たとえると', '荷物と名札。']
+			callout: ['たとえると', 'にもつに付ける名前のふだ。']
 		},
 		{ kind: 'problem', title: '問題', paras: [{ h: '配列はヒープにある。', at: 0 }] }
 	],
@@ -203,5 +210,146 @@ describe('検査 64〜67（動きが何を示すか分かる。learn-standard.md
 		);
 		const noAnatomy = { ...intro('send の形。'), draw: () => '' };
 		expect(run(ok({ steps: [noAnatomy, step()] }))).toEqual([]);
+	});
+});
+
+describe('検査 57〜62（初心者から。explanation-standard.md 第 13 章。本文 paras が「はじめて」、deep が「中身まで」）', () => {
+	type M = { check: number; msg: string };
+	const opt = (over: Partial<PlainOptions> = {}): PlainOptions => ({
+		jargon: ['ヒープ', 'カーネル'],
+		prereq: [],
+		prereqTerms: [],
+		known: (id) => id === 'x-0',
+		...over
+	});
+	const run = (r: RawLesson, o: PlainOptions = opt()): M[] => {
+		const out: M[] = [];
+		checkPlain(r, o, (check, _w, msg) => out.push({ check, msg }));
+		return out;
+	};
+	const ok = raw({
+		steps: [
+			raw().steps[0]!,
+			{
+				kind: 'problem',
+				title: '問題',
+				paras: [{ h: '配列はヒープにある。', at: 0 }],
+				analogy: { text: '物を棚にしまうのと同じ。', limit: 'しまうのは自動で、人は片付けない。' }
+			}
+		]
+	});
+	it('手本は通る', () => {
+		expect(run(ok)).toEqual([]);
+	});
+	it('57：初めて出る言葉が 1 ステップに 4 つ以上', () => {
+		const r = raw({
+			steps: [
+				{
+					...raw().steps[0]!,
+					terms: ['js', 'arr', 'heap', 'w5', 'w6', 'w7', 'w1', 'w2', 'w3', 'w4']
+				},
+				{ ...ok.steps[1]!, paras: [{ h: '言葉w1 と言葉w2。', at: 0 }] }
+			]
+		});
+		expect(run(r).filter((m) => m.check === 57)).toEqual([]);
+		const r2 = raw({
+			steps: [
+				{
+					...raw().steps[0]!,
+					terms: ['js', 'arr', 'heap', 'w5', 'w6', 'w7', 'w1', 'w2', 'w3', 'w4'].slice(0, 6)
+				},
+				{ ...ok.steps[1]!, paras: [{ h: '言葉w1 と言葉w2 と言葉w3 と言葉w4。', at: 0 }] }
+			]
+		});
+		expect(run(r2).map((m) => m.check)).toContain(57);
+	});
+	it('58：1 文が 50 字を超える・漢字が 40% を超える（中身までは 50%）', () => {
+		const long = 'あ'.repeat(51) + '。';
+		const r = raw({ steps: [raw().steps[0]!, { ...ok.steps[1]!, paras: [{ h: long, at: 0 }] }] });
+		expect(run(r).map((m) => m.check)).toContain(58);
+		const kan = raw({
+			steps: [
+				raw().steps[0]!,
+				{ ...ok.steps[1]!, paras: [{ h: '配列確保領域拡張処理実行。', at: 0 }] }
+			]
+		});
+		expect(run(kan).map((m) => m.check)).toContain(58);
+		const deep = raw({
+			steps: [raw().steps[0]!, { ...ok.steps[1]!, deep: '<p>配列確保領域拡張処理を実行する。</p>' }]
+		});
+		expect(run(deep).map((m) => m.check)).toContain(58);
+		const deepOk = raw({
+			steps: [raw().steps[0]!, { ...ok.steps[1]!, deep: '<p>配列の席をふやしてから写す。</p>' }]
+		});
+		expect(run(deepOk)).toEqual([]);
+	});
+	it('59：数が 2 つ以上・コードがある（中身までは数えない）', () => {
+		const n = raw({
+			steps: [raw().steps[0]!, { ...ok.steps[1]!, paras: [{ h: 'まず 3 回、次に 2 回。', at: 0 }] }]
+		});
+		expect(run(n).map((m) => m.check)).toContain(59);
+		const c = raw({
+			steps: [
+				raw().steps[0]!,
+				{ ...ok.steps[1]!, paras: [{ h: '<code>a.push(1)</code> で足す。', at: 0 }] }
+			]
+		});
+		expect(run(c).map((m) => m.check)).toContain(59);
+		const d = raw({
+			steps: [raw().steps[0]!, { ...ok.steps[1]!, deep: '<p><code>a.push(1)</code> を 3 回。</p>' }]
+		});
+		expect(run(d)).toEqual([]);
+	});
+	it('59：言葉の一覧にある名前（SYN-ACK など、英字を - でつないだ物）は式に数えない', () => {
+		const base = raw();
+		const r = raw({
+			terms: { ...base.terms, sa: { t: 'SYN-ACK', m: ['SYN-ACK'], d: '受けたと答える印。' } },
+			steps: [
+				base.steps[0]!,
+				{ ...ok.steps[1]!, paras: [{ h: 'サーバーは SYN-ACK を返す。', at: 0 }] }
+			]
+		});
+		expect(run(r).filter((m) => m.check === 59)).toEqual([]);
+		const nm = raw({
+			steps: [
+				base.steps[0]!,
+				{ ...ok.steps[1]!, paras: [{ h: 'web-a は node-2 で動く。', at: 0 }] }
+			]
+		});
+		expect(run(nm).filter((m) => m.check === 59)).toEqual([]);
+		const x = raw({
+			steps: [base.steps[0]!, { ...ok.steps[1]!, paras: [{ h: 'cwnd=10 で送る。', at: 0 }] }]
+		});
+		expect(run(x).map((m) => m.check)).toContain(59);
+	});
+	it('60：専門語が、前提のレッスンの言葉か、そのステップまでに出た言葉', () => {
+		const r = raw({
+			steps: [raw().steps[0]!, { ...ok.steps[1]!, paras: [{ h: '配列はカーネルが作る。', at: 0 }] }]
+		});
+		expect(run(r).map((m) => m.check)).toContain(60);
+		expect(run(r, opt({ prereqTerms: ['カーネル'] })).filter((m) => m.check === 60)).toEqual([]);
+	});
+	it('61：問題と仕組みのステップに、たとえ（text 80 字・limit 60 字）', () => {
+		const r = raw({ steps: [raw().steps[0]!, { ...ok.steps[1]!, analogy: undefined }] });
+		expect(run(r).map((m) => m.check)).toContain(61);
+		const long = raw({
+			steps: [
+				raw().steps[0]!,
+				{ ...ok.steps[1]!, analogy: { text: 'あ'.repeat(81), limit: '違う。' } }
+			]
+		});
+		expect(run(long).map((m) => m.check)).toContain(61);
+		const lim = raw({
+			steps: [raw().steps[0]!, { ...ok.steps[1]!, analogy: { text: '同じ。', limit: '' } }]
+		});
+		expect(run(lim).map((m) => m.check)).toContain(61);
+	});
+	it('62：推奨前提があれば、前提ごとに橋（id は実在・1〜3 行・各 40 字）', () => {
+		expect(run(ok, opt({ prereq: ['x-0'] })).map((m) => m.check)).toContain(62);
+		const b = raw({ ...ok, bridge: [{ id: 'x-0', lines: ['前のレッスンで、配列を見た。'] }] });
+		expect(run(b, opt({ prereq: ['x-0'] }))).toEqual([]);
+		const bad = raw({ ...ok, bridge: [{ id: 'x-9', lines: ['あ'.repeat(41)] }] });
+		const ms = run(bad, opt({ prereq: ['x-0'] }));
+		expect(ms.filter((m) => m.check === 62).length).toBeGreaterThanOrEqual(3);
 	});
 });

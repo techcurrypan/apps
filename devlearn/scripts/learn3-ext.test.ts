@@ -39,6 +39,8 @@ type Fns = {
 	seqDraw: (seq: Seq, step: number, t: number, w: number, h: number) => string;
 	S: { cam: number[] };
 	speedFrom: (s: string | null) => number;
+	analogyBox: (a: { text: string; limit: string } | undefined) => string;
+	bridgeBox: (b: { id: string; t?: string; lines: string[] }[] | undefined) => string;
 	SPEED_DEFAULT: number;
 };
 
@@ -60,7 +62,7 @@ function load(): Fns {
 		readFileSync('docs/prototype/learn/learn11-src/core.js', 'utf8') +
 			'\n' +
 			readFileSync('src/learn3/ext.js', 'utf8') +
-			'\n;globalThis.__f = { anatomy, anatomyFit, tw, nowAt, nowLine, withNow, seqDraw, S, speedFrom, SPEED_DEFAULT };',
+			'\n;globalThis.__f = { anatomy, anatomyFit, tw, nowAt, nowLine, withNow, seqDraw, S, speedFrom, SPEED_DEFAULT, analogyBox, bridgeBox };',
 		ctx
 	);
 	return ctx.__f as Fns;
@@ -407,5 +409,27 @@ describe('speedFrom（初めの速さ。learn-standard.md 23.1）', () => {
 		expect(f.speedFrom('1')).toBe(1);
 		expect(f.speedFrom('2')).toBe(2);
 		expect(f.speedFrom('0.5')).toBe(0.5);
+	});
+});
+
+describe('analogyBox・bridgeBox（たとえと前提の橋。explanation-standard.md 13.2・13.3）', () => {
+	const f = load();
+	it('たとえは囲みに text と「本物と違う所」の limit を並べる。無ければ空', () => {
+		const h = f.analogyBox({ text: '電話の「もしもし」。', limit: '番号も運ぶ。' });
+		expect(h).toMatch(/class="callout dl-analogy"/);
+		expect(h).toContain('電話の「もしもし」。');
+		expect(h).toContain('本物と違う所');
+		expect(h).toContain('番号も運ぶ。');
+		expect(f.analogyBox(undefined)).toBe('');
+	});
+	it('前提の橋は、前提のレッスンを開く行（ロックしない）と要点を並べる。字は逃がす', () => {
+		const h = f.bridgeBox([{ id: 'net-003', t: '経路を選ぶ', lines: ['届く道を見た。', '<b>'] }]);
+		expect(h).toMatch(/class="dl-bridge"/);
+		expect(h).toContain('href="/lesson/net-003"');
+		expect(h).toContain('経路を選ぶ');
+		expect(h).toContain('届く道を見た。');
+		expect(h).toContain('&lt;b&gt;');
+		expect(f.bridgeBox([])).toBe('');
+		expect(f.bridgeBox(undefined)).toBe('');
 	});
 });

@@ -114,11 +114,29 @@
 			);
 	}
 
+	// たとえ（本文の下）と前提の橋（言葉をそろえるステップの言葉の上）を添える（explanation-standard.md 13.2・13.3・plan.md 10-B 手順 5）。
+	// core.js はステップごとに #side を作り直すので、無ければ足す
+	function sideTick(X, l) {
+		if (X.S.mode !== 'watch') return;
+		const body = document.querySelector('#side .sbody');
+		if (!body || body.dataset.dlStep === `${l.id}:${X.S.step}`) return;
+		body.dataset.dlStep = `${l.id}:${X.S.step}`;
+		const s = l.steps[X.S.step];
+		const a = analogyBox(s.analogy);
+		const paras = body.querySelectorAll('.para');
+		if (a && paras.length) paras[paras.length - 1].insertAdjacentHTML('afterend', a);
+		const b = s.kind === 'intro' ? bridgeBox(l.bridge) : '';
+		const terms = body.querySelector('.terms');
+		if (b)
+			(terms || body.querySelector('h2')).insertAdjacentHTML(terms ? 'beforebegin' : 'afterend', b);
+	}
+
 	function tick() {
 		const X = window.__s;
 		if (X && X.LESSONS.length) {
 			seqTick(X, X.L());
 			paraTick(X);
+			sideTick(X, X.L());
 		}
 		requestAnimationFrame(tick);
 	}

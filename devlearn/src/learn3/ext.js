@@ -187,3 +187,24 @@ function speedFrom(stored) {
 	const v = Number(stored);
 	return stored !== null && stored !== undefined && [0.5, 1, 2].includes(v) ? v : SPEED_DEFAULT;
 }
+
+// ---- たとえと前提の橋（explanation-standard.md 13.2・13.3。詳しさ「はじめて」の本文に添える）----
+// たとえ：ステップの analogy（text と、本物と違う所 limit）。host.js が本文の下に置く
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- host.js から呼ぶ
+function analogyBox(a) {
+	if (!a || !a.text) return '';
+	return `<div class="callout dl-analogy"><b>たとえると</b>${esc(a.text)}<span class="dl-limit"><i>本物と違う所</i>${esc(a.limit || '')}</span></div>`;
+}
+// 前提の橋：レッスンの bridge（前提のレッスンごとに、ここで使う要点 1〜3 行）。言葉をそろえるステップの言葉の上に置く。
+// 前提のレッスンは開けるだけで、ロックしない（L-2）
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- host.js から呼ぶ
+function bridgeBox(bridge) {
+	if (!bridge || !bridge.length) return '';
+	const rows = bridge
+		.map(
+			(b) =>
+				`<li><a href="/lesson/${esc(b.id)}">${esc(b.t || b.id)}</a><ul>${b.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></li>`
+		)
+		.join('');
+	return `<div class="dl-bridge"><h4>前のレッスンから使うこと</h4><ul>${rows}</ul></div>`;
+}

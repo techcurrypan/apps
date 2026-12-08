@@ -26,6 +26,10 @@ export const TRIAL: DoneLesson[] = [];
  * 検査 64〜67 はこれを除く新しい画面のレッスン（DONE と TRIAL）に当てる。直したら外す。10-S の完成で空になる */
 export const MOTION_PENDING: string[] = [];
 
+/** 検査 57〜62（初心者から。explanation-standard.md 第 13 章・plan.md 10-B）を当てるレッスン。
+ * 本文 paras を詳しさ「はじめて」に書き直し、たとえと前提の橋を足した物から入れる（見本 2 本：net-005・k8s-101） */
+export const PLAIN_CHECKED: string[] = ['net-005', 'k8s-101'];
+
 /** 検査 64〜67（learn-standard.md 23.6）を当てるレッスン */
 export const motionChecked = (): string[] =>
 	[...DONE, ...TRIAL].map((d) => d.id).filter((id) => !MOTION_PENDING.includes(id));

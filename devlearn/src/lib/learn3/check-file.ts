@@ -3,6 +3,7 @@
 // content:check がそのファイルを node:vm で読み（scripts/lib/learn3-vm.ts）、ここで検査 41〜45・47（explanation-standard.md 第 10・11 章）を当てる。
 // 検査 46・48（図の物の吹き出し・物の数と重なり）は、組み立てた頁を描いて数で測る試作と比べるテスト Q-1〜Q-7 が受け持つ（22.4）
 import { firstPerStep, markTerms, type Term } from '../learn/terms.ts';
+import { codeChunks, kanjiRatio, longSentences, numberCount } from '../lesson/readability.ts';
 
 /** レッスンのファイルの LESSONS の 1 つ（検査に使う所だけ） */
 export type RawLesson = {
@@ -25,7 +26,11 @@ export type RawLesson = {
 		now?: [number, string][];
 		/** 図を描く関数（検査 67 は、最初のステップが式の分解 anatomy を描くかを見る） */
 		draw?: (t: number) => string;
+		/** たとえ（検査 61。explanation-standard.md 13.2）：text 1〜2 文・80 字以内、limit 本物と違う所 1 文・60 字以内 */
+		analogy?: { text: string; limit: string };
 	}[];
+	/** 前提の橋（検査 62。13.3）：推奨前提のレッスンごとに、ここで使う要点 1〜3 行 */
+	bridge?: { id: string; t?: string; lines: string[] }[];
 	/** シーケンス図（23.4） */
 	seq?: {
 		lanes: (string | [string, string])[];
@@ -247,5 +252,110 @@ export function checkMotion(r: RawLesson, add: AddFile): void {
 				where(0),
 				`式の分解を見せる。何の言語（形）か（${FORM_NAMES.join('・')} など）と、この分野で見る理由を 1 文で書く`
 			);
+	}
+}
+
+/** 検査 57〜62 の材料（content-report が、推奨前提と前提のレッスンの言葉を渡す） */
+export type PlainOptions = {
+	/** 専門語の辞書（検査 41 と同じ） */
+	jargon: readonly string[];
+	/** 推奨前提のレッスンの ID */
+	prereq: readonly string[];
+	/** 前提のレッスンで説明済みの言葉（本文の書き方） */
+	prereqTerms: readonly string[];
+	/** レッスンの ID が実在するか */
+	known: (id: string) => boolean;
+};
+
+/** 「はじめて」の字（本文・囲み）。<code> は `` で囲んで残す（検査 59 が数える） */
+const plainKeepCode = (h: string) => plain(h.replace(/<code>([^<]*)<\/code>/g, '`$1`'));
+
+/** 検査 57〜62（explanation-standard.md 第 13 章・D-26）。学習画面のレッスンのファイルでは、
+ * 本文 paras と囲み・たとえが詳しさ「はじめて」、deep が「中身まで」（試作 learn11 の core.js の形。decisions.md 2026-12-08） */
+export function checkPlain(r: RawLesson, o: PlainOptions, add: AddFile): void {
+	const where = (i: number) => `${r.id} ステップ ${i + 1}`;
+	const terms = normalize(r).terms;
+	const begin = r.steps.map((s) => [
+		...s.paras.map((p) => plainKeepCode(p.h)),
+		...(s.callout ? [plainKeepCode(s.callout[1])] : []),
+		...(s.analogy ? [s.analogy.text, s.analogy.limit] : [])
+	]);
+	const intro = new Set(r.steps[0]?.kind === 'intro' ? (r.steps[0].terms ?? []) : []);
+	const firsts = firstPerStep(
+		begin.map((tx, i) => [r.steps[i]?.title ?? '', ...tx]),
+		terms
+	);
+	const firstAt = new Map<string, number>();
+	firsts.forEach((xs, i) => xs.forEach((id) => firstAt.set(id, i)));
+	for (const id of intro) firstAt.set(id, 0);
+	r.steps.forEach((s, i) => {
+		const tx = begin[i] ?? [];
+		const all = tx.join('\n');
+		const noCode = all.replace(/`[^`]*`/g, '');
+		// 57：初めて出る言葉が 3 つまで（言葉をそろえるステップは除く）
+		if (s.kind !== 'intro') {
+			const n = (firsts[i] ?? []).filter((id) => !intro.has(id));
+			if (n.length > 3)
+				add(57, where(i), `初めて出る言葉が ${n.length} 個（${n.join('・')}）。3 つまでにする`);
+		}
+		// 58：1 文 50 字・漢字 40%（中身までは 50%）
+		for (const x of tx)
+			for (const l of longSentences(x, 50))
+				add(58, where(i), `「${l.slice(0, 20)}…」が ${[...l].length} 字。50 字以内にする`);
+		const kr = kanjiRatio(all);
+		if (kr > 0.4) add(58, where(i), `漢字の割合が ${Math.round(kr * 100)}%。40% 以下にする`);
+		if (s.deep) {
+			const dr = kanjiRatio(plainKeepCode(s.deep));
+			if (dr > 0.5)
+				add(58, where(i), `中身までの漢字の割合が ${Math.round(dr * 100)}%。50% 以下にする`);
+		}
+		// 59：数は 1 つまで。式・コードは 0
+		const nums = numberCount(noCode);
+		if (nums > 1) add(59, where(i), `数が ${nums} 個。1 つまでにして、残りは中身までへ`);
+		// 言葉の一覧にある名前（SYN-ACK・FIN-WAIT-1 など）と、英数字を - でつないだ名前（web-a・node-2 など。初めの塊は 2 字以上）は
+		// 式ではないので、式の数え方から外す（括弧や = を含む名前は外さない）
+		const masked = terms
+			.flatMap((t) => t.m)
+			.filter((m) => !/[()[\]{};|=]/.test(m))
+			.sort((a, b) => b.length - a.length)
+			.reduce((x, m) => x.split(m).join('語'), noCode)
+			.replace(/\b[A-Za-z][A-Za-z0-9]+(?:-[A-Za-z0-9]+)+\b/g, '語');
+		const code = [...(all.match(/`[^`]*`/g) ?? []), ...codeChunks(masked)];
+		if (code.length) add(59, where(i), `式・コード（${code.slice(0, 3).join('・')}）を中身までへ`);
+		// 60：専門語は、前提のレッスンの言葉か、このステップまでに出た言葉
+		for (const w of o.jargon) {
+			if (!tx.some((x) => hasWord(x, w)) || o.prereqTerms.includes(w)) continue;
+			const t = terms.find((t) => t.m.some((m) => m === w || m.includes(w)));
+			if (!t || (firstAt.get(t.id) ?? Infinity) > i)
+				add(60, where(i), `専門語「${w}」が、前提のレッスンにも、このステップまでにも無い`);
+		}
+		// 61：問題と仕組みのステップに、たとえ
+		if (s.kind === 'problem' || s.kind === 'mech') {
+			const a = s.analogy;
+			if (!a) add(61, where(i), 'たとえ（analogy：text と limit）が無い');
+			else {
+				const n = sentences(a.text).length;
+				if ([...a.text].length > 80 || n < 1 || n > 2)
+					add(61, where(i), 'たとえの text は 1〜2 文・80 字以内にする');
+				if (!a.limit || [...a.limit].length > 60 || sentences(a.limit).length !== 1)
+					add(61, where(i), 'たとえの限界 limit は 1 文・60 字以内にする');
+			}
+		}
+	});
+	// 62：推奨前提ごとに、前提の橋
+	const bridge = r.bridge ?? [];
+	for (const id of o.prereq)
+		if (!bridge.some((b) => b.id === id)) add(62, `${r.id} 前提の橋`, `推奨前提 ${id} の橋が無い`);
+	for (const b of bridge) {
+		if (!o.known(b.id)) add(62, `${r.id} 前提の橋`, `${b.id} というレッスンが無い`);
+		if (b.lines.length < 1 || b.lines.length > 3)
+			add(62, `${r.id} 前提の橋 ${b.id}`, `要点が ${b.lines.length} 行。1〜3 行にする`);
+		for (const l of b.lines)
+			if ([...l].length > 40)
+				add(
+					62,
+					`${r.id} 前提の橋 ${b.id}`,
+					`「${l.slice(0, 15)}…」が ${[...l].length} 字。40 字以内にする`
+				);
 	}
 }
