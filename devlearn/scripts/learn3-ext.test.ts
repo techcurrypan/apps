@@ -22,6 +22,7 @@ type Seq = {
 		c?: string;
 		d?: string;
 		lost?: boolean;
+		only?: boolean;
 	}[];
 	marks?: { step: number; at: number; msg: number }[];
 };
@@ -333,6 +334,53 @@ describe('seqDraw（シーケンス図。learn-standard.md 23.4）', () => {
 		const v = [...y.values()].sort((a, b) => a - b);
 		for (let i = 1; i < v.length; i++) expect(v[i]! - v[i - 1]!).toBeGreaterThanOrEqual(21.9);
 		expect(Math.max(...v)).toBeLessThanOrEqual(386 - 48);
+	});
+	it('marks：同じ時刻の marks は全て強め、指した矢印は図の荷物と同じ 1.2 秒で伸び直す（下に薄い矢印を残す）', () => {
+		const mk: Seq = {
+			...seq,
+			marks: [
+				{ step: 3, at: 1600, msg: 0 },
+				{ step: 3, at: 1600, msg: 1 }
+			]
+		};
+		const s = f.seqDraw(mk, 3, 1600 + 600, 380, 520);
+		expect((s.match(/data-cur="1"/g) ?? []).length).toBe(2);
+		// 伸びている途中：強めた線は半分ほど。下に薄い全体の線がある
+		const cur = /data-msg="0" data-cur="1"[\s\S]*?<\/g>/.exec(s)![0];
+		const paths = [...cur.matchAll(/<path d="M([\d.]+) [\d.]+L([\d.]+) /g)].map(
+			(m) => Number(m[2]) - Number(m[1])
+		);
+		expect(paths.length).toBe(2);
+		expect(Math.abs(paths[1]!)).toBeLessThan(Math.abs(paths[0]!) * 0.8);
+		const done = f.seqDraw(mk, 3, 1600 + 1300, 380, 520);
+		const cur2 = /data-msg="0" data-cur="1"[\s\S]*?<\/g>/.exec(done)![0];
+		const p2 = [...cur2.matchAll(/<path d="M([\d.]+) [\d.]+L([\d.]+) /g)].map(
+			(m) => Number(m[2]) - Number(m[1])
+		);
+		expect(p2[1]).toBeCloseTo(p2[0]!, 0);
+	});
+	it('marks：指した矢印が上へ送られて見えない時は、その矢印が見える所まで戻して描く', () => {
+		const many: Seq = {
+			lanes: seq.lanes,
+			msgs: Array.from({ length: 30 }, (_, i) => ({
+				from: 'クライアント',
+				to: 'サーバー',
+				label: 'M' + i,
+				at: 0,
+				step: i + 1
+			})),
+			marks: [{ step: 31, at: 0, msg: 2 }]
+		};
+		const s = f.seqDraw(many, 31, 500, 320, 386);
+		expect(s).toMatch(/data-msg="2" data-cur="1"/);
+	});
+	it('only：そのステップだけの矢印（起きなかったやり取り・後の出来事の先見せ）は、後のステップに残さない', () => {
+		const on: Seq = {
+			...seq,
+			msgs: [{ ...seq.msgs[0]!, only: true, lost: true }, seq.msgs[1]!, seq.msgs[2]!]
+		};
+		expect(arrows(f.seqDraw(on, 1, 3000, 380, 520))).toContain(0);
+		expect(arrows(f.seqDraw(on, 2, 3000, 380, 520))).not.toContain(0);
 	});
 	it('一番下の矢印は、再生の釦の帯（下の 48px）より上に描く', () => {
 		const s = f.seqDraw(four, 1, 5000, 320, 386);

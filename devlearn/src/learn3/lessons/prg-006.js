@@ -85,8 +85,10 @@
   // 実況の札は左上に出るので、その下になるスタックの見出しだけを 40 へ下げる（ヒープの見出しは札の右なのでそのまま）
   function heads() { return T(FX, ONLY ? 40 : 18, 'スタック（名前の置き場）', { size: 12, w: 700, fill: 'var(--mut)' }) + T(OX, 18, 'ヒープ（物の置き場）', { size: 12, w: 700, fill: 'var(--mut)' }); }
   const L12 = { vals: ['1', '2'], cap: 2 }, L123 = { vals: ['1', '2', '3'], cap: 20 };
-  // 置き場を取り直す動き：a から 1.2 秒で席の数が c0 → c1 に増える
-  const capGrow = (t, a, c0, c1) => Math.round(lerp(c0, c1, P(t, a, 1200)));
+  // 置き場を取り直す動き（V8 は新しい置き場を一度に取り、中身を写す）：a から 1.2 秒の真ん中で席の数が c0 → c1 に一度で替わり、
+  // その間、物は薄くなってまた濃くなる（取り直して写す）。数え上げはしない（席 14 のような途中の数は無い）
+  const capGrow = (t, a, c0, c1) => (t < a + 600 ? c0 : c1);
+  const regrowOp = (t, a) => 1 - .55 * Math.sin(Math.PI * P(t, a, 1200));
 
   // 23.2：同じ時に動く物は 1 つ（1.2 秒で動き、0.4 秒空けて次）。線の上の点は、いま通っている矢印だけ（ptr の flow: true）
   const steps = [
@@ -100,7 +102,7 @@
       changes: [['+', 'a・b → 同じ配列'], ['~', '配列 [1, 2] → [1, 2, 3]']],
       draw(t) { const ln = t < 1600 ? 2 : t < 4800 ? 3 : 4; let s = code(ln, [1, 2, 3, 4].filter((n) => n < ln), t >= 4800 ? [['[ 1, 2, 3 ]', 5, P(t, 4800, 1200)]] : []) + heads();
         s += frameCard('mod', [{ n: 'a' }, { n: 'b', op: P(t, 0, 1200) }]);
-        s += objCard('L1', t < 1600 ? { ...L12, ref: 2 } : { vals: t >= 4400 ? ['1', '2', '3'] : ['1', '2'], cap: capGrow(t, 1600, 2, 20), ref: 2, newIdx: t >= 4400 ? 2 : -1, hl: t < 4800 });
+        s += objCard('L1', t < 1600 ? { ...L12, ref: 2 } : { vals: t >= 4400 ? ['1', '2', '3'] : ['1', '2'], cap: capGrow(t, 1600, 2, 20), ref: 2, newIdx: t >= 4400 ? 2 : -1, hl: t < 4800, op: regrowOp(t, 1600) });
         if (t >= 3200 && t < 4400) s += badge(OX + 14 + 2 * 42 + 19, OY.L1 + 57 - 40 * (1 - P(t, 3200, 1200)), '3', C.blue, { center: true, mono: true, size: 14 });
         s += ptr('mod', 0, 'L1', C.blue, 1, { flow: t >= 4800 }) + ptr('mod', 1, 'L1', C.orange, P(t, 0, 1200), { flow: t < 1200 });
         if (t >= 1600 && t < 2800) s += pulse(OX + 180, OY.L1 + 57, t, C.orange, 30);
@@ -141,7 +143,7 @@
       deep: '<p>V8 13.6 の <code>src/objects/js-objects.h</code> の <code>NewElementsCapacity(old) = old + (old &gt;&gt; 1) + 16</code>。push で長さ 3 が要るので 3 + 1 + 16 = 20。Node.js v24.19.0 の <code>%DebugPrint</code> で <code>FixedArray[20]</code> を確かめた。取り直すのは置き場だけで、配列の物の在りかは変わらないので、指している名前はそのまま使える。</p>',
       draw(t) { const ln = t < 4800 ? 3 : 4; let s = code(ln, [1, 2, 3].filter((n) => n < ln), t > 4800 ? [['[ 1, 2, 3 ]', 5, P(t, 4800, 1200)]] : []) + heads();
         s += frameCard('mod', [{ n: 'a' }, { n: 'b', hl: t < 1600 }]);
-        const o = t >= 1600 ? { vals: t >= 4400 ? ['1', '2', '3'] : ['1', '2'], cap: capGrow(t, 1600, 2, 20), ref: 2, hl: true, newIdx: t >= 4400 ? 2 : -1, note: t < 4800 ? '席 2 → 20' : '', noteC: C.orange } : { ...L12, ref: 2, hl: true, note: '満杯', noteC: C.red };
+        const o = t >= 1600 ? { vals: t >= 4400 ? ['1', '2', '3'] : ['1', '2'], cap: capGrow(t, 1600, 2, 20), ref: 2, hl: true, newIdx: t >= 4400 ? 2 : -1, note: t < 4800 ? '新しい置き場（席 20）に写す' : '', noteC: C.orange, op: regrowOp(t, 1600) } : { ...L12, ref: 2, hl: true, note: '満杯', noteC: C.red };
         s += objCard('L1', o) + ptr('mod', 0, 'L1', C.blue, 1, { flow: t > 4800 }) + ptr('mod', 1, 'L1', C.orange, 1, { flow: t <= 4800 });
         if (t < 1200) s += pulse(OX + 40, OY.L1 + 57, t, C.red, 24);
         if (t > 1600 && t < 2800) s += pulse(OX + 180, OY.L1 + 57, t, C.orange, 30);
@@ -224,9 +226,9 @@
       draw(t) { const ln = t < 1600 ? 14 : t < 4800 ? 15 : 16; let s = code(ln, [1, 2, 3, 4, 6, 7, 8, 10, 11, 12].concat([14, 15].filter((n) => n < ln))) + heads();
         // 名前の色は凡例どおり（a・b は外した名前で灰、c は緑、d は青緑）
         s += frameCard('mod', [{ n: 'a・b', val: 'null', c: C.gray }, { n: 'c', c: C.green }, { n: 'd', c: C.teal, val: t >= 4800 ? 'null' : undefined, op: P(t, 0, 1200) }]);
-        s += objCard('L2', { vals: ['1', '2', '3', '4'], cap: 4, ref: 1, dy: 150, foot: false }) + ptr('mod', 1, 'L2', C.green);
+        s += objCard('L2', { vals: ['1', '2', '3', '4'], cap: 4, ref: 1, dy: 60, foot: false }) + ptr('mod', 1, 'L2', C.green, 1, { dy: 0 });
         const freed = t >= 8000; const ref = t < 4400 ? (t >= 3200 ? 2 : 1) : 1; const unreach = t >= 6000;
-        s += objCard('L3', { vals: t >= 3200 ? ['↺'] : [], cap: t < 1600 ? 0 : capGrow(t, 1600, 0, 17), ref, unreach, foot: false, op: freed ? 1 - P(t, 8000, 1200) : P(t, 0, 1200), note: t >= 6000 && !freed ? '辿れないが残る' : '', noteC: C.orange });
+        s += objCard('L3', { vals: t >= 3200 ? ['↺'] : [], cap: t < 1600 ? 0 : capGrow(t, 1600, 0, 17), ref, unreach, foot: false, op: (freed ? 1 - P(t, 8000, 1200) : P(t, 0, 1200)) * (t >= 1600 ? regrowOp(t, 1600) : 1), note: t >= 6000 && !freed ? '辿れないが残る' : '', noteC: C.orange });
         if (t < 6000) s += ptr('mod', 2, 'L3', C.teal, P(t, 0, 1200), { op: t >= 4800 ? 1 - P(t, 4800, 1200) : 1, flow: t < 1200 });
         // 自分を指す矢印：最初の席から、配列そのものの端へ戻る（輪が片付くまで点が流れる）
         if (t >= 3200) s += loop(SEAT0.L3, ANC.L3, C.purple, P(t, 3200, 1200), { op: freed ? 1 - P(t, 8000, 1200) : 1, flow: t < 4400 });
@@ -246,9 +248,11 @@
         const L = [['> let a = [1, 2, 3, 4, 5], b = a', 0], ['undefined', 300, 1], ['> a === b', 600], ['true', 900, 1], ['> a === [1, 2, 3, 4, 5]', 1600], ['false   // 中身が同じでも別の物', 2200, 1], ['> structuredClone(a) === a', 3200], ['false   // 写しは新しい物', 3800, 1], ['$ node --trace-gc main.js', 4800], ['[…] Scavenge 4.8 (6.0) -> 4.5 (7.0) MB,', 5400, 1], ['  pooled: 0 MB, 0.47 / 0.00 ms …', 5600, 1], ['$ node --inspect main.js', 6400], ['Debugger listening on ws://…', 7000, 1], ['// DevTools の Memory で写真を撮る', 7400, 1]];
         L.forEach(([x, at, out], i) => { s += T(CX + 14, 74 + i * 33, x, { size: 12.5, mono: true, w: out ? 400 : 700, fill: out ? '#9fd3a8' : '#e6e9ee', op: P(t, at, 400) }); });
         // 対話で作った配列は [1, 2, 3, 4, 5]（席 5）。名前は a と b だけ
-        s += frameCard('mod', [{ n: 'a' }, { n: 'b' }]) + objCard('L1', { vals: ['1', '2', '3', '4', '5'], cap: 5, ref: 2, foot: false, hl: t < 1600 });
-        if (t >= 1600) s += objCard('L2', { id: '#2', vals: ['1', '2', '3', '4', '5'], cap: 5, ref: 0, fresh: t < 2800, foot: false, op: P(t, 1600, 1200), note: '比べるために作った別の物', noteC: C.gray });
-        if (t >= 3200) s += objCard('T', { id: '#3', vals: ['1', '2', '3', '4', '5'], cap: 5, ref: 0, fresh: t < 4400, foot: false, op: P(t, 3200, 1200), note: '写し（新しい物）', noteC: C.gray });
+        s += frameCard('mod', [{ n: 'a' }, { n: 'b' }]) + objCard('L1', { vals: ['1', '2', '3', '4', '5'], cap: 5, ref: 2, foot: false, hl: t < 1600, note: 'a・b が指す物', noteC: C.blue });
+        // #2 と #3 は同じ段（フレームの札の下、再生の釦の帯の上）に 1 つずつ出す：#2 は 3200 から 0.4 秒で退き、#3 が 3600 から出る。
+        // 何の物かは名前の札に書く（下の札が次の物の名札に見えないように）
+        if (t >= 1600 && t < 3600) s += objCard('L2', { id: '#2 比べる物', vals: ['1', '2', '3', '4', '5'], cap: 5, ref: 0, fresh: t < 2800, foot: false, op: P(t, 1600, 1200) * (1 - P(t, 3200, 400)), dy: 20, note: 'a とは別に作った物', noteC: C.gray });
+        if (t >= 3600) s += objCard('T', { id: '#3 写し', vals: ['1', '2', '3', '4', '5'], cap: 5, ref: 0, fresh: t < 4800, foot: false, op: P(t, 3600, 1200), dy: OY.L2 + 20 - OY.T, note: 'structuredClone の新しい物', noteC: C.gray });
         s += ptr('mod', 0, 'L1', C.blue, 1, { flow: t < 1600 }) + ptr('mod', 1, 'L1', C.orange);
         if (t >= 4800 && t < 6400) s += pulse(OX + OW - 60, OY.L2 + 20, t, C.purple, 18);
         if (t >= 6400) s += pulse(OX + OW - 60, OY.L1 + 20, t, C.blue, 18);
@@ -260,7 +264,7 @@
         p('<b>片付く</b>のは、根から辿れなくなった物を GC が見つけた時。輪になっていても、辿れなければ片付く。', 4800)],
       callout: ['教えるとき', '「変数は箱」ではなく「変数は名札」と教えると、別名の事故と「null を入れれば消える」の誤解が一度に解ける。'],
       changes: [['+', '名前・物・辿れるか']],
-      draw(t) { const off = P(t, 4800, 1200); let s = code([2, 3, 7, 12]) + heads(); s += frameCard('mod', [{ n: 'a', val: t >= 4800 ? 'null' : undefined, vx: -8 }, { n: 'b', val: t >= 4800 ? 'null' : undefined, vx: 8 }, { n: 'c' }]) + objCard('L1', { ...L123, foot: false, ref: t >= 6000 ? 0 : 2, op: t >= 6000 ? 1 - P(t, 6000, 400) * .5 : 1 }) + objCard('L2', { vals: ['1', '2', '3', '4'], cap: 4, ref: 1 });
+      draw(t) { const off = P(t, 4800, 1200); let s = code([2, 3, 7, 12].filter((n, i) => t >= i * 1600)) + heads(); s += frameCard('mod', [{ n: 'a', val: t >= 4800 ? 'null' : undefined, vx: -8 }, { n: 'b', val: t >= 4800 ? 'null' : undefined, vx: 8 }, { n: 'c' }]) + objCard('L1', { ...L123, foot: false, ref: t >= 6000 ? 0 : 2, op: t >= 6000 ? 1 - P(t, 6000, 400) * .5 : 1 }) + objCard('L2', { vals: ['1', '2', '3', '4'], cap: 4, ref: 1 });
         // 外す（12 行目）：a・b の矢印が外れ、元の物は辿れなくなる
         if (off < 1) s += ptr('mod', 0, 'L1', C.blue, 1, { flow: t >= 1600 && t < 3200, op: 1 - off }) + ptr('mod', 1, 'L1', C.orange, 1, { flow: t < 1600, op: 1 - off });
         s += ptr('mod', 2, 'L2', C.green, 1, { flow: t >= 3200 && t < 4800 });

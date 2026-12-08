@@ -39,6 +39,8 @@ async function main() {
 	await page.clock.pauseAt(new Date('2026-12-01T00:00:01Z'));
 	await page.goto(url);
 	await page.clock.runFor(200);
+	// run.ts と同じく、測る速さ（1 倍）にそろえる（本番は初めが 0.5 倍なので、そろえないと時刻が半分の絵になる）
+	await page.evaluate('window.__s.S.speed = 1');
 	// run.ts の measure と同じ順と時刻で、0 から目当てのステップまで進める（ステップを飛ばすと時刻が揃わない）
 	for (let i = 0; i <= Number(stepS); i++) {
 		await page.evaluate(`window.__s.setMode('watch'); window.__s.go(${i});`);

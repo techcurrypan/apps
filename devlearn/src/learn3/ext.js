@@ -83,21 +83,35 @@ function seqDraw(seq, step, t, w, h) {
 	const order = seq.msgs
 		.map((m, i) => ({ m, i }))
 		.sort((a, b) => a.m.step - b.m.step || a.m.at - b.m.at || a.i - b.i);
-	const shown = order.filter(({ m }) => !(m.step > step || (m.step === step && t < m.at)));
+	// only：そのステップだけの矢印（起きなかったやり取り・後の出来事の先見せ）は、後のステップに残さない
+	const shown = order.filter(
+		({ m }) => !(m.step > step || (m.step === step && t < m.at) || (m.only && m.step !== step))
+	);
 	// いまのステップで一番新しい矢印（いまの出来事）
-	// 無ければ、marks（前の矢印を、このステップの時刻 at から指す）で一番新しい物
-	let curI = -1;
+	// 無ければ、marks（前の矢印を、このステップの時刻 at から指す）で一番新しい時刻の物（同じ時刻なら全て）。
+	// marks で指した矢印は、図の荷物と同じ時計で at から 1.2 秒で伸び直す（下に薄い全体を残す）
+	const cur = new Set();
+	let curI = -1,
+		markAt = -1;
 	for (const { m, i } of shown) if (m.step === step) curI = i;
-	if (curI < 0)
+	if (curI >= 0) cur.add(curI);
+	else {
 		for (const k of seq.marks || [])
-			if (k.step === step && t >= k.at && seq.msgs[k.msg]) curI = k.msg;
+			if (k.step === step && t >= k.at && seq.msgs[k.msg] && k.at > markAt) markAt = k.at;
+		for (const k of seq.marks || [])
+			if (k.step === step && k.at === markAt && seq.msgs[k.msg]) cur.add(k.msg);
+	}
 	// 下の 48px は再生の釦（もう一度・一時停止・速さ）が重なる帯なので、矢印はその上に収める。
 	// 1 行は 22px 以上。全ての矢印が入らない時は、古い矢印から上へ送る（いまの矢印はいつも見える）
 	const top = stag ? 80 : 50,
 		avail = h - top - 56,
 		rowH = Math.max(22, Math.min(44, avail / Math.max(1, seq.msgs.length))),
 		cap = Math.max(1, Math.floor(avail / rowH)),
-		first = Math.max(0, shown.length - cap),
+		// 指した矢印が上へ送られて見えない時は、その矢印が一番上に来る所まで戻す
+		first = Math.min(
+			Math.max(0, shown.length - cap),
+			...shown.map(({ i }, j) => (cur.has(i) ? j : Infinity))
+		),
 		dy = Math.min(14, rowH * 0.4);
 	let s = '';
 	for (const [i, ln] of lanes.entries()) {
@@ -109,18 +123,19 @@ function seqDraw(seq, step, t, w, h) {
 		s += `<rect x="${(x - fw / 2).toFixed(1)}" y="${py}" width="${fw.toFixed(1)}" height="26" rx="13" style="fill:color-mix(in srgb, ${ln.c} 16%, var(--pn));stroke:${ln.c};stroke-width:1.6"/>`;
 		s += `<text x="${x.toFixed(1)}" y="${py + 17.7}" text-anchor="middle" style="font-size:13px;font-weight:800;fill:var(--ink)">${esc(ln.n)}</text></g>`;
 	}
-	shown.slice(first).forEach(({ m, i }, row) => {
+	shown.slice(first, first + cap).forEach(({ m, i }, row) => {
 		const inStep = m.step === step,
-			cur = i === curI;
-		const p = inStep ? P(t, m.at, SEQ_GROW) : 1;
+			isCur = cur.has(i),
+			marked = isCur && !inStep;
+		const p = inStep ? P(t, m.at, SEQ_GROW) : marked ? P(t, markAt, SEQ_GROW) : 1;
 		const c = m.c || C.blue;
 		const x1 = lx(m.from),
 			y1 = top + row * rowH + rowH * 0.55;
-		const op = cur ? 1 : inStep ? 0.6 : 0.3;
+		const op = isCur ? 1 : inStep ? 0.6 : 0.3;
 		// lost：途中で捨てられた（相手に届かない）。0.55 の所で止まり × を付ける
 		const reach = m.lost ? 0.55 : 1;
-		const sw = cur ? 3.4 : 2;
-		s += `<g data-msg="${i}"${cur ? ' data-cur="1"' : ''}${m.lost ? ' data-lost="1"' : ''} data-d="${esc(m.d || m.label)}" style="opacity:${op};cursor:help">`;
+		const sw = isCur ? 3.4 : 2;
+		s += `<g data-msg="${i}"${isCur ? ' data-cur="1"' : ''}${m.lost ? ' data-lost="1"' : ''} data-d="${esc(m.d || m.label)}" style="opacity:${op};cursor:help">`;
 		let tx, ty, a;
 		if (m.from === m.to) {
 			// 自分への矢印：レーンの外側（左半分のレーンは右、右半分は左）へ出て、少し下で戻る輪。札は輪の外側
@@ -135,6 +150,8 @@ function seqDraw(seq, step, t, w, h) {
 				[x1, yb]
 			];
 			const pp = partial(pts, p);
+			if (marked)
+				s += `<path d="M${pts.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L')}" style="fill:none;stroke:${c};stroke-width:2;opacity:.3;stroke-linejoin:round"/>`;
 			s += `<path d="M${pp.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L')}" style="fill:none;stroke:${c};stroke-width:${sw};stroke-linecap:round;stroke-linejoin:round"/>`;
 			const e = pp[pp.length - 1],
 				e0 = pp[pp.length - 2] || pts[0];
@@ -143,19 +160,21 @@ function seqDraw(seq, step, t, w, h) {
 			tx = x1 + dir * (r + 4);
 			// 札は輪の上の辺の高さ（次の行の矢印の札と重ならない）
 			ty = y1 + 2;
-			s += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${dir > 0 ? 'start' : 'end'}" class="m" style="paint-order:stroke;stroke:var(--pn);stroke-width:4px;stroke-linejoin:round;font-size:${cur ? 13.5 : 12.5}px;font-weight:800;fill:${edgeC(c)};opacity:${p.toFixed(3)}">${esc(m.label)}</text></g>`;
+			s += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${dir > 0 ? 'start' : 'end'}" class="m" style="paint-order:stroke;stroke:var(--pn);stroke-width:4px;stroke-linejoin:round;font-size:${isCur ? 13.5 : 12.5}px;font-weight:800;fill:${edgeC(c)};opacity:${p.toFixed(3)}">${esc(m.label)}</text></g>`;
 			return;
 		}
 		const x2 = lx(m.to),
 			y2 = y1 + dy;
 		const xe = lerp(x1, x2, p * reach),
 			ye = lerp(y1, y2, p * reach);
+		if (marked)
+			s += `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${lerp(x1, x2, reach).toFixed(1)} ${lerp(y1, y2, reach).toFixed(1)}" style="fill:none;stroke:${c};stroke-width:2;opacity:.3"/>`;
 		s += `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${xe.toFixed(1)} ${ye.toFixed(1)}" style="fill:none;stroke:${c};stroke-width:${sw};stroke-linecap:round"/>`;
 		if (m.lost) {
 			if (p >= 1) s += cross(xe, ye, 7, C.red, { flat: true });
 		} else if (p > 0.05) s += head(xe, ye, Math.atan2(y2 - y1, x2 - x1), c, 10);
 		tx = m.lost ? lerp(x1, x2, reach / 2) : (x1 + x2) / 2;
-		s += `<text x="${tx.toFixed(1)}" y="${(Math.min(y1, y2) - 5).toFixed(1)}" text-anchor="middle" class="m" style="paint-order:stroke;stroke:var(--pn);stroke-width:4px;stroke-linejoin:round;font-size:${cur ? 13.5 : 12.5}px;font-weight:800;fill:${edgeC(c)};opacity:${p.toFixed(3)}">${esc(m.label)}</text></g>`;
+		s += `<text x="${tx.toFixed(1)}" y="${(Math.min(y1, y2) - 5).toFixed(1)}" text-anchor="middle" class="m" style="paint-order:stroke;stroke:var(--pn);stroke-width:4px;stroke-linejoin:round;font-size:${isCur ? 13.5 : 12.5}px;font-weight:800;fill:${edgeC(c)};opacity:${p.toFixed(3)}">${esc(m.label)}</text></g>`;
 	});
 	return s;
 }

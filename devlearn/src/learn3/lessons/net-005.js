@@ -46,7 +46,7 @@
       callout: ['ポイント', '「つながった」は「お互いに相手へ届くと確かめた」の意味。確かめてから、頼みを送る。'],
       changes: [['+', 'クライアントがページを頼みたい']],
       draw(t) { let s = stage({ hl: ['cli'] }) + lanes(t < 1200 ? 'go' : null);
-        const q = along(GO(), P(t, 0, 1200));
+        const q = along(GO(), .55 * P(t, 0, 1200));
         if (t < 3200) s += tok(q, '頼み？', C.blue, { w: 40, size: 14, op: 1 - P(t, 2000, 600) });
         if (t >= 1600) s += badge(top('srv')[0], top('srv')[1] - 150, '受け取れるか分からない', C.red, { center: true, size: 14, op: P(t, 1600, 400) });
         if (t >= 3200) for (let i = 0; i < 3; i++) s += badge(330 + i * 170, 130, `${i + 1} 回目`, i === 1 ? C.purple : C.blue, { center: true, size: 14, op: P(t, 3200, 400) });
@@ -97,21 +97,21 @@
         if (t >= 3200) s += badge(500, 560, '3 ウェイ・ハンドシェイク', C.green, { center: true, size: 14, op: P(t, 3200, 400) });
         return s; } },
     { kind: 'inside', short: '状態', title: '中身：両側の状態と、やっているのはカーネル', cam: [0, 0, 1000, 600], layout: L2, dur: 8000,
-      now: [[0, 'サーバーは LISTEN で待つ'], [1600, 'SYN を受けて SYN-RECEIVED'], [3200, 'クライアントが先に ESTABLISHED'], [4800, 'ACK を受けてサーバーも'], [6400, 'curl の待ちが終わる']],
+      now: [[0, 'サーバーは LISTEN で待つ'], [1600, 'SYN を受けて SYN-RECEIVED'], [3200, 'クライアントが先に ESTABLISHED'], [4800, 'ACK を受けてサーバーも'], [6400, 'curl の待ちは ESTABLISHED で終わる']],
       paras: [p('サーバーは 80 番のポートを開けて、SYN が来るのを待っている。この状態を <b>LISTEN</b> という。', 0),
         p('SYN を受けると SYN-ACK を返し、最後の ACK を待つ <b>SYN-RECEIVED</b> になる。', 1600),
         p('クライアントは SYN-ACK を受けた時に ESTABLISHED になる。サーバーより半往復早い。', 3200),
         p('サーバーは最後の ACK を受けて ESTABLISHED。右のシーケンス図で、いまの話の矢印が濃くなる。', 4800),
-        p('この 3 回は、アプリではなく OS の<b>カーネル</b>がやる。curl は <code>connect()</code> でカーネルに「つないで」と頼む。curl の connect() は待たずにすぐ戻り、curl は <code>poll()</code> で 3 回が終わるのを待つ。', 6400)],
+        p('この 3 回は、アプリではなく OS の<b>カーネル</b>がやる。curl は <code>connect()</code> でカーネルに「つないで」と頼む。curl の connect() は待たずにすぐ戻り、curl は <code>poll()</code> で待つ。poll() が戻るのは、クライアントが ESTABLISHED になった時（SYN-ACK を受けた時）。', 6400)],
       callout: ['ポイント', 'アプリから見ると、3 回のやり取りは「つながるまでの待ち時間」として見える。'],
-      changes: [['~', 'サーバー：LISTEN → SYN-RECEIVED → ESTABLISHED'], ['~', 'クライアント：SYN-SENT → ESTABLISHED'], ['+', 'curl の待ちが終わる']],
-      deep: '<p>状態の名前と移り変わりは RFC 9293 3.3.2（2026-12-08 確認）。curl 8.5.0 は待たない形でつなぐ：connect() が EINPROGRESS で戻り、poll() で書ける時を待つ。</p>',
+      changes: [['~', 'サーバー：LISTEN → SYN-RECEIVED → ESTABLISHED'], ['~', 'クライアント：SYN-SENT → ESTABLISHED'], ['+', 'curl の poll() はクライアントの ESTABLISHED で戻る']],
+      deep: '<p>状態の名前と移り変わりは RFC 9293 3.3.2（2026-12-08 確認）。curl 8.5.0 は待たない形でつなぐ：connect() が EINPROGRESS で戻り、poll() で書ける時を待つ。書けるようになるのは、SYN-ACK を受けてクライアントが ESTABLISHED になった時（Linux の tcp_finish_connect() が待つ物を起こす）。</p>',
       draw(t) { let s = stage({ hl: ['srv'] }) + lanes(null);
         const st = [['LISTEN', 0], ['SYN-RECEIVED', 1600], ['ESTABLISHED', 4800]]; const x = top('srv')[0], y0 = 130;
         st.forEach(([n, a], i) => { const on = t >= a && (i === st.length - 1 || t < st[i + 1][1]); s += badge(x, y0 + i * 44, n, on ? (i === 2 ? C.green : C.orange) : C.gray, { center: true, size: 14, mono: true, op: t >= a ? 1 : .35 }); });
         const k = P(t, 1600, 1200) + P(t, 4800, 1200); s += `<circle cx="${x - 120}" cy="${y0 + k * 44}" r="7" style="fill:${C.orange};stroke:var(--ink);stroke-width:1.2"/>`;
         s += stateAt('cli', t, [[0, 'SYN-SENT', C.orange], [3200, 'ESTABLISHED', C.green]]);
-        if (t >= 6400) s += badge(top('cli')[0], top('cli')[1] - 150, 'poll() が戻る', C.blue, { center: true, size: 14, mono: true, op: P(t, 6400, 400) }) + pulse(...top('cli'), t, C.blue, 18, { iso: true });
+        if (t >= 6400) s += badge(top('cli')[0], top('cli')[1] - 150, 'poll() が戻った所', C.blue, { center: true, size: 14, mono: true, op: P(t, 6400, 400) }) + pulse(...top('cli'), t, C.blue, 18, { iso: true });
         return s; } },
     { kind: 'mech', short: '頼みと答え', title: 'つながった後：頼み（GET）と答え', cam: [0, 0, 1000, 600], layout: L2, dur: 7200,
       metrics: { st: 'ESTABLISHED', pk: '7 個' },
@@ -124,29 +124,30 @@
       changes: [['+', 'GET / と 200 OK'], ['+', 'それぞれに ACK']],
       draw(t) { let s = stage({ hl: ['cli', 'srv'] }) + exchange(t, [[0, 'go', 'GET /', C.blue], [1600, 'back', 'ACK', C.green], [3200, 'back', '200 OK', C.purple], [4800, 'go', 'ACK', C.green]]);
         s += state('cli', 'ESTABLISHED', C.green) + state('srv', 'ESTABLISHED', C.green); return s; } },
-    { kind: 'mech', short: '閉じる', title: '終わり：FIN で片方ずつ閉じる', cam: [0, 0, 1000, 600], layout: L2, dur: 12000,
+    { kind: 'mech', short: '閉じる', title: '終わり：FIN で片方ずつ閉じる', cam: [0, 0, 1000, 600], layout: L2, dur: 18400,
       metrics: { st: 'CLOSED', pk: '11 個' },
-      now: [[0, 'クライアントが FIN を送る'], [2400, 'サーバーが ACK を返す'], [4800, 'サーバーも FIN を送る'], [7200, 'クライアントが最後の ACK'], [8800, 'サーバーは CLOSED になる'], [10400, 'クライアントは待ってから CLOSED']],
-      paras: [p('使い終わったら閉じる。クライアントは <b>FIN</b>（こちらから送る物はもう無い）を送り、<b>FIN-WAIT-1</b> になる。FIN を受けたサーバーは <b>CLOSE-WAIT</b>。', 0),
-        p('サーバーは受け取った印に ACK を返す。受けたクライアントは <b>FIN-WAIT-2</b>。サーバーからは、まだ送ることができる。', 2400),
-        p('サーバーも送り終えたら FIN を送り、<b>LAST-ACK</b> になる。FIN を受けたクライアントは <b>TIME-WAIT</b>。', 4800),
-        p('クライアントが最後の ACK を返す。', 7200),
-        p('最後の ACK を受けたサーバーは <b>CLOSED</b>（接続が無い）になる。', 8800),
-        p('クライアントは、最後の ACK が途中で消えた時に備えて TIME-WAIT のまましばらく待ち、それから CLOSED になる。', 10400)],
+      now: [[0, 'クライアントは FIN-WAIT-1 になる'], [1600, 'FIN がサーバーへ向かう'], [3200, 'サーバーは CLOSE-WAIT になる'], [4800, 'サーバーが ACK を返す'], [6400, 'クライアントは FIN-WAIT-2 になる'],
+        [8000, 'サーバーは LAST-ACK になる'], [9600, 'サーバーの FIN がクライアントへ'], [11200, 'クライアントは TIME-WAIT になる'], [12800, 'クライアントが最後の ACK を返す'], [14400, 'サーバーは CLOSED になる'], [16000, 'クライアントは待ってから CLOSED']],
+      paras: [p('使い終わったら閉じる。クライアントは <b>FIN</b>（こちらから送る物はもう無い）を送る側になり、<b>FIN-WAIT-1</b> になる。FIN はサーバーへ向かう。', 0),
+        p('FIN を受けたサーバーは <b>CLOSE-WAIT</b> になり、受け取った印に ACK を返す。', 3200),
+        p('ACK を受けたクライアントは <b>FIN-WAIT-2</b>。サーバーからは、まだ送ることができる。', 6400),
+        p('サーバーも送り終えたら <b>LAST-ACK</b> になり、FIN を送る。FIN を受けたクライアントは <b>TIME-WAIT</b>。', 8000),
+        p('クライアントが最後の ACK を返す。受けたサーバーは <b>CLOSED</b>（接続が無い）になる。', 12800),
+        p('クライアントは、最後の ACK が途中で消えた時に備えて TIME-WAIT のまましばらく待ち、それから CLOSED になる。', 16000)],
       callout: ['ポイント', 'つなぐ時は 3 回、閉じる時はここでは 4 回。サーバーに送る物が残っていなければ、ACK と FIN を 1 つにまとめて 3 回になることも多い。'],
       changes: [['+', 'FIN と ACK を 2 組'], ['~', 'クライアント：FIN-WAIT-1 → FIN-WAIT-2 → TIME-WAIT → CLOSED'], ['~', 'サーバー：CLOSE-WAIT → LAST-ACK → CLOSED']],
       deep: '<p>閉じる時の状態の移り変わりは RFC 9293 3.3.2・3.6（2026-12-08 確認）。Linux は TIME-WAIT を 60 秒待つ（include/net/tcp.h の TCP_TIMEWAIT_LEN）。</p>',
-      draw(t) { let s = stage({ hl: ['cli', 'srv'] }) + exchange(t, [[0, 'go', 'FIN', C.orange], [2400, 'back', 'ACK', C.green], [4800, 'back', 'FIN', C.orange], [7200, 'go', 'ACK', C.green]]);
-        s += stateAt('cli', t, [[0, 'FIN-WAIT-1', C.orange], [4000, 'FIN-WAIT-2', C.orange], [6400, 'TIME-WAIT', C.orange], [10400, 'CLOSED', C.gray]]);
-        s += stateAt('srv', t, [[0, 'ESTABLISHED', C.green], [1600, 'CLOSE-WAIT', C.orange], [4800, 'LAST-ACK', C.orange], [8800, 'CLOSED', C.gray]]);
-        if (t >= 10400) s += clock(top('cli')[0] + 110, top('cli')[1] - 160, 'しばらく待つ', C.orange);
+      draw(t) { let s = stage({ hl: ['cli', 'srv'] }) + exchange(t, [[1600, 'go', 'FIN', C.orange], [4800, 'back', 'ACK', C.green], [9600, 'back', 'FIN', C.orange], [12800, 'go', 'ACK', C.green]]);
+        s += stateAt('cli', t, [[-1, 'ESTABLISHED', C.green], [400, 'FIN-WAIT-1', C.orange], [6400, 'FIN-WAIT-2', C.orange], [11200, 'TIME-WAIT', C.orange], [16000, 'CLOSED', C.gray]]);
+        s += stateAt('srv', t, [[-1, 'ESTABLISHED', C.green], [3200, 'CLOSE-WAIT', C.orange], [8000, 'LAST-ACK', C.orange], [14400, 'CLOSED', C.gray]]);
+        if (t >= 16000) s += clock(top('cli')[0] + 110, top('cli')[1] - 160, 'しばらく待つ', C.orange);
         return s; } },
     { kind: 'fail', short: 'RST', title: '失敗：待っていないポートには RST で断られる', cam: [0, 0, 1000, 600], layout: L2, dur: 5600,
       metrics: { st: 'CLOSED', pk: '2 個' },
       now: [[0, '8081 番へ SYN を送る'], [1600, '待つ物が無いので RST が返る'], [3600, 'curl は「つながらない」と言う']],
       paras: [p('ポートを間違えて <code>curl http://192.0.2.80:8081/</code> と打った。クライアントは 8081 番へ SYN を送る。', 0),
         p('サーバーの 8081 番では、どのプログラムも待っていない。サーバーのカーネルは <b>RST</b>（受けられない）を返す。SYN を送ってから約 1 往復で届く。', 1600),
-        p('curl はすぐにあきらめて <code>curl: (7) Failed to connect to 192.0.2.80 port 8081 after 0 ms: Couldn\'t connect to server</code> と出す。after の後は待った時間。これは同じ機械の中の網で記録したので 0 ms。RTT 30 ms の網なら約 30 ms。', 3600)],
+        p('curl はすぐにあきらめて <code>curl: (7) Failed to connect to 192.0.2.80 port 8081 after 0 ms: Couldn\'t connect to server</code> と出す。after の後は待った時間。これは同じ機械の中の網で記録したので 0 ms（宛先は、例に使ってよい住所 192.0.2.80 に置き換えた）。RTT 30 ms の網なら約 30 ms。', 3600)],
       callout: ['次の一手', '「Couldn\'t connect」がすぐ出たら、相手は動いているがポートが違う。打ったポートと、サーバーが待つポートを比べる。'],
       changes: [['+', 'SYN（8081 番へ）'], ['+', 'RST']],
       draw(t) { let s = stage({ hl: ['srv'] }) + exchange(t, [[0, 'go', 'SYN :8081', C.blue], [1600, 'back', 'RST', C.red]]);
@@ -158,12 +159,12 @@
       now: [[0, 'クライアントが SYN を送る'], [1600, '途中で SYN が捨てられる'], [4000, '待ってから SYN を送り直す'], [5600, 'また捨てられ、返事が無い'], [7200, 'クライアントはまだ待つ']],
       paras: [p('サーバーの手前の<b>ファイアウォール</b>が、80 番への SYN を黙って捨てる設定になっていた。クライアントは SYN を送る。', 0),
         p('SYN は途中で捨てられる。RST も返らない。', 1600),
-        p('クライアントのカーネルは少し（Linux では約 1 秒）待ってから SYN を<b>送り直す</b>。待つ時間は、送り直すたびに倍に延びる。', 4000),
+        p('クライアントのカーネルは少し（Linux では約 1 秒）待ってから SYN を<b>送り直す</b>。今の Linux は、はじめの数回は約 1 秒おきに送り直し、その後は待ちを倍ずつ延ばす。', 4000),
         p('送り直した SYN も捨てられる。', 5600),
         p('決まった回数だけ送り直しても返事が無ければ、あきらめる。RST の時と違って、すぐにはエラーにならず、しばらく待たされる。', 7200)],
       callout: ['次の一手', 'すぐ断られる（RST）ならポート違い。長く待たされるなら、途中で SYN が捨てられているか、相手まで届く道が無い。'],
       changes: [['+', 'SYN の送り直し'], ['~', 'クライアントは SYN-SENT のまま待つ']],
-      deep: '<p>送り直す回数は <code>net.ipv4.tcp_syn_retries</code>（既定 6）、最初の待ちは約 1 秒で、送り直すたびに倍になる（Linux の ip-sysctl の説明。2026-12-08 確認）。同じ網の中で相手の電源が切れている時は、宛先の機械が見つからず「No route to host」で早く終わることもある。</p>',
+      deep: '<p>送り直す回数は <code>net.ipv4.tcp_syn_retries</code>（既定 6）。待ちは <code>net.ipv4.tcp_syn_linear_timeouts</code>（既定 4）の回数だけ約 1 秒のまま延びず、その後は倍になる：1, 1, 1, 1, 1, 2, 4… 秒（docs.kernel.org の ip-sysctl の説明。2026-12-08 確認。この設定は Linux 6.5 から（コミット ccce324d、2023-05）。それより古い Linux では最初から倍に延びる）。同じ網の中で相手の電源が切れている時は、宛先の機械が見つからず「No route to host」で早く終わることもある。</p>',
       draw(t) { let s = stage({ hl: ['cli'] }); const lost = (a) => { if (t < a) return ''; const q = along(GO(), .55 * P(t, a, 1200)); const fall = P(t, a + 1600, 1200); return tok([q[0], q[1] + 60 * fall], 'SYN', C.blue, { w: 40, size: 14, op: 1 - fall }) + (t >= a + 1600 ? cross(q[0] + 30, q[1] - 30, 9, C.red, { op: 1 - P(t, a + 2800, 400) }) : ''); };
         const act = (t < 1200 || (t >= 4000 && t < 5200)) ? 'go' : null; s += lanes(act) + lost(0) + lost(4000);
         // クライアントは返事を待ち続ける（輪が広がり続ける）
@@ -198,18 +199,20 @@
         const lines = [['$ curl -v http://192.0.2.80/', '#7fd1a8'], '*   Trying 192.0.2.80:80...', '* Connected to 192.0.2.80 (192.0.2.80) port 80', '> GET / HTTP/1.1', '< HTTP/1.1 200 OK'];
         s += card(x0, y0, lines, { dark: true, w: W, lh: LH, size: 13, op: P(t, 0, 400) });
         const rowY = (row) => y0 + 9 * k + (row + 1) * LH * k - 9 * k;
-        const maps = [[1, 'cli', 0, C.blue], [2, 'srv', 1600, C.green], [3, 'cli', 3200, C.blue], [4, 'srv', 4800, C.purple]];
+        const maps = [[1, 'cli', 0, C.blue], [2, 'cli', 1600, C.green], [3, 'cli', 3200, C.blue], [4, 'srv', 4800, C.purple]];
         maps.forEach(([row, id, a, c], i) => { const kk = P(t, a, 1200); if (kk > 0) { const left = id === 'cli'; const pt = [left ? x0 - 4 * k : x0 + w + 4 * k, rowY(row)]; const tg0 = top(id, 12), tg = [tg0[0] + (i < 2 ? -12 : 12) * k, tg0[1]]; s += line(partial([pt, [tg[0], pt[1]], tg], kk), { c, w: 2.2, dash: '6 4' }); } });
         return s; } },
-    { kind: 'sum', short: 'まとめ', title: 'まとめ：3 回でつなぎ、送り、FIN と ACK で閉じる', cam: [0, 0, 1000, 600], layout: L2, dur: 6400,
-      now: [[0, 'SYN・SYN-ACK・ACK でつなぐ'], [2000, '頼みと答えにも ACK'], [4000, 'FIN と ACK で片方ずつ閉じる']],
+    { kind: 'sum', short: 'まとめ', title: 'まとめ：3 回でつなぎ、送り、FIN と ACK で閉じる', cam: [0, 0, 1000, 600], layout: L2, dur: 13200,
+      now: [[0, 'つなぐ：1 回目の SYN'], [1600, 'つなぐ：2 回目の SYN-ACK'], [3200, 'つなぐ：3 回目の ACK'], [4800, '送る：頼み（GET）'], [6400, '受けた側は ACK を返す'],
+        [8000, '送る：答え（200 OK）'], [9600, '閉じる：FIN を送る'], [11200, '閉じる：相手は ACK を返す']],
       paras: [p('<b>つなぐ</b>：SYN → SYN-ACK → ACK の 3 回で、行きと帰りの両方が届くと確かめ、通し番号を合わせる。', 0),
-        p('<b>送る</b>：頼みと答えには通し番号が付き、受け取った側は ACK を返す。', 2000),
-        p('<b>閉じる</b>：FIN と ACK で片方ずつ。待っていないポートは RST、SYN が捨てられると返事が無く送り直し。', 4000)],
+        p('<b>送る</b>：頼みと答えには通し番号が付き、受け取った側は ACK を返す。', 4800),
+        p('<b>閉じる</b>：FIN と ACK で片方ずつ（反対の向きも同じ）。待っていないポートは RST、SYN が捨てられると返事が無く送り直し。', 9600)],
       callout: ['教えるとき', 'よくある誤解は「URL を開くとすぐ頼みが届く」。正しくは「まず 3 回でつなぎ、その後で頼む」。遅さの 1 往復分はここにある。'],
       changes: [['+', 'つなぐ・送る・閉じる']],
-      draw(t) { let s = stage({ hl: ['cli', 'srv'] }) + exchange(t, [[0, 'go', 'SYN', C.blue], [2000, 'go', 'GET /', C.blue], [4000, 'go', 'FIN', C.orange]]);
-        const ph = stAt(t, [[0, 'つなぐ', C.blue], [2000, '送る', C.green], [4000, '閉じる', C.orange]]);
+      draw(t) { let s = stage({ hl: ['cli', 'srv'] }) + exchange(t, [[0, 'go', 'SYN', C.blue], [1600, 'back', 'SYN-ACK', C.purple], [3200, 'go', 'ACK', C.green], [4800, 'go', 'GET /', C.blue], [6400, 'back', 'ACK', C.green],
+          [8000, 'back', '200 OK', C.purple], [9600, 'go', 'FIN', C.orange], [11200, 'back', 'ACK', C.green]]);
+        const ph = stAt(t, [[0, 'つなぐ', C.blue], [4800, '送る', C.green], [9600, '閉じる', C.orange]]);
         s += badge(500, 560, ph[1], ph[2], { center: true, size: 14, op: ph[0] > 0 ? P(t, ph[0], 300) : 1 }); return s; } }
   ];
   withNow(steps);
@@ -218,29 +221,30 @@
   const m = (step, at, from, label, c, d, o = {}) => ({ step, at, from: from === 'c' ? 'クライアント' : 'サーバー', to: from === 'c' ? 'サーバー' : 'クライアント', label, c, d, ...o });
   // step は言葉をそろえるステップ（0）を足した後の番号
   const seq = { lanes: LN, msgs: [
-    m(1, 0, 'c', '頼み？', C.blue, 'いきなり送った頼み。相手が受け取れるかは分からない'),
-    m(2, 3200, 'c', 'SYN seq=1000', C.blue, 'SYN：つなぎたい。通し番号は 1000 から'),
-    m(3, 3200, 's', 'SYN-ACK 1001', C.purple, 'SYN-ACK：seq = 5000・ack = 1001。1000 番まで受け取った。こちらは 5000 から'),
-    m(4, 1600, 'c', 'ACK 5001', C.green, 'ACK：5000 番まで受け取った。ここで接続ができる'),
+    m(1, 0, 'c', '頼み？', C.blue, 'いきなり送った頼み。相手が受け取れるかは分からない（実際には送らない）', { lost: true, only: true }),
+    m(2, 3200, 'c', 'SYN', C.blue, 'SYN：seq = 1000。つなぎたい。通し番号は 1000 から'),
+    m(3, 3200, 's', 'SYN-ACK', C.purple, 'SYN-ACK：seq = 5000・ack = 1001。1000 番まで受け取った。こちらは 5000 から'),
+    m(4, 1600, 'c', 'ACK', C.green, 'ACK：ack = 5001。5000 番まで受け取った。ここで接続ができる'),
     m(6, 0, 'c', 'GET /', C.blue, 'GET /：ページをください（HTTP の頼み）'),
     m(6, 1600, 's', 'ACK', C.green, 'ACK：頼みを受け取った'),
     m(6, 3200, 's', '200 OK', C.purple, '200 OK：ページを送る'),
     m(6, 4800, 'c', 'ACK', C.green, 'ACK：ページを受け取った'),
-    m(7, 0, 'c', 'FIN', C.orange, 'FIN：こちらから送る物はもう無い'),
-    m(7, 2400, 's', 'ACK', C.green, 'ACK：FIN を受け取った'),
-    m(7, 4800, 's', 'FIN', C.orange, 'FIN：サーバーも送り終えた'),
-    m(7, 7200, 'c', 'ACK', C.green, 'ACK：FIN を受け取った。閉じる'),
+    m(7, 1600, 'c', 'FIN', C.orange, 'FIN：こちらから送る物はもう無い'),
+    m(7, 4800, 's', 'ACK', C.green, 'ACK：FIN を受け取った'),
+    m(7, 9600, 's', 'FIN', C.orange, 'FIN：サーバーも送り終えた'),
+    m(7, 12800, 'c', 'ACK', C.green, 'ACK：FIN を受け取った。閉じる'),
     m(8, 0, 'c', 'SYN :8081', C.blue, '8081 番へ SYN：つなぎたい'),
     m(8, 1600, 's', 'RST', C.red, 'RST：8081 番では誰も待っていない。受けられない'),
     m(9, 0, 'c', 'SYN', C.blue, 'SYN：途中で捨てられ、サーバーに届かない', { lost: true }),
-    m(9, 4000, 'c', 'SYN 送り直し', C.blue, '送り直した SYN：これも途中で捨てられる', { lost: true })
+    m(9, 4000, 'c', 'SYN（再送）', C.blue, '送り直した SYN：これも途中で捨てられる', { lost: true })
   ],
   // いまのステップに矢印が無い時、前の矢印を指す（まとめ・状態・代償・実際には）
   marks: [
-    { step: 5, at: 1600, msg: 1 }, { step: 5, at: 3200, msg: 2 }, { step: 5, at: 4800, msg: 3 },
-    { step: 10, at: 0, msg: 2 }, { step: 10, at: 1600, msg: 4 }, { step: 10, at: 3200, msg: 6 },
+    { step: 5, at: 1600, msg: 1 }, { step: 5, at: 3200, msg: 2 }, { step: 5, at: 4800, msg: 3 }, { step: 5, at: 6400, msg: 2 },
+    { step: 10, at: 0, msg: 1 }, { step: 10, at: 0, msg: 2 }, { step: 10, at: 1600, msg: 4 }, { step: 10, at: 3200, msg: 6 },
     { step: 11, at: 0, msg: 1 }, { step: 11, at: 1600, msg: 3 }, { step: 11, at: 3200, msg: 4 }, { step: 11, at: 4800, msg: 6 },
-    { step: 12, at: 0, msg: 1 }, { step: 12, at: 2000, msg: 4 }, { step: 12, at: 4000, msg: 8 }
+    { step: 12, at: 0, msg: 1 }, { step: 12, at: 1600, msg: 2 }, { step: 12, at: 3200, msg: 3 }, { step: 12, at: 4800, msg: 4 }, { step: 12, at: 6400, msg: 5 },
+    { step: 12, at: 8000, msg: 6 }, { step: 12, at: 9600, msg: 8 }, { step: 12, at: 11200, msg: 9 }
   ] };
   // ---- 試す：RTT と頼む回数で、接続を使い回すかどうかの時間 ----
   const total = (Pm, reuse) => (reuse ? Pm.rtt + Pm.n * Pm.rtt : Pm.n * 2 * Pm.rtt);
@@ -303,7 +307,7 @@
     hs: { t: '3 ウェイ・ハンドシェイク', m: ['3 ウェイ・ハンドシェイク'], d: 'SYN・SYN-ACK・ACK の 3 回のやり取りで接続を作る手順。' },
     listen: { t: 'LISTEN', m: ['LISTEN'], d: 'サーバーがポートを開けて、SYN が来るのを待っている状態。' },
     kernel: { t: 'カーネル', m: ['カーネル'], d: 'OS の中心の部分。ネットワークの部品を動かし、アプリに頼まれた仕事を代わりにする。' },
-    connect: { t: 'connect()', m: ['connect()'], d: 'アプリがカーネルに「この相手とつないで」と頼む関数。3 回のやり取りが終わると戻る。' },
+    connect: { t: 'connect()', m: ['connect()'], d: 'アプリがカーネルに「この相手とつないで」と頼む関数。普通は 3 回が終わるまで待つが、curl の待たない形ではすぐ戻り poll() で待つ。' },
     get: { t: 'GET', m: ['GET'], d: 'HTTP で「このページをください」と頼む時の言い方。' },
     fin: { t: 'FIN', m: ['FIN'], d: '「こちらから送るデータはもう無い」という印。閉じる側が立てる。' },
     rst: { t: 'RST', m: ['RST'], d: '「その接続は受けられない」と断るパケット。待つプログラムの無いポートに SYN が来ると返る。' },
@@ -324,7 +328,7 @@
     fwall: { t: 'ファイアウォール', m: ['ファイアウォール'], d: '決まりに合わないパケットを通さずに捨てる、網の関所。' },
     poll: { t: 'poll()', m: ['poll()'], d: 'アプリがカーネルに「この接続で何か起きるまで待たせて」と頼む関数。' }
   };
-  const INTRO = { kind: 'intro', short: '言葉', title: '始める前に：言葉をそろえる', cam: [0, 0, 1000, 600], dur: 7200, layout: L2,
+  const INTRO = { kind: 'intro', short: '言葉', title: '始める前に：言葉をそろえる', cam: [0, 0, 1000, 600], dur: 7200, layout: { cli: [200, 430, 1.15], srv: [780, 430, 1.25] },
     metrics: { st: 'CLOSED', rtt: '30 ms', pk: '0 個' },
     terms: ['app', 'browser', 'client', 'server', 'net', 'terminal', 'command', 'curl', 'ip', 'port', 'tcp', 'http', 'packet', 'conn', 'seqd'],
     now: [[0, 'curl は取ってくるコマンド'], [1600, 'http:// はやり取りの決まり'], [3200, '192.0.2.80 は相手の住所'], [4800, '/ は欲しいページ']],
