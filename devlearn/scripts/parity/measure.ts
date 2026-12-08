@@ -168,6 +168,12 @@ export function diffBox(
 	return n ? { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, n } : null;
 }
 
+/** Q-8：落ち着くまで進めた後、ステップの時刻（S.t）が target に届いていなければ、届くまでのコマの分（ミリ秒）。
+ * S.t はコマ（frameMs）ごとに増えるので、go の時刻とコマの位相がずれると 1 コマ違う（2592 と 2608）。届くまで進めて両方をそろえる */
+export function catchUpMs(st: number, target: number, frameMs = 16): number {
+	return st >= target ? 0 : Math.ceil((target - st) / frameMs) * frameMs;
+}
+
 /** 1 つのステップの数（Q-1〜Q-4・Q-6） */
 export type StepMetrics = {
 	objectArea: number;

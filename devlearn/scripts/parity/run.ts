@@ -13,6 +13,7 @@ import { DONE, TRIAL, trialPath, type DoneLesson } from '../../src/lib/learn3/do
 import {
 	annotations,
 	coverageEdges,
+	catchUpMs,
 	diffBox,
 	judgeCoverageMedian,
 	judgeStep,
@@ -119,6 +120,9 @@ async function measure(browser: Browser, url: string, vp: [number, number]): Pro
 		await page.evaluate(`window.__s.setMode('watch'); window.__s.go(${i});`);
 		const dur = (await page.evaluate(`window.__s.L().steps[${i}].dur || 5000`)) as number;
 		await page.clock.runFor(LIM.settleMs);
+		// コマの位相で S.t が 1 コマ違う（本番 2608・試作 2592）と Q-8 が揺れるので、届くまで進めてそろえる
+		const lag = catchUpMs((await page.evaluate('window.__s.S.t')) as number, LIM.settleMs);
+		if (lag) await page.clock.runFor(lag);
 		const snap = (await page.evaluate(SNAP)) as Snap;
 		const st0 = (await page.evaluate('window.__s.S.t')) as number;
 		const png = await svgPng(page);

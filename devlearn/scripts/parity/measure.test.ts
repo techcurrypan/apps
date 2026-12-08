@@ -5,6 +5,7 @@ import {
 	textIssues,
 	coverage,
 	diffBox,
+	catchUpMs,
 	median,
 	overlapArea,
 	outsideCount,
@@ -248,5 +249,19 @@ describe('coverageEdges（Q-2 の四角の端を決めている物）', () => {
 describe('annotations の種類', () => {
 	it('notice を選ぶと ::notice で出す（公開を止めない試しの測り）', () => {
 		expect(annotations('試し', ['a'], 4000, 9, 'notice')).toEqual(['::notice title=試し 1::a']);
+	});
+});
+
+describe('catchUpMs（Q-8：本番と試作のステップの時刻を同じコマの数にそろえる）', () => {
+	it('S.t が目標に届いていなければ、届くまでのコマ（16 ミリ秒）の分だけ進める', () => {
+		expect(catchUpMs(2592, 2600)).toBe(16);
+		expect(catchUpMs(2560, 2600)).toBe(48);
+	});
+	it('届いていれば進めない', () => {
+		expect(catchUpMs(2608, 2600)).toBe(0);
+		expect(catchUpMs(2600, 2600)).toBe(0);
+	});
+	it('進めた後は、どちらの頁も同じ時刻になる', () => {
+		for (const st of [2592, 2608]) expect(st + catchUpMs(st, 2600)).toBe(2608);
 	});
 });
