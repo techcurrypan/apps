@@ -75,7 +75,9 @@
       deep: '<p>大きさは <code>tcp_send_mss()</code> → <code>tcp_xmit_size_goal()</code> が、<code>tcp_bound_to_half_wnd()</code>（相手の窓の半分）と GSO の上限から決める（32,768 ÷ 1,448 の切り捨てで 22 MSS）。送る時の塊は、別に <code>tcp_tso_autosize()</code>（ペーシングの速さ × 約 1 ms、最低 2 MSS）で割る。skb は <code>tcp_stream_alloc_skb()</code> で作り、<code>tcp_skb_entail()</code> で送信キューの後ろに付ける。</p>',
       draw(t) { let s = stage({ links: this.links, hl: ['smsg'], act: actAt(t, [[0, 1200, 'app>smsg'], [1600, 2800, 'smsg>wq']]) });
         if (t < 1600) s += skb(mix(top('app'), top('smsg'), P(t, 0, 1200)), '64 KB', C.blue, { w: 60 });
-        else [['A', 0], ['B', 1], ['C', 2]].forEach(([n, i]) => { s += skb(mix(top('smsg'), slot('wq', i), P(t, 1600, 1200)), n, C.blue, { w: n === 'C' ? 30 : 44 }); });
+        // A・B・C は 1 つの束で送信キューへ動き、着いてから 3 つに分かれる（同じ時に動く物は 1 つ。learn-standard.md 23.2）
+        else if (t < 2800) s += skb(mix(top('smsg'), slot('wq', 1), P(t, 1600, 1200)), 'A・B・C', C.blue, { w: 72 });
+        else [['A', 0], ['B', 1], ['C', 2]].forEach(([n, i]) => { s += skb(slot('wq', i), n, C.blue, { w: n === 'C' ? 30 : 44 }); });
         if (t > 2800) s += badge(top('wq')[0] - 60, top('wq')[1] - 110, 'A・B 31,856 B ・ C 1,824 B', C.teal, { center: true, mono: true, op: P(t, 2800, 400) });
         // 3200 から：送信キューが満杯（sk_sndbuf）なら、send() はアプリの所で止まって待つ
         if (t >= 3200) s += pulse(...top('wq'), t, C.orange, 18, { iso: true }) + badge(top('wq')[0], top('wq')[1] + 175, '満杯：sk_sndbuf まで', C.orange, { center: true, mono: true, op: P(t, 3200, 400) })
@@ -134,7 +136,9 @@
         let s = stage({ links: this.links, hl: ['nic'], act: actAt(t, [[0, 1200, 'ring>nic']]), floor: line(W, { c: onW ? C.purple : 'var(--ink)', w: 3, head: false, op: onW ? .8 : .55, flow: onW, flowC: C.purple }) });
         s += T(W[2][0] - 80, W[1][1] + 92, '線：1 枚 1,514 B', { a: 'middle', size: 13, w: 700, fill: 'var(--mut)', halo: true });
         if (t < 1600) s += skb(mix(top('ring'), top('nic'), P(t, 0, 1200)), 'A1′', C.purple, { w: 30 });
-        else for (let i = 0; i < 2; i++) { const b0 = [top('nic')[0] - 24 + i * 48, top('nic')[1] - 10]; const go = P(t, 3200 + i * 150, 1250); s += pk(t >= 3200 ? along([b0, ...W, top('rnic')], go) : mix(top('nic'), b0, P(t, 1600, 1200)), C.purple, { op: go >= 1 ? .6 : 1 }); }
+        else if (t < 3200) for (let i = 0; i < 2; i++) s += pk(mix(top('nic'), [top('nic')[0] - 24 + i * 48, top('nic')[1] - 10], P(t, 1600, 1200)), C.purple);
+        // 線の上は 2 枚をつないだ 1 つの束（「2 枚」の札）で動かし、受け手の NIC に着いてから 2 枚に戻す
+        else { const go = P(t, 3200, 1250); if (go < 1) s += skb(along([[top('nic')[0], top('nic')[1] - 10], ...W, top('rnic')], go), '2 枚', C.purple, { w: 34 }); else for (let i = 0; i < 2; i++) s += pk([top('rnic')[0] - 24 + i * 48, top('rnic')[1]], C.purple, { op: .6 }); }
         if (t >= 1600) s += badge(top('nic')[0] + 40, top('nic')[1] - 80, '1,448 B × 2（seq 1・1,449）', C.purple, { op: P(t, 1600, 400), mono: true });
         if (t >= 4800) s += badge((W[1][0] + W[2][0]) / 2 + 20, W[1][1] - 40, 'A2〜A5 も 3 ms ずつ（計 10 枚）', C.gray, { center: true, op: P(t, 4800, 400), size: 13 }); return s; } },
     { kind: 'mech', short: 'GRO と ACK', title: '受け手：GRO でまとめ、ACK を返す', cam: [0, 0, 1000, 600], layout: { rnic: [170, 400], rgro: [470, 330], rtcp: [790, 250] }, links: [['rnic', 'rgro'], ['rgro', 'rtcp']], dur: 5800,
@@ -147,7 +151,7 @@
       changes: [['+', 'GRO で 1 つの 2,896 B'], ['+', 'ACK（ack = 2,897）が戻り道へ']],
       deep: '<p>受信：<code>napi_poll()</code> → ドライバの poll → <code>napi_gro_receive()</code> → <code>netif_receive_skb()</code> → <code>ip_rcv()</code> → <code>tcp_v4_rcv()</code> → <code>tcp_rcv_established()</code> → <code>__tcp_ack_snd_check()</code>。全て NET_RX の softirq の中。</p>',
       draw(t) { let s = stage({ links: this.links, hl: ['rgro', 'rtcp'], act: actAt(t, [[0, 1200, 'rnic>rgro'], [1600, 2800, 'rgro>rtcp']]) });
-        if (t < 1600) for (let i = 0; i < 2; i++) s += pk(mix([top('rnic')[0] - 24 + i * 48, top('rnic')[1]], [top('rgro')[0] - 24 + i * 48, top('rgro')[1]], P(t, 0, 1200)), C.purple);
+        if (t < 1600) s += skb(mix(top('rnic'), top('rgro'), P(t, 0, 1200)), '2 枚', C.purple, { w: 34 });
         else if (t < 3200) s += skb(mix(top('rgro'), top('rtcp'), P(t, 1600, 1200)), '2,896 B', C.purple, { w: 40 });
         s += badge(top('rnic')[0], top('rnic')[1] - 60, '割り込み（hardirq）', C.red, { center: true, op: 1 - P(t, 1200, 400) });
         if (t >= 200 && t < 1600) s += ctxBreak([(top('rnic')[0] + top('rgro')[0]) / 2, Math.min(top('rnic')[1], top('rgro')[1]) - 130], P(t, 200, 300) * (1 - P(t, 1300, 300)));

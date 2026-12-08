@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TCP の接続 見本</title>
+<style>
+:root{--grid:rgba(120,110,90,.10);--bg:#f4f1ea;--pn:#fffdf8;--ink:#1d1f24;--mut:#6b6a66;--dim:#9a978f;--ln:#e2ddd2;--acc:#2f6fdf;--acc2:#e0892b;--ok:#2f9e6b;--bad:#d64545;--warn:#d9a21b;
+--f:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;--m:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--grid:rgba(200,200,220,.06);--bg:#14161a;--pn:#1c1f24;--ink:#ecebe6;--mut:#a3a19a;--dim:#77756f;--ln:#2d3138;--acc:#6ea0ff;--acc2:#f0a252;color-scheme:dark}}
+:root[data-theme=dark]{--grid:rgba(200,200,220,.06);--bg:#14161a;--pn:#1c1f24;--ink:#ecebe6;--mut:#a3a19a;--dim:#77756f;--ln:#2d3138;--acc:#6ea0ff;--acc2:#f0a252;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0;height:100%}body{background:var(--bg);color:var(--ink);font:14px/1.7 var(--f);overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{display:grid;grid-template-rows:52px 1fr;height:100vh}
+.top{display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid var(--ln);background:var(--pn)}
+.logo{font:800 15px var(--m);letter-spacing:.06em}.logo small{display:block;font:500 10px var(--f);color:var(--mut);letter-spacing:0}
+.lessons{display:flex;gap:4px;overflow-x:auto}
+.lessons button{border:1px solid transparent;background:none;border-radius:8px;padding:5px 10px;white-space:nowrap;font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.lessons button i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.lessons button[aria-pressed=true]{border-color:var(--ln);background:var(--bg);color:var(--ink);font-weight:700}
+.sp{flex:1}
+.modes{display:flex;border:1px solid var(--ln);border-radius:10px;overflow:hidden}
+.modes button{border:0;background:none;padding:6px 14px;font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.modes button b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid currentColor;font:700 10px var(--m)}
+.modes button[aria-pressed=true]{background:var(--ink);color:var(--pn)}
+.thm{border:1px solid var(--ln);background:none;border-radius:8px;padding:4px 9px;font-size:12px;color:var(--mut)}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:12px;padding:12px;min-height:0}
+body.try .main{grid-template-columns:minmax(0,1.05fr) minmax(560px,.95fr)}
+.stagecol{display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--pn);border:1px solid var(--ln);border-radius:14px;min-height:0;overflow:hidden}
+.lhead{display:flex;align-items:flex-end;gap:16px;padding:12px 16px 8px;border-bottom:1px solid var(--ln)}
+.lhead .kick{font:600 11px var(--m);color:var(--mut)}.lhead h1{margin:0;font-size:20px;line-height:1.3}
+.lhead p{margin:2px 0 0;font-size:12.5px;color:var(--mut)}
+.metrics{display:flex;gap:6px;margin-left:auto;flex-wrap:nowrap;justify-content:flex-end}
+.met{border:1px solid var(--ln);border-radius:9px;padding:3px 9px;min-width:70px;background:var(--bg);white-space:nowrap}
+.met small{display:block;font-size:10.5px;color:var(--mut);line-height:1.4}.met b{font:700 15px var(--m);display:block}
+.met.chg{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 25%,transparent)}
+.stage{position:relative;min-height:0;background-color:var(--bg);background-image:repeating-linear-gradient(26.565deg,transparent 0 27px,var(--grid) 27px 28px),repeating-linear-gradient(-26.565deg,transparent 0 27px,var(--grid) 27px 28px)}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sctl{position:absolute;right:10px;bottom:10px;display:flex;gap:6px;z-index:2}
+.sctl button{border:1px solid var(--ln);background:var(--pn);border-radius:8px;padding:3px 9px;font-size:12px}
+.legend{display:flex;gap:12px;font-size:11.5px;color:var(--mut);flex-wrap:wrap;margin-top:3px}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
+.steps{display:flex;gap:2px;padding:8px 10px;border-top:1px solid var(--ln);overflow-x:auto}
+.steps button{flex:1;min-width:64px;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px;font-size:11px;color:var(--dim)}
+.steps button b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--ln);font:700 11px var(--m);background:var(--pn)}
+.steps button.done{color:var(--mut)}.steps button.done b{border-color:var(--ok);color:var(--ok)}
+.steps button.on{color:var(--ink);font-weight:700}.steps button.on b{border-color:var(--acc);background:var(--acc);color:#fff}
+.side{background:var(--pn);border:1px solid var(--ln);border-radius:14px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.sbody{flex:1;overflow:auto;padding:16px 18px}
+.sfoot{border-top:1px solid var(--ln);padding:12px 14px;display:flex;gap:8px;align-items:center}
+.kind{display:inline-block;font:700 11px var(--f);padding:2px 9px;border-radius:20px;background:var(--bg);border:1px solid var(--ln);color:var(--mut)}
+.kind.problem{background:#fdecec;color:#b33;border-color:#f3caca}.kind.fail{background:#fdecec;color:#b33;border-color:#f3caca}
+.kind.mech{background:#eaf1fd;color:#2459b8;border-color:#c9daf7}.kind.inside{background:#f1ecfb;color:#6a3fb5;border-color:#dccff3}
+.kind.fix{background:#e8f6ef;color:#1f7a50;border-color:#c4e8d4}.kind.cost{background:#fdf4e3;color:#9a6312;border-color:#f1dcb1}
+.kind.ops{background:#eef3f3;color:#2c6b6b;border-color:#cfe1e1}.kind.sum{background:var(--ink);color:var(--pn);border-color:var(--ink)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .kind{filter:saturate(.8) brightness(.9)}}
+.sn{font:600 11px var(--m);color:var(--mut);display:flex;justify-content:space-between;margin-bottom:6px}
+.side h2{margin:6px 0 10px;font-size:19px;line-height:1.4}
+.para{margin:0 0 10px;padding:6px 10px;border-left:3px solid transparent;border-radius:0 8px 8px 0;transition:background .3s,border-color .3s,opacity .4s;opacity:.25}
+.para.seen{opacity:1}.para.now{border-left-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.para code,.callout code,.deep code{font:12.5px var(--m);background:var(--bg);padding:0 4px;border-radius:4px}
+.para .n{font-family:var(--m);font-weight:700}
+.callout{border:1px solid var(--ln);border-radius:10px;padding:8px 12px;margin:8px 0 12px;background:var(--bg);font-size:13px}
+.callout b{display:block;font-size:11.5px;color:var(--acc2)}
+.chg h4,.deep summary{font-size:11.5px;color:var(--mut);margin:12px 0 4px;font-weight:600}
+.chg ul{list-style:none;margin:0;padding:0}.chg li{display:flex;gap:8px;font-size:13px;padding:2px 0}
+.chg li i{font:700 13px var(--m);width:14px;text-align:center;font-style:normal}.chg li i.p{color:var(--ok)}.chg li i.m{color:var(--bad)}.chg li i.t{color:var(--acc2)}
+.deep{border:1px dashed var(--ln);border-radius:10px;padding:2px 12px;margin-top:10px;font-size:13px}
+.deep[open]{padding-bottom:8px}.deep summary{cursor:pointer;margin:6px 0}
+.next{flex:1;border:0;background:var(--acc);color:#fff;border-radius:12px;padding:12px 14px;font-weight:700;font-size:14.5px;display:flex;justify-content:space-between;align-items:center;min-height:48px}
+.next:disabled{opacity:.4;cursor:default}.next small{font-weight:500;opacity:.85;font-size:11px;display:block;text-align:left}
+.back{border:1px solid var(--ln);background:none;border-radius:12px;padding:12px;min-height:48px}
+.keys{font-size:11px;color:var(--dim);padding:0 16px 10px}
+/* lab */
+.lab label{display:block;margin:12px 0}.lab label span{display:flex;justify-content:space-between;font-size:13px}.lab label b{font-family:var(--m)}
+.lab input[type=range]{width:100%;accent-color:var(--acc)}
+.res{border:1px solid var(--ln);border-radius:10px;padding:10px 12px;background:var(--bg);font-size:13px}
+.res dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0}.res dt{color:var(--mut)}.res dd{margin:0;font-family:var(--m);font-weight:700;text-align:right}
+.pred{margin:10px 0;border:1px solid var(--ln);border-radius:10px;padding:10px 12px}
+.pred p{margin:0 0 6px;font-weight:700;font-size:13.5px}.pred button{display:block;width:100%;text-align:left;border:1px solid var(--ln);background:var(--pn);border-radius:8px;padding:6px 10px;margin:4px 0;font-size:13px}
+.pred button.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}.pred button.ng{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.fb{font-size:13px;margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--bg)}
+/* terminal */
+.req{border:1px solid #f1dcb1;background:#fdf6e8;border-radius:10px;padding:8px 12px;font-size:13px;color:#5c4210}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .req{background:#2a2418;border-color:#4a3c20;color:#e9d2a0}}
+.tasks{list-style:none;margin:8px 0;padding:0;font-size:13px}.tasks li{display:flex;gap:8px;padding:2px 0;color:var(--mut)}.tasks li.ok{color:var(--ok)}.tasks li.cur{color:var(--ink);font-weight:700}
+.term{flex:1;min-height:0;display:flex;flex-direction:column;background:#0f1115;color:#d7dae0;border-radius:10px;margin:0 14px;overflow:hidden}
+.tout{flex:1;overflow:auto;padding:10px 12px;font:13.5px/1.55 var(--m);white-space:pre-wrap;word-break:break-word}
+.tout .ps{color:#7fd1a8}.tout .c{color:#fff}.tout .e{color:#ff8f8f}.tout .h{color:#f2c063}.tout .d{color:#8b93a1}
+.tin{display:flex;border-top:1px solid #262a33;align-items:center}.tin span{padding:0 6px 0 12px;color:#7fd1a8;font:13.5px var(--m)}
+.tin input{flex:1;background:none;border:0;color:#fff;font:13.5px var(--m);padding:10px 8px;outline:none}
+.cards{display:flex;flex-wrap:wrap;gap:6px;margin:8px 14px}.cards button{border:1px solid var(--ln);background:var(--bg);border-radius:7px;font:12px var(--m);padding:3px 8px}
+.refs{font-size:11.5px;margin:4px 14px 10px;color:var(--mut)}.refs a{color:var(--acc)}
+/* quiz */
+.qbar{height:6px;background:var(--ln);border-radius:4px;overflow:hidden;margin-bottom:10px}.qbar i{display:block;height:100%;background:var(--acc)}
+.ord div{display:flex;gap:6px;align-items:center;border:1px solid var(--ln);border-radius:8px;padding:6px 8px;margin:4px 0;font-size:13px;background:var(--pn)}
+.ord div span{flex:1}.ord button{border:1px solid var(--ln);background:var(--bg);border-radius:6px;width:28px;height:28px}
+.hint{font-size:12px;color:var(--acc);margin:6px 0}
+.guide{position:fixed;inset:0;background:rgba(10,12,16,.55);display:grid;place-items:center;z-index:20}
+.guide>div{background:var(--pn);border-radius:16px;padding:22px 24px;max-width:460px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.guide h3{margin:0 0 6px}.guide .gn{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--pn);padding:9px 16px;border-radius:10px;font-size:13px;z-index:15;opacity:0;transition:opacity .3s}
+.toast.on{opacity:1}
+svg text{font-family:var(--f)}svg .m{font-family:var(--m)}
+.hit{cursor:pointer}
+@media (max-width:980px){body{overflow-x:hidden;overflow-y:auto}.app{height:auto;grid-template-rows:auto 1fr;grid-template-columns:minmax(0,1fr)}.top{flex-wrap:wrap;padding:8px 12px;gap:8px}.lessons{order:3;width:100%}.main,body.try .main{grid-template-columns:minmax(0,1fr)}.stagecol{height:auto;min-width:0}.stage{height:62vh;min-height:300px}.side{min-height:60vh}.lhead{flex-wrap:wrap}.metrics{margin-left:0;justify-content:flex-start;flex-wrap:wrap}}
+@media (max-width:640px){.main{padding:8px 16px;gap:8px}.stage{overflow-x:auto;overflow-y:hidden;height:auto}.stage svg{position:relative;width:720px;height:432px}.sctl{position:sticky;left:auto;right:auto;bottom:auto;margin:6px}.modes button{padding:6px 9px}.app{grid-template-columns:minmax(0,1fr)}.modes{order:4;width:100%}.modes button{flex:1;justify-content:center;padding:6px 2px;font-size:12px;gap:3px}.sp{display:none}.lhead h1{font-size:18px}}
+.terms{margin:12px 0;border:1px solid var(--ln);border-radius:12px;padding:10px 12px;background:var(--bg)}.terms h4{margin:0 0 8px;font-size:12px;color:var(--mut)}
+.terms dl{margin:0;display:grid;grid-template-columns:minmax(84px,34%) 1fr;gap:6px 12px;font-size:13px;line-height:1.6}.terms dt{font:700 12.5px var(--m);word-break:break-all}.terms dd{margin:0}
+.terms.big{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 6%,var(--pn))}.terms.big dl{font-size:13.5px}.terms .th{margin:8px 0 0;font-size:11.5px;color:var(--mut)}
+.tw{border-bottom:1.5px dotted var(--acc);cursor:help;position:relative;outline:none}.tw:hover::after,.tw:focus::after{content:attr(data-d);position:absolute;left:0;top:1.7em;z-index:8;width:min(280px,70vw);background:var(--ink);color:var(--pn);font:500 12.5px/1.65 var(--f);padding:8px 11px;border-radius:9px;white-space:normal;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.tip{position:absolute;z-index:9;max-width:300px;background:var(--ink);color:var(--pn);padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.65;box-shadow:0 10px 30px rgba(0,0,0,.25);pointer-events:none}.tip b{display:block;font-family:var(--m);margin-bottom:2px}
+.met small.tl{border-bottom:1px dotted var(--mut);cursor:help}
+.kind.intro{background:#fff6dc;color:#8a6410;border-color:#f0dc9c}
+.hov{position:relative}.hov:hover::after{content:attr(data-d);position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:30;width:max-content;max-width:280px;background:var(--ink);color:var(--pn);font:600 12.5px/1.6 var(--f);padding:7px 11px;border-radius:9px;white-space:normal;text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.22);pointer-events:none}
+.hov.up:hover::after{top:auto;bottom:calc(100% + 8px)}.steps{overflow:visible}.steps button:first-child.hov:hover::after{left:0;transform:none}.steps button:last-child.hov:hover::after{left:auto;right:0;transform:none}
+.steps button:hover b{border-color:var(--acc);transform:translateY(-2px);transition:transform .15s}
+@media (prefers-reduced-motion:reduce){.para{transition:none}}
+.dl-host #seq{display:none}
+.dl-host.dl-seq .stage #svg{right:38%;width:62%}
+.dl-host.dl-seq .stage #seq{display:block;left:62%;width:38%;border-left:1.5px dashed var(--ln);background:color-mix(in srgb,var(--pn) 55%,transparent)}
+@media (max-width:640px){.dl-host.dl-seq .stage #svg{width:720px}.dl-host.dl-seq .stage #seq{position:relative;left:auto;width:720px;height:420px;border-left:0;border-top:1.5px dashed var(--ln)}}
+.dl-host .dl-host-ph{display:flex;align-items:center;gap:4px;margin-right:6px}
+.dl-host .dl-host-ph:empty{display:none}
+.dl-host .dl-host-ph span{font-size:12px;font-weight:700;color:var(--mut);margin-right:2px}
+.dl-host .dl-host-ph button{min-width:28px;font-weight:800}
+.dl-host .dl-host-ph button.on{background:var(--ink);color:var(--pn);border-color:var(--ink)}
+
+</style></head><body>
+<div class="app">
+<header class="top">
+  <div class="logo">devlearn<small>学習画面 試作 11</small></div>
+  <nav class="lessons" id="lessons"></nav>
+  <span class="sp"></span>
+  <nav class="modes" id="modes"></nav>
+  <button class="thm" id="thm" type="button">配色</button>
+</header>
+<div class="main">
+  <section class="stagecol">
+    <div class="lhead"><div><div class="kick" id="kick"></div><h1 id="title"></h1><p id="goal"></p><div class="legend" id="legend"></div></div><div class="metrics" id="metrics"></div></div>
+    <div class="stage" id="stage"><svg id="svg" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet" role="img" aria-label="図"></svg>
+      <div class="sctl"><button type="button" id="replay" title="R">↻ もう一度</button><button type="button" id="pause" title="Space">❚❚ 一時停止</button><button type="button" id="speed">1×</button></div></div>
+    <nav class="steps" id="steps"></nav>
+  </section>
+  <aside class="side" id="side"></aside>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+// ================= 道具 =================
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = (x) => (x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
+const P = (t, a, d) => ease(clamp((t - a) / d));          // a から d ミリ秒かけて 0→1
+const Lin = (t, a, d) => clamp((t - a) / d);
+const lerp = (a, b, p) => a + (b - a) * p;
+const mix = (p1, p2, k) => [lerp(p1[0], p2[0], k), lerp(p1[1], p2[1], k)];
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const fmt = (n) => (Math.abs(n) >= 1000 ? Math.round(n).toLocaleString('en-US') : (Math.round(n * 10) / 10).toString());
+// 種つきの擬似乱数（同じ種で同じ並び）
+function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const C = { blue: '#3b7ddd', blue2: '#dbe7fb', orange: '#e0892b', org2: '#fbe7cf', green: '#2f9e6b', grn2: '#d6f0e3', red: '#d64545', red2: '#f8dada', purple: '#7a4cc2', pur2: '#e9def8', teal: '#1f8f8f', teal2: '#d4eeee', yellow: '#d9a21b', yel2: '#f8ecc8', gray: '#8a877f', gray2: '#e9e6df' };
+// ---- 疑似 3D（等角）：図の座標（床の上の x・y と高さ z）を画面へ写す ----
+const ISO = { ax: 0.894, ay: 0.447 };
+let PJ = null, LIFT = 0, ISOK = 1, UIK = 1, INK = false, NOW = 0, HOV = null;   // UIK：画面 1 px が図の何単位か（文字を同じ大きさに保つ）。INK：濃い輪郭で描く          // PJ：今の写し方（null なら平面）。LIFT：荷物と線の高さ。ISOK：縮尺
+function isoProj(k, ox, oy, ex = [ISO.ax, ISO.ay], ey = [-ISO.ax, ISO.ay]) { const f = (x, y, z = 0) => [ox + (x * ex[0] + y * ey[0]) * k, oy + (x * ex[1] + y * ey[1]) * k - z * k]; f.ex = ex; f.ey = ey; return f; }
+const pj = (x, y, z = 0) => (PJ ? PJ(x, y, z) : [x, y - z]);
+const face = (c, pct) => `color-mix(in srgb, ${c} ${pct}%, var(--pn))`;
+const edgeC = (c) => `color-mix(in srgb, ${c} 62%, var(--ink))`;
+const ptsS = (a) => a.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ');
+// 角柱：床の上の多角形 pts を z0 から高さ h だけ立てる（proj を渡すとその写し方で）
+function prism(pts, z0, h, c, o = {}, proj = PJ || ((x, y, z = 0) => [x, y - z])) {
+  let s = ''; const ex = proj.ex || [ISO.ax, ISO.ay], ey = proj.ey || [-ISO.ax, ISO.ay]; const n = pts.length; const cx = pts.reduce((a, q) => a + q[0], 0) / n, cy = pts.reduce((a, q) => a + q[1], 0) / n;
+  const op = o.op ?? 1, sw = (o.sw ?? (INK ? 1.5 : 1.3)) * (INK ? UIK : 1), st = o.stroke || (INK ? 'var(--ink)' : edgeC(c)), dash = o.dash ? `stroke-dasharray:${o.dash};` : '';
+  if (o.shadow !== false && z0 <= 12) s += `<polygon points="${ptsS(pts.map((q) => proj(q[0], q[1], 0)).map((q) => [q[0] + 7, q[1] + 6]))}" style="fill:#000;opacity:${.12 * op};filter:url(#isoblur)"/>`;
+  const faces = [];
+  for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; let nx = b[1] - a[1], ny = -(b[0] - a[0]); const mx = (a[0] + b[0]) / 2 - cx, my = (a[1] + b[1]) / 2 - cy; if (nx * mx + ny * my < 0) { nx = -nx; ny = -ny; }
+    const sy = nx * ex[1] + ny * ey[1], sx = nx * ex[0] + ny * ey[0]; if (sy > 1e-6 && h > 0) faces.push([a, b, sx < -.2 * Math.hypot(nx, ny) ? (INK ? 30 : 44) : sx > .2 * Math.hypot(nx, ny) ? (INK ? 48 : 64) : (INK ? 38 : 54)]); }
+  for (const [a, b, pct] of faces) s += `<polygon points="${ptsS([proj(a[0], a[1], z0), proj(b[0], b[1], z0), proj(b[0], b[1], z0 + h), proj(a[0], a[1], z0 + h)])}" style="fill:${o.side || face(c, pct)};stroke:${st};stroke-width:${sw};stroke-linejoin:round;opacity:${op};${dash}"/>`;
+  s += `<polygon points="${ptsS(pts.map((q) => proj(q[0], q[1], z0 + h)))}" style="fill:${o.top || face(c, o.topPct ?? (INK ? 13 : 20))};stroke:${st};stroke-width:${o.topSw ?? sw};stroke-linejoin:round;opacity:${op};${dash}"${o.id ? ` data-hit="${o.id}" class="hit"` : ''}/>`;
+  return s;
+}
+const rectPts = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+function block(x, y, w, d, h, c, o = {}) { return prism(rectPts(x, y, w, d), o.z || 0, h, c, o); }
+// 画面の点 (cx, cy) を中心に、等角の小物を置く（平面の図でも立体に見せる）
+const localProj = (cx, cy, s = 1) => { const ex = (PJ && PJ.ex) || [ISO.ax, ISO.ay], ey = (PJ && PJ.ey) || [-ISO.ax, ISO.ay]; const f = (x, y, z = 0) => [cx + (x * ex[0] + y * ey[0]) * s, cy + (x * ex[1] + y * ey[1]) * s - z * s]; f.ex = ex; f.ey = ey; return f; };
+function hexPts(r) { return Array.from({ length: 6 }, (_, i) => { const a = (Math.PI / 3) * i + Math.PI / 6; return [r * Math.cos(a), r * Math.sin(a)]; }); }
+function hexPrism(cx, cy, r, h, c, o = {}) { return prism(hexPts(r), 0, h, c, o, localProj(cx, cy, o.s ?? 1)); }
+function cube(cx, cy, w, h, c, o = {}) { return prism(rectPts(-w / 2, -w / 2, w, w), 0, h, c, o, localProj(cx, cy, o.s ?? 1)); }
+function cylinder(cx, cy, r, h, c, o = {}) { const s = o.s ?? 1, rx = Math.SQRT2 * r * ISO.ax * s, ry = Math.SQRT2 * r * ISO.ay * s, H = h * s; const op = o.op ?? 1; const st = INK ? 'var(--ink)' : edgeC(c);
+  return `<g style="opacity:${op}"><ellipse cx="${cx + 7}" cy="${cy + 6}" rx="${rx}" ry="${ry}" style="fill:#000;opacity:.12;filter:url(#isoblur)"/><path d="M${cx - rx} ${cy}V${cy - H}A${rx} ${ry} 0 0 0 ${cx + rx} ${cy - H}V${cy}A${rx} ${ry} 0 0 1 ${cx - rx} ${cy}Z" style="fill:${face(c, INK ? 36 : 48)};stroke:${st};stroke-width:${1.4 * UIK}"/>` +
+    (o.bands ? Array.from({ length: o.bands }, (_, i) => `<path d="M${cx - rx} ${cy - H * (i + 1) / (o.bands + 1)}A${rx} ${ry} 0 0 0 ${cx + rx} ${cy - H * (i + 1) / (o.bands + 1)}" style="fill:none;stroke:${st};stroke-width:1;opacity:.55"/>`).join('') : '') +
+    `<ellipse cx="${cx}" cy="${cy - H}" rx="${rx}" ry="${ry}" style="fill:${face(c, o.hl ? 24 : 14)};stroke:${st};stroke-width:${(o.hl ? 2.2 : 1.4) * UIK}"/></g>`; }
+function sphere(cx, cy, r, c, o = {}) { const id = 'sp' + c.replace('#', ''); return `<g style="opacity:${o.op ?? 1}"><defs><radialGradient id="${id}" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".35" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity=".85"/></radialGradient></defs><circle cx="${cx}" cy="${cy}" r="${r}" style="fill:url(#${id});stroke:${edgeC(c)};stroke-width:.8"/></g>`; }
+// 平面の図の「厚みのある板」：上の面と、手前に見える厚み
+function slab(x, y, w, h, o = {}) { const d = o.d ?? 8, c = o.c || 'var(--ln)'; const r = o.r ?? 14; return `<g style="opacity:${o.op ?? 1}"><rect x="${x + 6}" y="${y + d + 6}" width="${w}" height="${h}" rx="${r}" style="fill:#000;opacity:.10;filter:url(#isoblur)"/><rect x="${x}" y="${y + d}" width="${w}" height="${h}" rx="${r}" style="fill:${o.side || face(c, INK ? 34 : 55)};stroke:${INK && !o.stroke ? 'var(--ink)' : edgeC(c)};stroke-width:${(INK ? 1.5 : 1.2) * UIK}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" style="fill:${o.fill || 'var(--pn)'};stroke:${o.stroke || (INK ? 'var(--ink)' : edgeC(c))};stroke-width:${(o.sw ?? (INK ? 1.5 : 1.2)) * UIK}"${o.id ? ` data-hit="${o.id}" class="hit"` : ''}/></g>`; }
+// 平面の図の立体の棒（前の面・上の面・右の面）
+function bar3d(x, y, w, h, c, o = {}) { if (h <= 0) return ''; const dx = o.dx ?? Math.min(10, w * .45), dy = -(o.dy ?? dx * .6); const st = INK && w > 14 ? 'var(--ink)' : edgeC(c);
+  return `<g style="opacity:${o.op ?? 1}"><polygon points="${ptsS([[x + w, y], [x + w + dx, y + dy], [x + w + dx, y + h + dy], [x + w, y + h]])}" style="fill:${face(c, 78)};stroke:${st};stroke-width:.8"/><polygon points="${ptsS([[x, y], [x + dx, y + dy], [x + w + dx, y + dy], [x + w, y]])}" style="fill:${face(c, 38)};stroke:${st};stroke-width:.8"/><rect x="${x}" y="${y}" width="${w}" height="${h}" style="fill:${face(c, 62)};stroke:${st};stroke-width:.8"/></g>`; }
+// 文字の札（画面に平行な、縁取りのある丸い札）
+function tag(x, y, s, o = {}) { const k = o.k ?? UIK, sz = (o.size || 13.5) * k, h = o.h ? o.h * k : sz + 13 * k, w = tw(s, sz) + (o.dot ? 32 : 22) * k; const x0 = o.left ? x : x - w / 2;
+  return `<g style="opacity:${o.op ?? 1}${o.term ? ';cursor:help' : ''}"${o.term ? ` data-term="${o.term}"` : ''}><rect x="${x0 + 1.5 * k}" y="${y - h / 2 + 2.5 * k}" width="${w}" height="${h}" rx="${h / 2}" style="fill:var(--ink);opacity:.18"/><rect x="${x0}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" style="fill:${o.fill || 'var(--pn)'};stroke:${o.stroke || 'var(--ink)'};stroke-width:${(o.sw ?? 1.6) * k}"/>${o.dot ? `<circle cx="${x0 + 15 * k}" cy="${y}" r="${5.5 * k}" style="fill:${o.dot};stroke:var(--ink);stroke-width:${k}"/>` : ''}<text x="${x0 + (o.dot ? 26 : 11) * k}" y="${y + sz * .36}" ${o.mono !== false ? 'class="m"' : ''} style="font-size:${sz}px;font-weight:700;fill:${o.tc || 'var(--ink)'}">${esc(s)}</text></g>`; }
+
+
+// 角の丸い長方形（床の上の座標）
+function rrectPts(x, y, w, h, r, n = 5) { r = Math.min(r, w / 2, h / 2); const pts = []; const cs = [[x + w - r, y + r, -Math.PI / 2], [x + w - r, y + h - r, 0], [x + r, y + h - r, Math.PI / 2], [x + r, y + r, Math.PI]];
+  for (const [cx, cy, a0] of cs) for (let i = 0; i <= n; i++) { const a = a0 + (Math.PI / 2) * (i / n); pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return pts; }
+// 角の丸い立体：横の面は左・中・右の 3 つの明るさにまとめ、輪郭は外側だけを描く
+function rprism(pts, z0, h, c, o = {}, proj = PJ || ((x, y, z = 0) => [x, y - z])) { const ex = proj.ex || [ISO.ax, ISO.ay], ey = proj.ey || [-ISO.ax, ISO.ay]; const n = pts.length; const op = o.op ?? 1;
+  const sw = (o.sw ?? 1.5) * (INK ? UIK : 1), st = o.stroke || (INK ? 'var(--ink)' : edgeC(c)); let s = '';
+  if (o.shadow !== false && z0 <= 12) s += `<polygon points="${ptsS(pts.map((q) => proj(q[0], q[1], 0)).map((q) => [q[0] + 7, q[1] + 7]))}" style="fill:#000;opacity:${.13 * op};filter:url(#isoblur)"/>`;
+  const vis = []; for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; const nx = b[1] - a[1], ny = -(b[0] - a[0]); const L = Math.hypot(nx, ny) || 1; const sy = (nx * ex[1] + ny * ey[1]) / L, sx = (nx * ex[0] + ny * ey[0]) / L; vis.push(sy > 1e-4 ? (sx < -.25 ? 30 : sx > .25 ? 48 : 39) : 0); }
+  // 同じ明るさの続きをまとめて 1 枚に
+  let start = vis.findIndex((v, i) => v && !vis[(i - 1 + n) % n]); if (start < 0) start = 0; const order = Array.from({ length: n }, (_, i) => (start + i) % n);
+  let grp = null; const groups = []; for (const i of order) { const v = vis[i]; if (!v) { grp = null; continue; } if (!grp || grp.v !== v) { grp = { v, idx: [] }; groups.push(grp); } grp.idx.push(i); }
+  for (const g of groups) { const bot = [], tp = []; for (const i of g.idx) { const a = pts[i], b = pts[(i + 1) % n]; if (!bot.length) bot.push(proj(a[0], a[1], z0)); bot.push(proj(b[0], b[1], z0)); }
+    for (let j = g.idx.length - 1; j >= 0; j--) { const i = g.idx[j]; const a = pts[i], b = pts[(i + 1) % n]; if (j === g.idx.length - 1) tp.push(proj(b[0], b[1], z0 + h)); tp.push(proj(a[0], a[1], z0 + h)); }
+    s += `<polygon points="${ptsS(bot.concat(tp))}" style="fill:${face(c, INK ? g.v : g.v + 14)};stroke:${face(c, INK ? g.v : g.v + 14)};stroke-width:.6;opacity:${op}"/>`; }
+  // 外側の輪郭：見える横の面の下の線と、左右の縦の線
+  const visIdx = order.filter((i) => vis[i]); if (visIdx.length) { const first = pts[visIdx[0]], last = pts[(visIdx[visIdx.length - 1] + 1) % n]; const chain = [proj(first[0], first[1], z0 + h), proj(first[0], first[1], z0)]; for (const i of visIdx) { const b = pts[(i + 1) % n]; chain.push(proj(b[0], b[1], z0)); } chain.push(proj(last[0], last[1], z0 + h));
+    s += `<polyline points="${ptsS(chain)}" style="fill:none;stroke:${st};stroke-width:${sw};stroke-linejoin:round;opacity:${op}${o.dash ? `;stroke-dasharray:${o.dash}` : ''}"/>`; }
+  s += `<polygon points="${ptsS(pts.map((q) => proj(q[0], q[1], z0 + h)))}" style="fill:${o.top || face(c, o.topPct ?? (INK ? 13 : 20))};stroke:${st};stroke-width:${sw};stroke-linejoin:round;opacity:${op}${o.dash ? `;stroke-dasharray:${o.dash}` : ''}"${o.id ? ` data-hit="${o.id}" class="hit"` : ''}/>`;
+  return s; }
+// ---- 場面の道具：画面の座標 (x, y) を床の中心にして、等角の物を置く ----
+function pad(cx, cy, w, d, c, o = {}) { const L = localProj(cx, cy, 1); return `<polygon points="${ptsS(rectPts(-w / 2, -d / 2, w, d).map((q) => L(q[0], q[1], 0)))}" style="fill:${face(c, o.f ?? 9)};stroke:${face(c, 50)};stroke-width:${1.6 * UIK};opacity:${o.op ?? 1}"${o.id ? ` data-hit="${o.id}" class="hit"` : ''}/>`; }
+const OBJH = { func: 46, queue: 16, ring: 20, nic: 12, laptop: 8, hex: 50, db: 70, block: 40, platform: 14 };
+function objH(ob) { return ob.h ?? OBJH[ob.k] ?? 30; }
+function objFoot(ob) { return { func: [124, 92], queue: [230, 84], ring: [120, 120], nic: [156, 100], laptop: [130, 92], hex: [130, 130], db: [120, 120], block: [130, 100], platform: [ob.w || 300, ob.d || 200] }[ob.k] || [120, 90]; }
+const obS = (ob) => (typeof ob.s === 'number' ? ob.s : 1);
+function drawObj(ob, o = {}) { const hov = HOV && ob.id && HOV === ob.id; const x = ob.x, y = ob.y - (hov ? 8 : 0), c = ob.c || C.gray, op = o.op ?? 1, h = objH(ob), sc = obS(ob); const hl = o.hl || hov; const L = localProj(x, y, sc);
+  let s = `<g style="opacity:${op};cursor:help"${ob.id ? ` data-term="${ob.id}"` : ''}>`;
+  const [fw, fd] = objFoot(ob); if (ob.k !== 'platform') s += `<g transform="translate(0 ${hov ? 8 : 0})">${padR(x, y, (fw + 46) * sc, (fd + 46) * sc, hl ? c : C.gray, { f: hl ? 20 : 7, r: 26 * sc })}</g>`;
+  const rp = (pts, z0, hh, cc, oo = {}) => rprism(pts, z0, hh, cc, oo, L);
+  const chipTop = (w, d, z, g, cc) => { let q = `<polygon points="${ptsS(rrectPts(-w / 2, -d / 2, w, d, 12).map((p) => L(p[0], p[1], z + .5)))}" style="fill:${face(cc, hl ? 30 : 22)};stroke:${edgeC(cc)};stroke-width:${1.1 * UIK};opacity:.95"/>`; if (g) { const tp = L(0, 0, z); q += `<text x="${tp[0]}" y="${tp[1] + 9 * sc}" text-anchor="middle" style="font-size:${26 * sc}px;font-weight:800;fill:${edgeC(cc)}">${esc(g)}</text>`; } return q; };
+  if (ob.k === 'func' || ob.k === 'block') { s += rp(rrectPts(-fw / 2, -fd / 2, fw, fd, 22), 0, h, c, { topPct: hl ? 20 : 12 }); s += chipTop(fw * .62, fd * .62, h, ob.g, c); }
+  else if (ob.k === 'queue') { s += rp(rrectPts(-fw / 2, -fd / 2, fw, fd, 20), 0, h, c, { topPct: hl ? 18 : 11 }); for (let i = 0; i < 4; i++) s += `<polygon points="${ptsS(rrectPts(-100 + i * 52, -30, 44, 60, 9).map((q) => L(q[0], q[1], h + .5)))}" style="fill:${face(c, 28)};stroke:${edgeC(c)};stroke-width:${1.2 * UIK};stroke-dasharray:${4 * UIK} ${3 * UIK}"/>`; if (ob.clock) s += clock(x + 80 * sc, y - (h + 50) * sc, '', c); }
+  else if (ob.k === 'ring') { s += cylinder(x, y, 60, h, c, { s: sc, hl }); const rx = Math.SQRT2 * 30 * ISO.ax * sc, ry = Math.SQRT2 * 30 * ISO.ay * sc; s += `<ellipse cx="${x}" cy="${y - h * sc}" rx="${rx}" ry="${ry}" style="fill:var(--bg);stroke:var(--ink);stroke-width:${1.4 * UIK}"/>`; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; const q = L(Math.cos(a) * 45, Math.sin(a) * 45, h); s += `<circle cx="${q[0]}" cy="${q[1]}" r="${4 * sc}" style="fill:${face(c, 60)};stroke:var(--ink);stroke-width:${.8 * UIK}"/>`; } }
+  else if (ob.k === 'nic') { s += rp(rrectPts(-fw / 2, -fd / 2, fw, fd, 16), 0, h, C.green, { topPct: 18 }); s += rp(rrectPts(-30, -26, 60, 52, 10), h, 12, c, { topPct: 30, shadow: false }); s += rp(rrectPts(fw / 2 - 18, -fd / 2 + 10, 12, fd - 20, 4), h, 4, C.yellow, { topPct: 40, shadow: false });
+    for (let i = 0; i < 3; i++) s += `<polygon points="${ptsS(rrectPts(-62, -36 + i * 26, 22, 16, 4).map((q) => L(q[0], q[1], h + .5)))}" style="fill:${face(C.gray, 30)};stroke:var(--ink);stroke-width:${.8 * UIK}"/>`; }
+  else if (ob.k === 'laptop') { s += rp(rrectPts(-66, -46, 132, 92, 14), 0, 8, C.gray, { topPct: 8 }); s += `<polygon points="${ptsS(rrectPts(-52, -24, 104, 56, 8).map((q) => L(q[0], q[1], 8.5)))}" style="fill:${face(C.gray, 22)};stroke:var(--ink);stroke-width:${UIK}"/>`;
+    s += rp(rrectPts(-62, -46, 124, 9, 4), 8, 84, C.gray, { topPct: 18, shadow: false }); s += `<polygon points="${ptsS([L(-54, -37, 16), L(54, -37, 16), L(54, -37, 86), L(-54, -37, 86)])}" style="fill:${face(c, 26)};stroke:var(--ink);stroke-width:${1.2 * UIK};stroke-linejoin:round"/>`;
+    for (let i = 0; i < 3; i++) s += `<polygon points="${ptsS([L(-44, -37, 72 - i * 16), L(30 - i * 14, -37, 72 - i * 16), L(30 - i * 14, -37, 65 - i * 16), L(-44, -37, 65 - i * 16)])}" style="fill:${face(c, 60)}"/>`; }
+  else if (ob.k === 'hex') s += hexPrism(x, y, ob.r || 62, h, c, { s: sc, topPct: hl ? 26 : 16 }) + (ob.g ? `<text x="${x}" y="${y - h * sc + 9 * sc}" text-anchor="middle" style="font-size:${26 * sc}px;font-weight:800;fill:${edgeC(c)}">${esc(ob.g)}</text>` : '');
+  else if (ob.k === 'db') s += cylinder(x, y, ob.r || 56, h, c, { s: sc, bands: 2, hl });
+  else if (ob.k === 'platform') s += rp(rrectPts(-fw / 2, -fd / 2, fw, fd, 34), 0, h, c, { topPct: hl ? 12 : 7, dash: o.dash });
+  return s + '</g>'; }
+function padR(cx, cy, w, d, c, o = {}) { const L = localProj(cx, cy, 1); return `<polygon points="${ptsS(rrectPts(-w / 2, -d / 2, w, d, o.r ?? 24).map((q) => L(q[0], q[1], 0)))}" style="fill:${face(c, o.f ?? 9)};stroke:${face(c, 50)};stroke-width:${1.6 * UIK};opacity:${o.op ?? 1}"${o.id ? ` data-hit="${o.id}" class="hit"` : ''}/>`; }
+function objTop(ob, up = 18) { return [ob.x, ob.y - objH(ob) * obS(ob) - up]; }
+function objLabel(ob, o = {}) { const [fw, fd] = objFoot(ob); const yb = ob.y + ((fw + fd) / 2 * ISO.ay + 6) * obS(ob); const sub = ob.sub ?? (typeof ob.s === 'string' ? ob.s : ''); let s = tag(ob.x, yb + 16 * UIK, ob.f, { dot: ob.c || C.gray, size: o.size || 14, op: o.op, term: o.term ?? ob.id }); if (o.sub && sub) s += T(ob.x, yb + 44 * UIK, sub, { a: 'middle', size: 12.5, w: 700, fill: 'var(--mut)', halo: true, op: o.op }); return s; }
+// 動く荷物：等角の小箱と名前
+function tok(p, lab, c = C.blue, o = {}) { const sc = o.scale ?? 1, w = (o.w ?? 44) * .7 * sc, hh = 24 * sc; let s = `<g style="opacity:${o.op ?? 1}">` + rprism(rrectPts(-w / 2, -w / 2, w, w, w * .22, 3), 0, hh, c, { topPct: 45, shadow: false }, localProj(p[0], p[1] + hh * .6, 1));
+  if (lab) s += T(p[0], p[1] - hh * .55 - 8 * UIK, lab, { a: 'middle', size: o.size || 12.5, w: 800, mono: true, fill: edgeC(c), halo: true });
+  return s + '</g>'; }
+const pkt = (p, c = C.blue, o = {}) => `<g style="opacity:${o.op ?? 1}">${rprism(rrectPts(-8, -8, 16, 16, 4, 2), 0, 12, c, { topPct: 50, shadow: false }, localProj(p[0], p[1] + 6, 1))}</g>`;
+// 画面に平行な札（説明のカード）。x, y は左上、中身は UIK で同じ大きさに保つ
+function card(x, y, lines, o = {}) { const k = UIK, lh = (o.lh || 20) * k, w = (o.w || 240) * k, h = lines.length * lh + 18 * k; const dark = o.dark;
+  let s = `<g style="opacity:${o.op ?? 1}"><rect x="${x + 3 * k}" y="${y + 5 * k}" width="${w}" height="${h}" rx="${12 * k}" style="fill:var(--ink);opacity:.16"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${12 * k}" style="fill:${dark ? '#15171c' : 'var(--pn)'};stroke:${dark ? '#2b2f37' : 'var(--ink)'};stroke-width:${1.6 * k}"/>`;
+  lines.forEach((ln, i) => { const [txt, col, op2] = Array.isArray(ln) ? ln : [ln]; s += `<text x="${x + 14 * k}" y="${y + 9 * k + (i + 1) * lh - 5 * k}" class="m" style="font-size:${(o.size || 13) * k}px;font-weight:700;fill:${col || (dark ? '#d7dae0' : 'var(--ink)')};opacity:${op2 ?? 1}">${esc(txt)}</text>`; });
+  return s + '</g>'; }
+
+// ---- 場面の配置：ステップごとに物の置き場所を決め、間は滑らかに動かす ----
+const SCN = { from: {}, to: {}, t: 1e9 };
+function scnPos(id) { const a = SCN.from[id], b = SCN.to[id]; if (!a && !b) return null; if (!a) return b; if (!b) return a; const k = ease(clamp(SCN.t / 900)); return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), s: lerp(a.s, b.s, k), op: lerp(a.op, b.op, k) }; }
+function sceneTo(layout, instant) { const now = {}; for (const id of new Set([...Object.keys(SCN.from), ...Object.keys(SCN.to)])) { const c = scnPos(id); if (c && c.op > .01) now[id] = c; }
+  const to = {}; for (const [id, v] of Object.entries(layout || {})) to[id] = { x: v[0], y: v[1], s: v[2] ?? 1, op: 1 };
+  for (const id of Object.keys(now)) if (!to[id]) to[id] = { ...now[id], op: 0 };
+  for (const id of Object.keys(to)) if (!now[id]) now[id] = { ...to[id], op: 0, s: to[id].s * .85, y: to[id].y + 20 };
+  SCN.from = instant ? to : now; SCN.to = to; SCN.t = instant ? 1e9 : 0; }
+function layoutFor(l) { if (S.mode === 'watch') return l.steps[S.step].layout; if (S.mode === 'try') return l.tr.layout; if (S.mode === 'quiz') return l.quizLayout; return null; }
+// ---- 絵の部品（SVG の文字列を返す）。PJ がある時は、渡す座標は床の上の座標 ----
+const st = (o) => Object.entries(o).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => `${k}:${v}`).join(';');
+function T(x, y, s, o = {}) {
+  let halo = ''; const k = o.k ?? UIK; if (PJ && !o.flat) { [x, y] = PJ(x, y, o.z ?? LIFT); } if ((PJ && !o.flat) || o.halo) halo = `paint-order:stroke;stroke:var(--pn);stroke-width:${3.5 * k}px;stroke-linejoin:round;`;
+  return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${o.a || 'start'}"${o.mono ? ' class="m"' : ''} style="${halo}${st({ 'font-size': (o.size || 13) * k + 'px', 'font-weight': o.w || 400, fill: o.fill || 'var(--ink)', opacity: o.op ?? 1 })}">${o.raw ? s : esc(s)}</text>`;
+}
+function R(x, y, w, h, o = {}) {
+  if (PJ && !o.flat) { if (o.h) return prism(rectPts(x, y, w, h), o.z || 0, o.h, o.c || 'var(--ln)', o);
+    return `<polygon points="${ptsS(rectPts(x, y, w, h).map((q) => PJ(q[0], q[1], o.z ?? 0)))}" style="${st({ fill: o.fill || 'var(--pn)', stroke: o.stroke || 'var(--ln)', 'stroke-width': o.sw ?? 1.5, opacity: o.op ?? 1, 'stroke-dasharray': o.dash, 'stroke-linejoin': 'round' })}"${o.id ? ` data-hit="${o.id}" class="hit"` : ''}/>`; }
+  return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(0, w).toFixed(1)}" height="${Math.max(0, h).toFixed(1)}" rx="${o.r ?? 8}" style="${st({ fill: o.fill || 'var(--pn)', stroke: o.stroke || 'var(--ln)', 'stroke-width': o.sw ?? 1.5, opacity: o.op ?? 1, 'stroke-dasharray': o.dash })}"${o.id ? ` data-hit="${o.id}" class="hit"` : ''}/>`;
+}
+function head(x, y, ang, c, s = 9) { const a1 = ang + 2.6, a2 = ang - 2.6; return `<polygon points="${x},${y} ${x + Math.cos(a1) * s},${y + Math.sin(a1) * s} ${x + Math.cos(a2) * s},${y + Math.sin(a2) * s}" style="fill:${c}"/>`; }
+function line(pts, o = {}) {
+  const c = o.c || 'var(--dim)', k = o.k ?? UIK; if (PJ && !o.flat) pts = pts.map((q) => (q[2] === 's' ? q : PJ(q[0], q[1], o.z ?? LIFT)));
+  let d = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
+  let s = `<path d="${d}" style="${st({ fill: 'none', stroke: c, 'stroke-width': (o.w || 2) * k, 'stroke-dasharray': o.dash ? o.dash.split(' ').map((v) => v * k).join(' ') : undefined, opacity: o.op ?? 1, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })}"/>`;
+  if (o.head !== false && pts.length > 1) { const a = pts[pts.length - 2], b = pts[pts.length - 1]; s += `<g style="opacity:${o.op ?? 1}">${head(b[0], b[1], Math.atan2(b[1] - a[1], b[0] - a[0]), c, 10 * k)}</g>`; }
+  if (o.flow) s += `<path d="${d}" style="fill:none;stroke:${o.flowC || c};stroke-width:${(o.w || 2) * 2.8 * k};stroke-linecap:round;stroke-dasharray:0.1 ${22 * k};stroke-dashoffset:${(-(NOW / 28) * k % (22 * k)).toFixed(2)};opacity:${(o.op ?? 1) * .9}"/>`;
+  if (o.both && pts.length > 1) { const a = pts[1], b = pts[0]; s += `<g style="opacity:${o.op ?? 1}">${head(b[0], b[1], Math.atan2(b[1] - a[1], b[0] - a[0]), c, 10 * k)}</g>`; }
+  return s;
+}
+// 折れ線の途中 p（0〜1）の位置
+function along(pts, p) {
+  let L = 0; const seg = []; for (let i = 0; i < pts.length - 1; i++) { const d = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); seg.push(d); L += d; }
+  let x = clamp(p) * L; for (let i = 0; i < seg.length; i++) { if (x <= seg[i] || i === seg.length - 1) return mix(pts[i], pts[i + 1], seg[i] ? clamp(x / seg[i]) : 0); x -= seg[i]; }
+  return pts[pts.length - 1];
+}
+// 一部分だけ引いた線（線を引く動き）
+function partial(pts, p) { if (p >= 1) return pts; const out = [pts[0]]; let L = 0; const seg = []; for (let i = 0; i < pts.length - 1; i++) { seg.push(Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1])); L += seg[i]; }
+  let x = p * L; for (let i = 0; i < seg.length; i++) { if (x <= seg[i]) { out.push(mix(pts[i], pts[i + 1], seg[i] ? x / seg[i] : 0)); return out; } x -= seg[i]; out.push(pts[i + 1]); } return out; }
+// 荷物：立体の小箱と、上に乗る名前
+function chip(cx, cy, w, h, label, c, o = {}) {
+  const sc = o.scale ?? 1;
+  if (PJ && !o.flat) { const [sx, sy] = PJ(cx, cy, o.z ?? LIFT - 14); const fw = Math.max(16, w * .42) * sc, fd = Math.max(12, h * .62) * sc, fh = 12 * sc;
+    let s = `<g style="opacity:${o.op ?? 1}">` + prism(rectPts(-fw / 2, -fd / 2, fw, fd), 0, fh, c, { topPct: 70, shadow: false, top: o.fill || c, stroke: edgeC(c) }, localProj(sx, sy, ISOK * 1.25));
+    if (label) s += `<text x="${sx.toFixed(1)}" y="${(sy - fh * ISOK * 1.25 - 7).toFixed(1)}" text-anchor="middle" class="m" style="paint-order:stroke;stroke:var(--pn);stroke-width:3.5px;stroke-linejoin:round;font-size:${(o.size || 12) * Math.min(1, sc)}px;font-weight:800;fill:${edgeC(c)}">${esc(label)}</text>`;
+    return s + '</g>'; }
+  const W = w * sc, H = h * sc;
+  return `<g style="opacity:${o.op ?? 1}">${bar3d(cx - W / 2, cy - H / 2, W, H, c, { dx: 5, dy: 3 })}${label ? `<text x="${cx}" y="${cy + 4.5 * Math.min(1, sc)}" text-anchor="middle"${o.mono !== false ? ' class="m"' : ''} style="font-size:${(o.size || 12) * Math.min(1, sc)}px;font-weight:700;fill:${o.tc || '#fff'}">${esc(label)}</text>` : ''}</g>`;
+}
+const tw = (s, size) => [...String(s)].reduce((a, ch) => a + (ch.charCodeAt(0) > 0x2000 ? size : size * .6), 0);
+function badge(x, y, s, c, o = {}) { if (PJ && !o.flat) [x, y] = PJ(x, y, o.z ?? LIFT); const k = o.k ?? UIK, sz = (o.size || 12) * k, h = (o.h || 24) * k, w = tw(s, sz) + 18 * k; const x0 = x - (o.center ? w / 2 : 0); const f = o.fill || c;
+  return `<g style="opacity:${o.op ?? 1}"><rect x="${x0 + 1.5 * k}" y="${y - h / 2 + 2.5 * k}" width="${w}" height="${h}" rx="${h / 2}" style="fill:var(--ink);opacity:.2"/><rect x="${x0}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" style="fill:${INK ? face(f, 22) : f};stroke:${INK ? 'var(--ink)' : edgeC(f)};stroke-width:${(INK ? 1.6 : 1) * k}"/><text x="${x0 + w / 2}" y="${y + sz * .36}" text-anchor="middle"${o.mono ? ' class="m"' : ''} style="font-size:${sz}px;font-weight:800;fill:${INK ? edgeC(f) : o.tc || '#fff'}">${esc(s)}</text></g>`; }
+function pulse(x, y, t, c, r0 = 14, o = {}) { const k = (t % 1400) / 1400; const r = r0 + 26 * k;
+  if (PJ && !o.flat) { const [sx, sy] = PJ(x, y, o.z ?? LIFT - 14); return `<ellipse cx="${sx}" cy="${sy}" rx="${r * 1.2}" ry="${r * .6}" style="fill:none;stroke:${c};stroke-width:2.2;opacity:${1 - k}"/>`; }
+  if (o.iso) return `<ellipse cx="${x}" cy="${y}" rx="${r * 1.5}" ry="${r * .75}" style="fill:none;stroke:${c};stroke-width:${2.4 * UIK};opacity:${1 - k}"/>`;
+  return `<circle cx="${x}" cy="${y}" r="${r}" style="fill:none;stroke:${c};stroke-width:${2 * UIK};opacity:${1 - k}"/>`; }
+function clock(x, y, label, c = C.orange, o = {}) { if (PJ && !o.flat) [x, y] = PJ(x, y, o.z ?? LIFT); const k = UIK; return `<g><circle cx="${x}" cy="${y}" r="${11 * k}" style="fill:var(--pn);stroke:${INK ? 'var(--ink)' : c};stroke-width:${2 * k}"/><path d="M${x} ${y - 6 * k}V${y}l${4 * k} ${3 * k}" style="fill:none;stroke:${c};stroke-width:${2.2 * k};stroke-linecap:round"/>${label ? `<text x="${x + 17 * k}" y="${y + 4.5 * k}" class="m" style="paint-order:stroke;stroke:var(--pn);stroke-width:${4 * k}px;font-size:${13 * k}px;font-weight:800;fill:${edgeC(c)}">${esc(label)}</text>` : ''}</g>`; }
+function cross(x, y, s, c = C.red, o = {}) { if (PJ && !o.flat) [x, y] = PJ(x, y, o.z ?? LIFT); return `<path d="M${x - s} ${y - s}L${x + s} ${y + s}M${x + s} ${y - s}L${x - s} ${y + s}" style="stroke:${c};stroke-width:3.5;stroke-linecap:round"/>`; }
+
+// ================= 画面の回り =================
+const LESSONS = [];
+const S = { li: 0, mode: 'watch', step: 0, t: 0, playing: true, speed: 1, cam: [0, 0, 1000, 600], camFrom: null, camTo: null, camT: 0, lab: {}, labT: 0, tryst: null, tryT: 0, q: 0, qa: {}, qT: 0, ord: null, mFrom: {}, mT: 0, seen: {} };
+const L = () => LESSONS[S.li];
+const MODES = [['watch', '見る'], ['lab', '試す'], ['try', 'やってみる'], ['quiz', '思い出す']];
+let paraState = '';
+function setLesson(i) { S.li = i; S.step = 0; S.t = 0; S.mode = 'watch'; S.playing = true; S.lab = Object.fromEntries(L().lab.params.map((p) => [p.k, p.v])); S.labAns = {}; S.tryst = null; S.q = 0; S.qa = {}; S.ord = null; S.mFrom = {}; S.mT = 0; S.camFrom = null; S.cam = camScreen(L().steps[0].cam); if (L().scene) sceneTo(L().steps[0].layout, true); buildAll(); }
+function setMode(m) { S.mode = m; document.body.className = m === 'try' ? 'try' : ''; if (m === 'try' && !S.tryst) S.tryst = L().tr.init(); if (m === 'quiz') { S.q = 0; S.qa = {}; S.ord = null; } S.t = 0; S.labT = 0; S.tryT = 0; S.qT = 0; S.playing = true; moveCam(camFor()); if (L().scene) sceneTo(layoutFor(L())); buildAll(); }
+function camFor() { const l = L(); if (S.mode === 'watch') return l.steps[S.step].cam; if (S.mode === 'lab') return l.lab.cam; if (S.mode === 'try') return l.tr.cam; return l.quizCam; }
+function useProj(mode = S.mode) { const l = L(); const iso = mode === 'lab' ? l.lab.iso : l.iso; if (iso) { if (!iso.p) iso.p = isoProj(iso.k, iso.ox, iso.oy, iso.ex, iso.ey); PJ = iso.p; LIFT = iso.lift ?? 30; ISOK = iso.k; } else { PJ = null; LIFT = 0; ISOK = 1; } }
+function camScreen(cam) { useProj(); if (!PJ) return cam; const [x, y, w, h] = cam; const pts = []; for (const [a, b] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) { pts.push(PJ(a, b, 0), PJ(a, b, LIFT + 30)); }
+  const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]); const x0 = Math.min(...xs) - 12, y0 = Math.min(...ys) - 16; return [x0, y0, Math.max(...xs) + 12 - x0, Math.max(...ys) + 12 - y0]; }
+function moveCam(to) { to = camScreen(to); S.camFrom = S.cam.slice(); S.camTo = to.slice(); S.camT = 0; const st = $('#stage'); if (st && st.scrollWidth > st.clientWidth + 4) st.scrollTo({ left: 0, behavior: 'smooth' }); }
+function go(i) { const l = L(); if (i < 0 || i >= l.steps.length) return; const prevM = curMetrics(); S.step = i; S.t = 0; S.playing = true; S.mFrom = prevM; S.mT = 0; moveCam(l.steps[i].cam); if (l.scene) sceneTo(l.steps[i].layout); S.seen[l.id + ':' + i] = true; buildAll(); }
+function curMetrics() { const l = L(); const out = {}; for (let i = 0; i <= S.step; i++) Object.assign(out, l.steps[i].metrics || {}); return out; }
+function toast(s) { const el = $('#toast'); el.textContent = s; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 2600); }
+
+function buildAll() {
+  const l = L();
+  $('#lessons').innerHTML = LESSONS.map((x, i) => `<button type="button" data-l="${i}" aria-pressed="${i === S.li}"><i style="background:${x.color}"></i>${esc(x.tab)}</button>`).join('');
+  $$('#lessons [data-l]').forEach((b) => (b.onclick = () => setLesson(+b.dataset.l)));
+  const MD = { watch: '仕組みが動くのを、ステップごとに見る', lab: 'つまみで数を変えて、結果がどう変わるか試す', try: '端末に命令を打って、実際の困りごとを直す', quiz: '答えて、覚えたかを確かめる' };
+  $('#modes').innerHTML = MODES.map(([k, n], i) => `<button type="button" data-m="${k}" aria-pressed="${k === S.mode}" class="hov" data-d="${MD[k]}"><b>${i + 1}</b>${n}</button>`).join('');
+  $$('#modes [data-m]').forEach((b) => (b.onclick = () => setMode(b.dataset.m)));
+  $('#kick').textContent = l.kick; $('#title').textContent = l.title; $('#goal').textContent = l.goal;
+  $('#legend').innerHTML = l.legend.map(([n, c, d]) => `<span><i style="background:${d ? `repeating-linear-gradient(90deg,${c} 0 5px,transparent 5px 8px)` : c}"></i>${n}</span>`).join('');
+  $('#steps').style.display = S.mode === 'watch' ? '' : 'none';
+  $('#steps').innerHTML = l.steps.map((s, i) => `<button type="button" data-s="${i}" data-d="${esc(KINDS[s.kind] + '：' + s.title)}" class="hov up ${i === S.step ? 'on' : i < S.step ? 'done' : ''}"><b>${i < S.step ? '✓' : i + 1}</b>${esc(s.short)}</button>`).join('');
+  $$('#steps [data-s]').forEach((b) => (b.onclick = () => go(+b.dataset.s)));
+  buildMetrics(); buildSide(); paraState = '';
+}
+function buildMetrics() {
+  const l = L(); let vals = {};
+  if (S.mode === 'watch') vals = curMetrics(); else if (S.mode === 'lab') vals = Object.fromEntries(l.lab.results(S.lab).filter((r) => r[2]).map((r) => [r[2], r[1]])); else if (S.mode === 'try') vals = l.tr.metrics ? l.tr.metrics(S.tryst) : {}; else vals = curMetricsAll();
+  const wid = (k) => Math.max(3, ...l.steps.map((st) => String((st.metrics || {})[k] ?? '').length), String(vals[k] ?? '').length);
+  $('#metrics').innerHTML = l.metrics.map((m) => `<div class="met" data-k="${m.k}"${termTip(l, m.label)}><small${termTip(l, m.label) ? ' class="tl"' : ''}>${m.label}</small><b style="min-width:${wid(m.k) * .62}em">${vals[m.k] ?? '—'}</b></div>`).join('');
+}
+function curMetricsAll() { const out = {}; L().steps.forEach((s) => Object.assign(out, s.metrics || {})); return out; }
+function tickMetrics() { // 数え上げ
+  if (S.mode !== 'watch') return; const l = L(); const to = curMetrics(); const k = clamp(S.mT / 900);
+  for (const m of l.metrics) { const el = $(`.met[data-k="${m.k}"] b`); if (!el) continue; const a = S.mFrom[m.k], b = to[m.k]; if (b === undefined) continue;
+    const na = parseFloat(String(a ?? '').replace(/,/g, '')), nb = parseFloat(String(b).replace(/,/g, ''));
+    let txt = b; if (!isNaN(na) && !isNaN(nb) && na !== nb && k < 1) { const unit = String(b).replace(/^[\d.,\s-]+/, ''); txt = fmt(lerp(na, nb, ease(k))) + (unit ? ' ' + unit.trim() : ''); }
+    if (el.textContent !== txt) el.textContent = txt; el.parentElement.classList.toggle('chg', a !== b && k < 1); }
+}
+
+// ---- 右の欄 ----
+function buildSide() {
+  const l = L(), side = $('#side');
+  if (S.mode === 'watch') {
+    const s = l.steps[S.step], n = l.steps.length, last = S.step === n - 1;
+    side.innerHTML = `<div class="sbody"><div class="sn"><span>ステップ ${S.step + 1} / ${n}</span><span class="kind ${s.kind}">${KINDS[s.kind]}</span></div><h2>${esc(s.title)}</h2>
+      ${s.kind === 'intro' ? termBox(l, S.step) : ''}${s.paras.map((p, i) => `<p class="para" data-i="${i}">${p.h}</p>`).join('')}
+      ${s.kind === 'intro' ? '' : termBox(l, S.step)}
+      ${s.callout ? `<div class="callout"><b>${s.callout[0]}</b>${s.callout[1]}</div>` : ''}
+      ${s.changes ? `<div class="chg"><h4>変わったこと</h4><ul>${s.changes.map(([m, t]) => `<li><i class="${m === '+' ? 'p' : m === '-' ? 'm' : 't'}">${m === '-' ? '−' : m === '~' ? '〜' : '+'}</i><span>${t}</span></li>`).join('')}</ul></div>` : ''}
+      ${s.deep ? `<details class="deep"><summary>中身まで（実装の名前と数）</summary>${s.deep}</details>` : ''}</div>
+      <div class="keys">← → ステップ ・ R もう一度 ・ Space 一時停止</div>
+      <div class="sfoot"><button class="back" type="button" id="bk" ${S.step ? '' : 'disabled'}>←</button><button class="next" type="button" id="nx"><span><small>${last ? '見るは終わり' : '次へ'}</small>${last ? '試す：つまみを動かす' : esc(l.steps[S.step + 1].title)}</span><span>→</span></button></div>`;
+    $('#bk').onclick = () => go(S.step - 1); $('#nx').onclick = () => (last ? setMode('lab') : go(S.step + 1));
+    paraState = ''; markTerms(l, S.step); return;
+  }
+  if (S.mode === 'lab') return buildLab();
+  if (S.mode === 'try') return buildTry();
+  return buildQuiz();
+}
+const KINDS = { intro: '準備', problem: '問題', mech: '仕組み', inside: '中身', fail: '失敗', fix: '解決', cost: '代償', ops: '運用', sum: 'まとめ' };
+function tickParas() {
+  if (S.mode !== 'watch') return; const s = L().steps[S.step]; const ps = s.paras; let st = '';
+  const tt = S.t; for (let i = 0; i < ps.length; i++) { const seen = tt >= ps[i].at; const now = seen && (i === ps.length - 1 || tt < ps[i + 1].at); st += (seen ? 's' : '-') + (now ? 'n' : '-'); }
+  if (st === paraState) return; paraState = st;
+  $$('.para').forEach((el, i) => { el.classList.toggle('seen', st[i * 2] === 's'); el.classList.toggle('now', st[i * 2 + 1] === 'n'); });
+}
+// ---- 試す ----
+function buildLab() {
+  const l = L(), lab = l.lab;
+  $('#side').innerHTML = `<div class="sbody lab"><div class="sn"><span>試す：つまみを動かして確かめる</span><span class="kind mech">実験</span></div><h2>${esc(lab.title)}</h2><p style="font-size:13.5px;margin:0 0 8px">${lab.intro}</p>
+    ${lab.params.map((p) => `<label><span>${p.label}<b id="pv-${p.k}">${p.show ? p.show(S.lab[p.k]) : S.lab[p.k] + (p.unit || '')}</b></span><input type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${S.lab[p.k]}" data-p="${p.k}"></label>`).join('')}
+    <div class="res" id="res"></div>
+    ${lab.preds.map((q, i) => `<div class="pred" data-q="${i}"><p>予想：${q.q}</p>${q.opts.map((o, j) => `<button type="button" data-o="${j}" class="${S.labAns[i] !== undefined ? (j === q.ans ? 'ok' : j === S.labAns[i] ? 'ng' : '') : ''}">${o}</button>`).join('')}${S.labAns[i] !== undefined ? `<div class="fb"><b>${S.labAns[i] === q.ans ? '当たり。' : '外れ。'}</b>${q.why}<br><span class="hint">→ ${q.tryit}</span></div>` : ''}</div>`).join('')}</div>
+    <div class="sfoot"><button class="back" type="button" id="bk">← 見る</button><button class="next" type="button" id="nx"><span><small>次へ</small>やってみる：端末で直す</span><span>→</span></button></div>`;
+  $$('#side [data-p]').forEach((inp) => (inp.oninput = () => { const p = lab.params.find((x) => x.k === inp.dataset.p); S.lab[p.k] = +inp.value; $('#pv-' + p.k).textContent = p.show ? p.show(+inp.value) : inp.value + (p.unit || ''); S.labT = 0; showRes(); buildMetrics(); }));
+  $$('#side .pred').forEach((d) => $$('[data-o]', d).forEach((b) => (b.onclick = () => { S.labAns[+d.dataset.q] = +b.dataset.o; buildLab(); })));
+  $('#bk').onclick = () => setMode('watch'); $('#nx').onclick = () => setMode('try'); showRes();
+}
+function showRes() { $('#res').innerHTML = `<dl>${L().lab.results(S.lab).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`; }
+// ---- やってみる ----
+function buildTry() {
+  const l = L(), tr = l.tr, s = S.tryst;
+  const done = tr.tasks.map((t) => t.ok(s)); const cur = done.indexOf(false);
+  $('#side').innerHTML = `<div class="sbody" style="flex:0 0 auto;padding-bottom:6px"><div class="req"><b>${tr.who}</b>「${tr.req}」</div>
+    <ul class="tasks">${tr.tasks.map((t, i) => `<li class="${done[i] ? 'ok' : i === cur ? 'cur' : ''}"><span>${done[i] ? '✓' : i === cur ? '▶' : '・'}</span><span>${t.t}</span></li>`).join('')}</ul></div>
+    <div class="term"><div class="tout" id="tout"></div><div class="tin"><span>${tr.ps}</span><input id="tin" autocomplete="off" spellcheck="false" aria-label="命令を打つ" placeholder="命令を打って Enter（↑↓ で履歴、Tab で補完）"></div></div>
+    <div class="cards">${tr.cards.map((c) => `<button type="button" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <div class="refs">コマンドの公式の説明：${tr.refs.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${esc(n)} ↗</a>`).join(' ・ ')}</div>
+    <div class="sfoot"><button class="back" type="button" id="bk">← 試す</button><button class="next" type="button" id="nx" ${cur === -1 ? '' : 'disabled'}><span><small>${cur === -1 ? '直せた' : 'やることを全部終えると進める'}</small>思い出す：答えて確かめる</span><span>→</span></button></div>`;
+  renderTerm();
+  const inp = $('#tin'); inp.focus({ preventScroll: true }); let hi = s.hist.length;
+  inp.onkeydown = (e) => {
+    if (e.key === 'Enter') { const v = inp.value.trim(); inp.value = ''; if (!v) return; s.hist.push(v); const before = tr.tasks.map((t) => t.ok(s)); s.lines.push({ ps: tr.ps, c: v }); const r = tr.run(v, s); (r.out || []).forEach((o) => s.lines.push(o)); S.tryT = 0; const after = tr.tasks.map((t) => t.ok(s));
+      if (after.some((x, i) => x && !before[i])) toast('✓ ' + tr.tasks[after.findIndex((x, i) => x && !before[i])].t); if (after.every(Boolean) && !before.every(Boolean)) toast('直せた。思い出すへ進める'); buildTry(); buildMetrics(); }
+    else if (e.key === 'ArrowUp') { hi = Math.max(0, hi - 1); inp.value = s.hist[hi] || ''; e.preventDefault(); }
+    else if (e.key === 'ArrowDown') { hi = Math.min(s.hist.length, hi + 1); inp.value = s.hist[hi] || ''; e.preventDefault(); }
+    else if (e.key === 'Tab') { e.preventDefault(); const m = tr.cards.find((c) => c.startsWith(inp.value) && c !== inp.value); if (m) inp.value = m; }
+    else if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); s.lines = []; renderTerm(); }
+  };
+  $$('#side [data-c]').forEach((b) => (b.onclick = () => { inp.value = b.dataset.c; inp.focus(); }));
+  $('#bk').onclick = () => setMode('lab'); $('#nx').onclick = () => setMode('quiz');
+}
+function renderTerm() { const o = $('#tout'); o.innerHTML = S.tryst.lines.map((x) => (x.c !== undefined ? `<div><span class="ps">${esc(x.ps)}</span> <span class="c">${esc(x.c)}</span></div>` : `<div class="${x.k || ''}">${esc(x.o)}</div>`)).join(''); o.scrollTop = o.scrollHeight; }
+// ---- 思い出す ----
+function buildQuiz() {
+  const l = L(), Q = l.quiz, i = S.q, side = $('#side');
+  if (i >= Q.length) { const ok = Object.values(S.qa).filter((x) => x.ok).length;
+    side.innerHTML = `<div class="sbody"><div class="qbar"><i style="width:100%"></i></div><h2>${ok} / ${Q.length} 正解</h2><p>手帳に 1 枚残した：<b>${esc(l.note)}</b></p><p style="color:var(--mut);font-size:13px">3 日後にもう一度答えると忘れにくくなる。</p></div>
+      <div class="sfoot"><button class="back" type="button" id="bk">もう一度</button><button class="next" type="button" id="nx"><span><small>次のレッスン</small>${esc(LESSONS[(S.li + 1) % LESSONS.length].title)}</span><span>→</span></button></div>`;
+    $('#bk').onclick = () => setMode('quiz'); $('#nx').onclick = () => setLesson((S.li + 1) % LESSONS.length); return; }
+  const q = Q[i], a = S.qa[i];
+  let body = '';
+  if (q.k === 'pick') body = `<div class="pred" style="border:0;padding:0">${q.opts.map((o, j) => `<button type="button" data-o="${j}" class="${a ? (j === q.ans ? 'ok' : j === a.v ? 'ng' : '') : ''}" ${a ? 'disabled' : ''}>${o}</button>`).join('')}</div>`;
+  if (q.k === 'order') { const cur = S.ord || (S.ord = q.shuffled.slice()); body = `<div class="ord">${cur.map((t, j) => `<div><span>${j + 1}. ${t}</span><button type="button" data-u="${j}" aria-label="上へ" ${a ? 'disabled' : ''}>↑</button><button type="button" data-d="${j}" aria-label="下へ" ${a ? 'disabled' : ''}>↓</button></div>`).join('')}</div>${a ? '' : '<button class="next" type="button" id="chk" style="margin-top:8px;flex:0"><span>これで答える</span><span>✓</span></button>'}`; }
+  if (q.k === 'hit') body = `<p class="hint">▶ 左の図で<b>光っている物から 1 つ</b>を押す（Tab で選んで Enter でも押せる）</p>${a ? '' : ''}`;
+  if (q.k === 'num') body = `<div style="display:flex;gap:8px"><input id="qn" style="flex:1;font:15px var(--m);padding:8px 10px;border:1px solid var(--ln);border-radius:8px;background:var(--pn);color:var(--ink)" ${a ? 'disabled' : ''} placeholder="数を打つ"><button class="back" type="button" id="qnb" ${a ? 'disabled' : ''}>答える</button></div>`;
+  side.innerHTML = `<div class="sbody"><div class="qbar"><i style="width:${(i / Q.length) * 100}%"></i></div><div class="sn"><span>思い出す ${i + 1} / ${Q.length}</span><span class="kind">${{ pick: '選ぶ', order: '並べる', hit: '図を押す', num: '数' }[q.k]}</span></div><h2>${q.q}</h2>${body}
+    ${a ? `<div class="fb"><b>${a.ok ? '当たり。' : '外れ。'}</b>${q.why}</div>` : ''}</div>
+    <div class="sfoot"><button class="back" type="button" id="bk">← やってみる</button><button class="next" type="button" id="nx" ${a ? '' : 'disabled'}><span><small>${a ? '次へ' : 'まず答える'}</small>${i + 1 < Q.length ? '次の問い' : '結果を見る'}</span><span>→</span></button></div>`;
+  $$('#side [data-o]').forEach((b) => (b.onclick = () => { S.qa[i] = { v: +b.dataset.o, ok: +b.dataset.o === q.ans }; buildQuiz(); }));
+  $$('#side [data-u]').forEach((b) => (b.onclick = () => { const j = +b.dataset.u; if (j) { [S.ord[j - 1], S.ord[j]] = [S.ord[j], S.ord[j - 1]]; buildQuiz(); } }));
+  $$('#side [data-d]').forEach((b) => (b.onclick = () => { const j = +b.dataset.d; if (j < S.ord.length - 1) { [S.ord[j + 1], S.ord[j]] = [S.ord[j], S.ord[j + 1]]; buildQuiz(); } }));
+  const chk = $('#chk'); if (chk) chk.onclick = () => { S.qa[i] = { ok: S.ord.join('|') === q.items.join('|') }; buildQuiz(); };
+  const qnb = $('#qnb'); if (qnb) qnb.onclick = () => { const v = parseFloat(($('#qn').value || '').replace(/[,，\s]/g, '').replace(/[０-９]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0xfee0))); S.qa[i] = { v, ok: Math.abs(v - q.ans) <= (q.tol || 0) }; buildQuiz(); };
+  $('#bk').onclick = () => setMode('try'); $('#nx').onclick = () => { S.q++; S.ord = null; S.qT = 0; buildQuiz(); };
+}
+function quizHit(id) { const q = L().quiz[S.q]; if (!q || q.k !== 'hit' || S.qa[S.q]) return; S.qa[S.q] = { v: id, ok: id === q.ans }; buildQuiz(); }
+
+
+// ---- 言葉の説明：各ステップで初めて出る言葉を並べ、本文と図の言葉に説明を付ける ----
+const plain = (h) => String(h).replace(/<[^>]+>/g, '');
+function termList(l) { return Object.entries(l.terms || {}); }
+function termsIn(l, st) { if (st.terms) return st.terms; const txt = st.paras.map((p) => plain(p.h)).join(' ') + ' ' + st.title; return termList(l).filter(([, v]) => (v.m || [v.t]).some((m) => txt.includes(m))).map(([k]) => k); }
+function stepTerms(l, i) { const seen = new Set(); for (let j = 0; j < i; j++) termsIn(l, l.steps[j]).forEach((k) => seen.add(k)); return termsIn(l, l.steps[i]).filter((k) => !seen.has(k) && l.terms[k]); }
+function termBox(l, i) { const ks = stepTerms(l, i); if (!ks.length) return ''; const intro = l.steps[i].kind === 'intro';
+  return `<div class="terms${intro ? ' big' : ''}"><h4>${intro ? 'この教材で使う言葉' : 'このステップで初めて出る言葉'}</h4><dl>${ks.map((k) => `<dt>${esc(l.terms[k].t)}</dt><dd>${l.terms[k].d}</dd>`).join('')}</dl><p class="th">本文の<span class="tw">点線の言葉</span>と図の名前は、指を置く（押す）と説明が出る。</p></div>`; }
+function termTip(l, label) { const e = termList(l).find(([, v]) => v.t === label || (v.m || []).includes(label)); return e ? ` title="${esc(plain(e[1].d))}"` : ''; }
+function markTerms(l, i) { const ks = []; for (let j = 0; j <= i; j++) termsIn(l, l.steps[j]).forEach((k) => { if (!ks.includes(k) && l.terms[k]) ks.push(k); });
+  const pats = []; ks.forEach((k) => (l.terms[k].m || [l.terms[k].t]).forEach((m) => pats.push([m, k]))); pats.sort((a, b) => b[0].length - a[0].length);
+  $$('#side .para').forEach((el) => { const done = new Set(); const walk = (node) => { for (const ch of [...node.childNodes]) { if (ch.nodeType === 1) { if (!ch.classList.contains('tw')) walk(ch); continue; } if (ch.nodeType !== 3) continue;
+      for (const [m, k] of pats) { if (done.has(k)) continue; const idx = ch.data.indexOf(m); if (idx < 0) continue; done.add(k);
+        const r = document.createRange(); r.setStart(ch, idx); r.setEnd(ch, idx + m.length); const sp = document.createElement('span'); sp.className = 'tw'; sp.tabIndex = 0; sp.dataset.d = `${l.terms[k].t}：${plain(l.terms[k].d)}`; r.surroundContents(sp); walk(node); return; } } }; walk(el); }); }
+function showTip(x, y, k) { const l = L(); const v = l.terms && (l.terms[k] || l.terms[(l.termAlias || {})[k]]); let tip = $('#tip'); if (!v) { if (tip) tip.remove(); return; } if (!tip) { tip = document.createElement('div'); tip.id = 'tip'; tip.className = 'tip'; $('#stage').appendChild(tip); }
+  tip.innerHTML = `<b>${esc(v.t)}</b>${v.d}`; const r = $('#stage').getBoundingClientRect(); tip.style.left = Math.min(r.width - 320, Math.max(8, x - r.left + 12)) + 'px'; tip.style.top = Math.min(r.height - 120, Math.max(8, y - r.top + 12)) + 'px'; }
+
+// 式を部品に分けて、部品ごとに意味の札を付ける（例：send(fd, buf, 65536)）
+function anatomy(x, y, parts, t = 1e9, o = {}) { const k = UIK, sz = (o.size || 30) * k; let s = '', cx = x; const pos = [];
+  parts.forEach(([txt, c, note], i) => { const w = tw(txt, sz); pos.push([cx, w, c, note, i]); cx += w; });
+  const W = cx - x; const x0 = x - (o.center ? W / 2 : 0); const sh = (q) => q + x0 - x;
+  s += `<rect x="${sh(x) - 20 * k}" y="${y - sz - 14 * k}" width="${W + 40 * k}" height="${sz + 28 * k}" rx="${12 * k}" style="fill:#15171c;stroke:var(--ink);stroke-width:${1.6 * k}"/>`;
+  pos.forEach(([px, w, c, note, i]) => { const on = !o.step || t > o.step * i; s += `<text x="${sh(px)}" y="${y}" class="m" style="font-size:${sz}px;font-weight:800;fill:${c || '#9aa3b2'}">${esc(parts[i][0]).replace(/ /g, '\u00a0')}</text>`;
+    if (note) { const row = o.rows ? o.rows[i] ?? 0 : 0; const ny = y + 44 * k + row * 46 * k; const nx = sh(px) + w / 2; const op = o.step ? P(t, o.step * i, 400) : 1;
+      s += `<g style="opacity:${op}">` + `<path d="M${nx} ${y + 8 * k}V${ny - 14 * k}" style="stroke:${c};stroke-width:${2 * k}"/>` + tag(nx, ny, note, { size: 13.5, dot: c, mono: false, term: parts[i][3] }) + '</g>'; } });
+  return s; }
+// ---- 描く回り ----
+let last = 0;
+function frame(now) {
+  const dt = last ? Math.min(60, now - last) : 16; last = now;
+  const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (S.playing) { const d = dt * S.speed; S.t += rm ? d * 6 : d; S.labT += d; S.tryT += d; S.qT += d; }
+  NOW = now; if (S.mode === 'watch' && S.playing) { const du = L().steps[S.step].dur || 5000; if (S.t > du + 2600) { S.t = 0; S.looped = true; } }
+  S.mT += dt; S.camT += dt; SCN.t += dt;
+  if (S.camTo) { const k = rm ? 1 : P(S.camT, 0, 800); S.cam = S.camFrom.map((v, i) => lerp(v, S.camTo[i], k)); if (k >= 1) S.camTo = null; }
+  const l = L(); useProj(); INK = !!l.scene && S.mode !== 'lab'; { const r = $('#svg').getBoundingClientRect(); UIK = INK && r.width ? Math.max(S.cam[2] / r.width, S.cam[3] / r.height) : 1; } let svg = '<defs><filter id="isoblur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter></defs>';
+  try {
+    if (S.mode === 'watch') svg = l.steps[S.step].draw(S.t);
+    else if (S.mode === 'lab') svg = l.lab.draw(S.lab, S.labT);
+    else if (S.mode === 'try') svg = l.tr.draw(S.tryst, S.tryT);
+    else { const q = l.quiz[S.q]; svg = l.drawQuiz(S.qT, q && q.k === 'hit' && !S.qa[S.q] ? q.hits : [], q && S.qa[S.q] ? S.qa[S.q] : null, q); }
+  } catch (e) { svg = T(20, 30, 'エラー: ' + e.message, { fill: C.red }); console.error(e); }
+  if (S.mode === 'watch') { const [x, y, w, h] = S.cam; const pc = l.steps[S.step].cam; if (!l.scene && (pc[2] < 990 || pc[3] < 590)) svg += `<path d="M-3000 -3000H4000V4000H-3000Z M${x - 6} ${y - 6}h${w + 12}v${h + 12}h${-w - 12}Z" fill-rule="evenodd" style="fill:var(--pn);opacity:.72;pointer-events:none"/>`; }
+  const el = $('#svg'); el.setAttribute('viewBox', S.cam.map((v) => v.toFixed(1)).join(' ')); el.innerHTML = svg;
+  tickParas(); tickMetrics();
+  requestAnimationFrame(frame);
+}
+$('#svg').addEventListener('click', (e) => { const h = e.target.closest('[data-hit]'); if (h && S.mode === 'quiz') quizHit(h.dataset.hit); });
+$('#svg').addEventListener('click', (e) => { const g = e.target.closest('[data-term]'); if (g) showTip(e.clientX, e.clientY, g.dataset.term); else showTip(0, 0, null); });
+$('#svg').addEventListener('mousemove', (e) => { const g = e.target.closest('[data-term]'); HOV = g ? g.dataset.term : null; if (g) showTip(e.clientX, e.clientY, g.dataset.term); else if ($('#tip')) $('#tip').remove(); });
+$('#svg').addEventListener('mouseleave', () => { HOV = null; if ($('#tip')) $('#tip').remove(); });
+$('#svg').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const h = e.target.closest('[data-hit]'); if (h) quizHit(h.dataset.hit); } });
+$('#replay').onclick = () => { if (S.mode === 'watch') S.t = 0; S.labT = 0; S.tryT = 0; S.playing = true; $('#pause').textContent = '❚❚ 一時停止'; };
+$('#pause').onclick = () => { S.playing = !S.playing; $('#pause').textContent = S.playing ? '❚❚ 一時停止' : '▶ 再生'; };
+$('#speed').onclick = () => { S.speed = S.speed === 1 ? 2 : S.speed === 2 ? 0.5 : 1; $('#speed').textContent = S.speed + '×'; };
+$('#thm').onclick = () => { const r = document.documentElement; const cur = r.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); r.dataset.theme = cur === 'dark' ? 'light' : 'dark'; };
+addEventListener('keydown', (e) => {
+  if (e.target.closest('input,textarea')) return;
+  if (S.mode === 'watch' && e.key === 'ArrowRight') { S.step < L().steps.length - 1 ? go(S.step + 1) : setMode('lab'); e.preventDefault(); }
+  if (S.mode === 'watch' && e.key === 'ArrowLeft') { go(S.step - 1); e.preventDefault(); }
+  if (e.key === 'r' || e.key === 'R') $('#replay').click();
+  if (e.key === ' ') { $('#pause').click(); e.preventDefault(); }
+});
+function guide() {
+  let seen = false; try { seen = localStorage.getItem('dl11.guide') === '1'; } catch (_) { /* 無ければ毎回 */ }
+  if (seen || /still/.test(location.hash)) return;
+  const pages = [['図が主役', '左の大きな図で、仕組みが動く。ステップに入ると、関わる物へ寄り、物が順に現れ、荷物が線の上を進む。拡大しなくても読める大きさで出る。'], ['右は語り', '今動いている所の段落が光る。「中身まで」を開くと、実装の名前と数が出る。'], ['右下の「次へ」で進む', '「次へ」の釦か → キーで次のステップへ。見る → 試す（つまみ）→ やってみる（端末）→ 思い出す（問い）の順に進む。']];
+  let i = 0; const g = document.createElement('div'); g.className = 'guide';
+  const draw = () => { g.innerHTML = `<div><div class="sn"><span>はじめに ${i + 1} / 3</span></div><h3>${pages[i][0]}</h3><p>${pages[i][1]}</p><div class="gn"><button class="back" type="button" id="gs">飛ばす</button><button class="next" type="button" id="gx" style="flex:0 0 160px"><span>${i < 2 ? '次へ' : '始める'}</span><span>→</span></button></div></div>`;
+    $('#gs', g).onclick = close; $('#gx', g).onclick = () => (i < 2 ? (i++, draw()) : close()); };
+  const close = () => { g.remove(); try { localStorage.setItem('dl11.guide', '1'); } catch (_) { /* 残せなくてよい */ } };
+  draw(); document.body.appendChild(g);
+}
+function start() { const h = location.hash.match(/#(\w+)/); const i = h ? LESSONS.findIndex((l) => l.id === h[1]) : 0; setLesson(Math.max(0, i)); guide(); requestAnimationFrame(frame); }
+window.__s = { S, go, setMode, setLesson, L, LESSONS };
+
+// ================= ext.js（D-29 の見本）：実況の 1 行と、シーケンス図 =================
+// 凍結した core.js の後に読まれる。core.js の名前を定め直さない・代入しない。
+
+// 実況：いまの動きを「いま：〜」の 1 行で、図の上の端に出す。now = [[始まる時のミリ秒, '文'], …]
+function nowLine(t, now, x = 500, y = 34) {
+  if (!now || !now.length) return '';
+  let i = 0; for (let j = 0; j < now.length; j++) if (t >= now[j][0]) i = j;
+  const k = UIK, sz = 17 * k, txt = 'いま：' + now[i][1], w = tw(txt, sz) + 34 * k, h = 38 * k;
+  const op = P(t, now[i][0], 300);
+  return `<g style="opacity:${(.35 + .65 * op).toFixed(2)}"><rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" style="fill:var(--pn);stroke:var(--ink);stroke-width:${1.6 * k}"/>`
+    + `<circle cx="${x - w / 2 + 17 * k}" cy="${y}" r="${5 * k}" style="fill:${C.orange}"/>`
+    + `<text x="${x + 8 * k}" y="${y + sz * .36}" text-anchor="middle" style="font-size:${sz}px;font-weight:800;fill:var(--ink)">${esc(txt)}</text></g>`;
+}
+
+// シーケンス図：lanes = ['クライアント', 'サーバー']、msgs = [{ from, to, label, at, c, lost, past, sub }]
+// at が null の物（past）は前のステップまでに起きた物として薄く描く。at のある物は、その時刻から 1.8 秒で矢印が伸びる。
+function seqDraw(lanes, msgs, t, o = {}) {
+  const W = 400, H = 600, n = lanes.length, x0 = 78, x1 = W - 78;
+  const lx = (i) => (n === 1 ? W / 2 : x0 + (x1 - x0) * i / (n - 1));
+  const row0 = 120, gap = Math.min(78, (H - row0 - 40) / Math.max(1, msgs.length));
+  let s = `<text x="${W / 2}" y="24" text-anchor="middle" style="font-size:13px;font-weight:800;fill:var(--mut)">シーケンス図（上から下へ時間が進む）</text>`;
+  lanes.forEach((nm, i) => {
+    const x = lx(i), c = (o.colors || [])[i] || C.gray;
+    s += `<line x1="${x}" y1="72" x2="${x}" y2="${H - 18}" style="stroke:var(--dim);stroke-width:2;stroke-dasharray:6 6"/>`;
+    const w = tw(nm, 15) + 40;
+    s += `<rect x="${x - w / 2}" y="40" width="${w}" height="32" rx="16" style="fill:${face(c, 22)};stroke:var(--ink);stroke-width:1.6"/><circle cx="${x - w / 2 + 15}" cy="56" r="4.5" style="fill:${c}"/>`
+      + `<text x="${x + 8}" y="61" text-anchor="middle" style="font-size:15px;font-weight:800;fill:var(--ink)">${esc(nm)}</text>`;
+  });
+  msgs.forEach((m, i) => {
+    const y = row0 + i * gap, xa = lx(m.from), xb = lx(m.to), dir = Math.sign(xb - xa) || 1;
+    const live = m.at != null, k = live ? Lin(t, m.at, 1800) : 1;
+    if (live && t < m.at) return;                                    // まだ起きていない矢印は出さない
+    const c = m.c || C.blue, op = live ? 1 : .4, end = m.lost ? .55 : 1;
+    const xe = xa + (xb - xa) * end * k, ye = y + 26 * end * k;
+    s += `<g style="opacity:${op}"${m.d ? ` data-d="${esc(m.d)}"` : ''}><title>${esc(m.d || m.label)}</title>`;
+    s += `<line x1="${xa}" y1="${y}" x2="${xe}" y2="${ye}" style="stroke:${c};stroke-width:${live ? 4 : 3};stroke-linecap:round"/>`;
+    if (k >= 1 && !m.lost) { const a = Math.atan2(26, xb - xa); s += `<polygon points="${xb},${y + 26} ${xb - 13 * Math.cos(a - .45)},${y + 26 - 13 * Math.sin(a - .45)} ${xb - 13 * Math.cos(a + .45)},${y + 26 - 13 * Math.sin(a + .45)}" style="fill:${c}"/>`; }
+    if (m.lost && k >= 1) s += `<g transform="translate(${xe},${ye})"><line x1="-9" y1="-9" x2="9" y2="9" style="stroke:${C.red};stroke-width:4;stroke-linecap:round"/><line x1="9" y1="-9" x2="-9" y2="9" style="stroke:${C.red};stroke-width:4;stroke-linecap:round"/></g>`;
+    if (live && k < 1) s += `<circle cx="${xe}" cy="${ye}" r="7" style="fill:${c};stroke:var(--ink);stroke-width:1.5"/>`;
+    const mx = (xa + xb) / 2;
+    s += `<text x="${mx}" y="${y + 6 - 6}" text-anchor="middle" style="font-size:14px;font-weight:800;fill:${edgeC(c)};paint-order:stroke;stroke:var(--bg);stroke-width:4px">${esc(m.label)}</text>`;
+    if (m.sub) s += `<text x="${mx}" y="${y + 46}" text-anchor="middle" style="font-size:12px;font-weight:700;fill:var(--mut);paint-order:stroke;stroke:var(--bg);stroke-width:4px">${esc(m.sub)}</text>`;
+    s += '</g>';
+    if (m.note && k >= 1) s += `<text x="${dir > 0 ? xb + 6 : xb - 6}" y="${y + 44}" text-anchor="${dir > 0 ? 'end' : 'start'}" style="font-size:12px;font-weight:700;fill:${C.green}">${esc(m.note)}</text>`;
+  });
+  if (o.state) s += `<g><rect x="${W / 2 - 110}" y="${H - 58}" width="220" height="34" rx="17" style="fill:${face(o.stateC || C.green, 22)};stroke:var(--ink);stroke-width:1.6"/><text x="${W / 2}" y="${H - 36}" text-anchor="middle" style="font-size:14px;font-weight:800;fill:var(--ink)">${esc(o.state)}</text></g>`;
+  return s;
+}
+
+// ================= net-005：TCP で接続する（3 ウェイハンドシェイク）—— 見せ方の型：stack ＋ シーケンス図（D-29 の見本） =================
+// 試作 learn11 の tcp.js の形を写して始め、物と動きを減らした。同じ時に動く物は 1 つ。各ステップに実況（now）とシーケンス図（seq）。
+(() => {
+  const OB = {
+    cli: { k: 'laptop', c: C.blue, f: 'クライアント', s: 'あなたの PC（つなぎに行く側）' },
+    net: { k: 'ring', c: C.gray, f: 'インターネット', s: '途中の道' },
+    srv: { k: 'block', c: C.purple, f: 'サーバー', s: 'Web サイトの機械（待っている側）', g: 'WEB' }
+  };
+  const TERMID = { cli: 'client', srv: 'server', net: 'inet' };
+  const at = (id) => { const q = scnPos(id); return q ? { ...OB[id], ...q, sub: OB[id].s, id } : null; };
+  const top = (id, up = 22) => { const o = at(id); return o ? objTop(o, up) : [500, 300]; };
+  const LAY = { cli: [255, 330, 1.25], net: [500, 385, .85], srv: [745, 330, 1.25] };
+  const CAM = [90, 10, 820, 560];
+  const MOVE = 1800;                                   // 1 つの動きの長さ（1 倍で）
+  const COL = { syn: C.blue, synack: C.orange, ack: C.green, data: C.teal };
+  const pathCS = () => [top('cli'), [500, 180], top('srv')];
+  const pathSC = () => pathCS().slice().reverse();
+  function wire(o = {}) { const A = at('cli'), N = at('net'), B = at('srv'); if (!A || !N || !B) return '';
+    const pts = [[A.x + 70, A.y + 22], [N.x, N.y + 18], [B.x - 70, B.y + 22]];
+    return line(pts, { c: o.c || 'var(--ink)', w: 3, head: false, op: o.op ?? .55, dash: o.dash, flow: !!o.flow, flowC: o.flowC }); }
+  function scene(o = {}) { let s = wire({ flow: o.flow, flowC: o.flowC, c: o.wireC });
+    const ids = Object.keys(OB).filter((id) => { const q = scnPos(id); return q && q.op > .01; }).sort((a, b) => at(a).y - at(b).y);
+    for (const id of ids) { const q = at(id); s += drawObj(q, { op: q.op, hl: (o.hl || []).includes(id) }); }
+    for (const id of ids) { const q = at(id); if (q.op > .3) s += objLabel(q, { sub: true, op: q.op, term: TERMID[id] }); }
+    return s; }
+  // 1 つの荷物が、ある時刻から MOVE ミリ秒で道を通る。通っている間だけ道に点が流れる
+  function move(t, t0, path, lab, c, o = {}) { if (t < t0) return ''; const k = Lin(t, t0, MOVE); if (k >= 1 && !o.stay) return '';
+    if (o.lost && k > .5) { const q = along(path, .5); const f = clamp((k - .5) * 4); return tok([q[0], q[1] + 40 * f], lab, C.red, { w: 96, size: 16, op: 1 - f * .8 }) + cross(q[0], q[1] - 46, 22, C.red); }
+    return tok(along(path, k), lab, c, { w: 96, size: 16 }); }
+  const moving = (t, ...t0s) => t0s.some((t0) => t >= t0 && t < t0 + MOVE);
+  const state = (id, txt, c, op = 1) => { const p = top(id, 150); return badge(p[0], p[1], txt, c, { center: true, size: 14, op, flat: true }); };
+  const p = (h, at) => ({ h, at });
+  const base = (o = {}) => ({ kind: 'mech', cam: CAM, layout: LAY, ...o });
+  const S1 = { from: 0, to: 1, label: 'SYN', sub: '番号 100 から', c: COL.syn, d: 'SYN：つなぎたい。番号は 100 から数える' };
+  const S2 = { from: 1, to: 0, label: 'SYN-ACK', sub: '101 待ってる・こちらは 300 から', c: COL.synack, d: 'SYN-ACK：受け取った（次は 101 番）。こちらは 300 から' };
+  const S3 = { from: 0, to: 1, label: 'ACK', sub: '301 待ってる', c: COL.ack, d: 'ACK：受け取った（次は 301 番）。接続できた' };
+  const past = (m) => ({ ...m, at: null });
+
+  const steps = [
+    { kind: 'problem', short: 'とは', title: '3 ウェイハンドシェイクとは：データを送る前の 3 回の合図', ...base(), dur: 7600, terms: [],
+      metrics: { state: 'まだつないでいない', count: '0 回', rtt: '30 ms' },
+      now: [[0, '1 回目：クライアントが「つなぎたい」'], [2000, '2 回目：サーバーが「いいよ。こちらもつなぎたい」'], [4000, '3 回目：クライアントが「了解」'], [6000, 'これで話せる状態（接続）になった']],
+      seq: [{ from: 0, to: 1, label: '1 回目', sub: '「つなぎたい」', at: 0, c: COL.syn, d: '1 回目：つなぎたい' }, { from: 1, to: 0, label: '2 回目', sub: '「いいよ。こちらも」', at: 2000, c: COL.synack, d: '2 回目：いいよ。こちらもつなぎたい' }, { from: 0, to: 1, label: '3 回目', sub: '「了解」', at: 4000, c: COL.ack, d: '3 回目：了解' }],
+      seqState: (t) => (t > 5800 ? '話せる状態（接続）' : ''), seqStateC: C.green,
+      paras: [p('<b>3 ウェイハンドシェイク</b>は、インターネットでデータを送る前に、2 台のコンピュータが<b>短い合図を 3 回</b>やり取りして、「話せる状態」を作る手順。ブラウザで Web の頁を開く時も、最初に必ず行われている。', 0),
+        p('1 回目は送る側の「つなぎたい」、2 回目は相手の「いいよ。こちらもつなぎたい」、3 回目は送る側の「了解」。この 3 回で、お互いに声が届くことを確かめ合う。', 2000),
+        p('なぜ要るのか。ネットワークの向こうの相手は見えないので、いきなり送っても、相手がいるのか、ちゃんと届いたのかが分からない。先に確かめておけば、その後のデータを安心して送れる。', 6000)],
+      callout: ['たとえると', '電話で、いきなり用件を話さずに「もしもし」「はい、聞こえます。そちらは？」「聞こえます。では話します」と確かめてから話すのと同じ。'],
+      changes: [['+', '全体の流れ：つなぎたい → いいよ・こちらも → 了解 → 話せる']],
+      draw(t) { let s = scene({ flow: moving(t, 0, 2000, 4000), flowC: t < 2000 ? COL.syn : t < 4000 ? COL.synack : COL.ack, wireC: t > 5800 ? C.green : undefined }) + nowLine(t, this.now);
+        s += move(t, 0, pathCS(), '1 回目', COL.syn) + move(t, 2000, pathSC(), '2 回目', COL.synack) + move(t, 4000, pathCS(), '3 回目', COL.ack);
+        if (t > 6000) s += state('cli', '話せる', C.green, P(t, 6000, 400)) + state('srv', '話せる', C.green, P(t, 6000, 400));
+        return s; } },
+    { short: 'SYN', title: '1 回目：SYN「つなぎたい。番号は 100 から」', ...base(), dur: 4400,
+      metrics: { state: 'SYN を送った', count: '1 回', rtt: '30 ms' },
+      now: [[0, 'クライアントが SYN を送る'], [2200, 'サーバーが受け取り、番号 100 を覚える']],
+      seq: [{ ...S1, at: 0 }],
+      paras: [p('クライアントは最初に <b>SYN</b> という小さなパケットを送る。中身は「つなぎたい」と「番号は 100 から数える」の 2 つだけ。', 0),
+        p('サーバーは、決まった<b>ポート</b>（Web なら 80 番か 443 番）で待ち受けている。SYN を受け取ると、クライアントの番号 100 を覚える。', 2200)],
+      callout: ['なぜ番号？', '後で届くデータに 101・102…と番号を振り、抜けや順番の入れ替わりに気づくため。数え始めは毎回違う数になる（ここでは分かりやすく 100）。'],
+      changes: [['+', 'クライアント → サーバー：SYN（100 から）']],
+      draw(t) { let s = scene({ flow: moving(t, 0), flowC: COL.syn }) + nowLine(t, this.now);
+        s += state('srv', '待ち受け中（ポート 80）', C.gray, t < 2200 ? 1 : 0);
+        s += move(t, 0, pathCS(), 'SYN', COL.syn);
+        if (t > 2200) s += state('srv', '100 から、と覚えた', C.blue, P(t, 2200, 400));
+        return s; } },
+    { short: 'SYN-ACK', title: '2 回目：SYN-ACK「聞こえた。こちらは 300 から」', ...base(), dur: 4400,
+      metrics: { state: 'SYN-ACK が届いた', count: '2 回', rtt: '30 ms' },
+      now: [[0, 'サーバーが SYN-ACK を返す'], [2200, 'クライアントが受け取る：相手がいると分かった']],
+      seq: [past(S1), { ...S2, at: 0 }],
+      paras: [p('サーバーは <b>SYN-ACK</b> を返す。1 つのパケットに 2 つの意味がある：「あなたの SYN を受け取った。次は 101 番を待ってる」（<b>ACK</b>）と、「私も番号をそろえたい。300 から」（SYN）。', 0),
+        p('クライアントは受け取って、サーバーが本当にいて、自分の声が届いたと分かる。', 2200)],
+      callout: ['ACK の数の読み方', '「101 を待ってる」は「100 番まで受け取った」という意味。ACK は、次に欲しい番号で返事をする。'],
+      changes: [['+', 'サーバー → クライアント：SYN-ACK（101 待ってる・300 から）']],
+      draw(t) { let s = scene({ flow: moving(t, 0), flowC: COL.synack }) + nowLine(t, this.now);
+        s += move(t, 0, pathSC(), 'SYN-ACK', COL.synack);
+        if (t > 2200) s += state('cli', 'サーバーがいる！', C.orange, P(t, 2200, 400));
+        return s; } },
+    { short: 'ACK', title: '3 回目：ACK「聞こえた。では始めよう」', ...base(), dur: 4600,
+      metrics: { state: '接続できた（ESTABLISHED）', count: '3 回', rtt: '30 ms' },
+      now: [[0, 'クライアントが ACK を送る'], [2200, 'サーバーが受け取り、接続ができた']],
+      seq: [past(S1), past(S2), { ...S3, at: 0 }], seqState: (t) => (t > 2200 ? '接続できた（ESTABLISHED）' : ''), seqStateC: C.green,
+      paras: [p('最後にクライアントが <b>ACK</b> を送る：「あなたの SYN も受け取った。次は 301 番を待ってる」。', 0),
+        p('サーバーが受け取ると、両方が「<b>接続</b>できた」状態になる。ここまでで 3 回。お互いに聞こえることと、両方の番号の数え始めがそろった。', 2200)],
+      callout: ['なぜ 2 回では足りない？', '2 回目までだと、サーバーは「自分の SYN-ACK がクライアントに届いたか」を知らない。3 回目の ACK でそれが分かる。'],
+      changes: [['+', 'クライアント → サーバー：ACK（301 待ってる）'], ['~', '両方が「接続できた」']],
+      draw(t) { const ok = t > 2200; let s = scene({ flow: moving(t, 0), flowC: COL.ack, wireC: ok ? C.green : undefined }) + nowLine(t, this.now);
+        s += move(t, 0, pathCS(), 'ACK', COL.ack);
+        if (ok) s += state('cli', '接続できた', C.green, P(t, 2200, 400)) + state('srv', '接続できた', C.green, P(t, 2200, 400));
+        return s; } },
+    { short: 'データ', title: 'やっとデータ：送ると ACK が返る', ...base(), dur: 6400,
+      metrics: { state: 'ESTABLISHED', count: '5 回', rtt: '30 ms' },
+      now: [[0, 'クライアントがデータ（頁をください）を送る'], [2200, 'サーバーが受け取って、ACK を返す'], [4400, 'クライアントが受け取る：届いたと分かる']],
+      seq: [past(S1), past(S2), past(S3), { from: 0, to: 1, label: 'データ', sub: '101〜140 番（GET /）', at: 0, c: COL.data, d: 'データ：40 バイト。番号は 101〜140' }, { from: 1, to: 0, label: 'ACK', sub: '141 待ってる', at: 2200, c: COL.ack, d: 'ACK：140 番まで届いた。次は 141 番' }],
+      seqState: '接続できた（ESTABLISHED）', seqStateC: C.green,
+      paras: [p('接続ができたら、データを送る。たとえばブラウザの「頁をください」（GET /）の 40 バイト。番号は 101 番から 140 番。', 0),
+        p('サーバーは受け取ると <b>ACK</b> を返す：「140 番まで届いた。次は 141 番を待ってる」。', 2200),
+        p('クライアントは ACK を見て、データが届いたと分かる。ACK が来なければ、もう一度送る（次のステップ）。', 4400)],
+      changes: [['+', 'データ（101〜140 番）と、ACK（141 待ってる）']],
+      draw(t) { let s = scene({ flow: moving(t, 0, 2200), flowC: t < 2200 ? COL.data : COL.ack, wireC: C.green }) + nowLine(t, this.now);
+        s += move(t, 0, pathCS(), 'データ', COL.data) + move(t, 2200, pathSC(), 'ACK', COL.ack);
+        if (t > 4400) s += state('cli', '届いたと分かった', C.green, P(t, 4400, 400));
+        return s; } },
+    { kind: 'fail', short: '落ちたら', title: 'SYN が途中で落ちたら：待って、もう一度', ...base(), dur: 7600,
+      metrics: { state: '返事を待っている', count: '2 回', rtt: '30 ms' },
+      now: [[0, 'クライアントが SYN を送る'], [1100, '途中で落ちる（サーバーに届かない）'], [2600, 'クライアントは返事を待つ（1 秒）'], [4600, '返事が無いので、もう一度 SYN を送る'], [6600, '今度は届いた']],
+      seq: [{ ...S1, at: 0, lost: true, d: 'SYN：途中で落ちて届かなかった' }, { ...S1, label: 'SYN（2 回目）', sub: '1 秒待ってから', at: 4600, d: 'SYN の送り直し' }],
+      paras: [p('道の途中でパケットが落ちることがある（混んだ道で捨てられる）。SYN が落ちると、サーバーは何も知らない。', 0),
+        p('クライアントは返事（SYN-ACK）を決まった時間だけ待つ。来なければ、もう一度 SYN を送る。待つ時間は、送り直すたびに長くなる（1 秒、2 秒、4 秒…）。', 2600),
+        p('今度は届いた。ここから先は、さっきと同じ 3 回のやり取りになる。', 6600)],
+      callout: ['ポイント', 'TCP が「確実に届ける」と言われるのは、返事を確かめ、来なければ送り直すから。'],
+      changes: [['-', '1 回目の SYN は落ちた'], ['+', '1 秒待って、SYN を送り直した']],
+      deep: '<p>最初に待つ時間（再送の時間切れ）は 1 秒が目安で、送り直すたびに 2 倍に延ばす（RFC 6298）。</p>',
+      draw(t) { let s = scene({ flow: moving(t, 4600), flowC: COL.syn }) + nowLine(t, this.now);
+        s += move(t, 0, pathCS(), 'SYN', COL.syn, { lost: true });
+        if (t > 2600 && t < 4600) { const q = top('cli', 150); s += clock(q[0], q[1], '待つ 1 秒', C.orange); }
+        s += move(t, 4600, pathCS(), 'SYN', COL.syn);
+        if (t > 6600) s += state('srv', '100 から、と覚えた', C.blue, P(t, 6600, 400));
+        return s; } },
+    { kind: 'sum', short: 'まとめ', title: 'まとめ：3 回で、聞こえることと番号をそろえる', ...base(), dur: 8000,
+      metrics: { state: 'ESTABLISHED', count: '4 回', rtt: '30 ms' },
+      now: [[0, 'SYN：つなぎたい・100 から'], [2000, 'SYN-ACK：聞こえた・300 から'], [4000, 'ACK：聞こえた。接続できた'], [6000, 'ここからデータを送る']],
+      seq: [{ ...S1, at: 0 }, { ...S2, at: 2000 }, { ...S3, at: 4000 }, { from: 0, to: 1, label: 'データ', sub: '101 番から', at: 6000, c: COL.data, d: 'データ' }],
+      seqState: (t) => (t > 5800 ? '接続できた（ESTABLISHED）' : ''), seqStateC: C.green,
+      paras: [p('<b>SYN</b> → <b>SYN-ACK</b> → <b>ACK</b> の 3 回で、お互いに聞こえることと、両方の番号の数え始めがそろう。', 0),
+        p('その後のデータには番号が振られ、ACK で届いたことを確かめ、来なければ送り直す。', 4000),
+        p('次のレッスンでは、終わる時のやり取り（FIN）と、たくさんのデータを速く送る工夫を見る。', 6000)],
+      changes: [['+', 'SYN → SYN-ACK → ACK → データ']],
+      draw(t) { let s = scene({ flow: moving(t, 0, 2000, 4000, 6000), flowC: t < 2000 ? COL.syn : t < 4000 ? COL.synack : t < 6000 ? COL.ack : COL.data, wireC: t > 5800 ? C.green : undefined }) + nowLine(t, this.now);
+        s += move(t, 0, pathCS(), 'SYN', COL.syn) + move(t, 2000, pathSC(), 'SYN-ACK', COL.synack) + move(t, 4000, pathCS(), 'ACK', COL.ack) + move(t, 6000, pathCS(), 'データ', COL.data);
+        return s; } }
+  ];
+
+  // ---- 試す：往復の時間（RTT）と、落ちた SYN の数で、接続にかかる時間がどう変わるか ----
+  function sim(Pm) { const wait = [1000, 2000, 4000].slice(0, Pm.loss).reduce((a, b) => a + b, 0); const start = wait + Pm.rtt; return { start, first: start + Pm.rtt, wait }; }
+  const lab = { title: '接続にかかる時間は何で決まるか', cam: [0, 0, 1000, 600],
+    intro: '往復の時間（RTT）と、途中で落ちた SYN の数を変えると、データを送り始められるまでの時間が計算し直される（落ちるたびに 1 秒・2 秒・4 秒と待ってから送り直す）。',
+    params: [{ k: 'rtt', label: '往復の時間（RTT）', min: 5, max: 300, step: 5, v: 30, unit: ' ms' }, { k: 'loss', label: '落ちた SYN の数', min: 0, max: 3, step: 1, v: 0, unit: ' 回' }],
+    results(Pm) { const r = sim(Pm); return [['データを送り始めるまで', fmt(r.start) + ' ms'], ['最初の返事が届くまで', fmt(r.first) + ' ms'], ['送り直しで待った時間', fmt(r.wait) + ' ms'], ['往復の時間', Pm.rtt + ' ms', 'rtt']]; },
+    preds: [{ q: '往復の時間が 30 ms から 300 ms（遠い国のサーバー）になると、データを送り始めるまでは？', opts: ['ほぼ同じ', '約 10 倍かかる', '約 2 倍'], ans: 1, why: '3 回のやり取りは往復 1 回分を必ず待つので、往復の時間に比べて延びる。', tryit: '往復の時間を 300 にして、送り始めるまでを見る' },
+      { q: 'SYN が 1 回落ちると？', opts: ['数 ms 遅れる', '1 秒ほど遅れる'], ans: 1, why: '返事を 1 秒待ってから送り直すので、往復の時間より待ち時間の方がずっと大きい。', tryit: '落ちた SYN の数を 1 にする' }],
+    draw(Pm, t) { const r = sim(Pm); const x0 = 230, x1 = 770, y0 = 110, H = 420, tot = Math.max(r.first, 1); const Y = (ms) => y0 + H * ms / tot; const k = clamp(t / 2400);
+      let s = slab(60, 40, 880, 530, { r: 16 }) + T(500, 76, `時間は上から下へ（全部で ${fmt(r.first)} ms）`, { a: 'middle', size: 15, w: 700 });
+      [[x0, 'クライアント', C.blue], [x1, 'サーバー', C.purple]].forEach(([x, n, c]) => { s += line([[x, y0 - 6], [x, y0 + H + 6]], { c: 'var(--dim)', w: 1.6, head: false, dash: '6 6', k: 1 }) + badge(x, y0 - 24, n, c, { center: true, size: 13, k: 1 }); });
+      let tm = 0; const arrows = []; for (let i = 0; i < Pm.loss; i++) { arrows.push([0, 1, 'SYN（落ちた）', C.red, tm, true]); tm += [1000, 2000, 4000][i]; }
+      arrows.push([0, 1, 'SYN', C.blue, tm]); arrows.push([1, 0, 'SYN-ACK', C.orange, tm + Pm.rtt / 2]); arrows.push([0, 1, 'ACK ＋ データ', C.green, tm + Pm.rtt]); arrows.push([1, 0, '返事', C.teal, tm + Pm.rtt * 1.5]);
+      arrows.forEach(([a, b, n, c, ms, lost], i) => { if (k * arrows.length < i) return; const xa = a ? x1 : x0, xb = b ? x1 : x0, ya = Y(ms), yb = lost ? Y(ms + 150) : Y(ms + Pm.rtt / 2); const xe = lost ? (xa + xb) / 2 : xb;
+        s += line([[xa, ya], [xe, yb]], { c, w: 2.6, head: !lost, k: 1 }) + T((xa + xe) / 2, (ya + yb) / 2 - 8, n, { a: 'middle', size: 13, w: 800, fill: edgeC(c), halo: true }); if (lost) s += cross(xe, yb, 9, C.red); });
+      s += T(x0 - 20, Y(r.start) + 4, `送り始め ${fmt(r.start)} ms`, { a: 'end', size: 12.5, w: 700, fill: C.green });
+      return s; } };
+
+  // ---- やってみる：端末の模擬 ----
+  const tr = { cam: CAM, layout: LAY, ps: 'you@pc:~$', who: '先輩', req: '練習用のサーバー 192.0.2.10 に頁を頼んで、接続ができる所を自分の目で確かめてみて。',
+    cards: ['ss -ltn', 'curl -v http://192.0.2.10/', 'ss -tan'],
+    refs: [['ss', 'https://man7.org/linux/man-pages/man8/ss.8.html'], ['curl', 'https://curl.se/docs/manpage.html']],
+    tasks: [{ t: 'サーバーが 80 番で待ち受けているかを ss -ltn で見る（サーバーの上で打った想定）', ok: (s) => s.f.listen }, { t: 'curl -v で頁を頼み、Connected の行を見つける', ok: (s) => s.f.curl }, { t: 'ss -tan で、接続の跡を見る', ok: (s) => s.f.tw }],
+    init: () => ({ lines: [{ o: '# 192.0.2.10 は練習用のサーバー（この画面の中だけの模擬）', k: 'd' }], hist: [], f: {} }),
+    metrics: (s) => ({ state: s.f.tw ? 'TIME-WAIT' : s.f.curl ? 'ESTABLISHED → 閉じた' : '未接続', count: s.f.curl ? '3 回 ＋ データ' : '0 回', rtt: '30 ms' }),
+    run(cmd, s) { const c = cmd.replace(/\s+/g, ' ').trim(); const o = (x, k) => ({ o: x, k });
+      if (/^ss -l?tn$|^ss -ltn$/.test(c)) { s.f.listen = true; return { out: [o('State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port'), o('LISTEN  0       511     0.0.0.0:80          0.0.0.0:*', 'h'), o('# 80 番（Web）で待ち受けている。SYN が来るのを待つ', 'd')] }; }
+      if (/^curl -v http:\/\/192\.0\.2\.10\/?$/.test(c)) { s.f.curl = true; return { out: [o('*   Trying 192.0.2.10:80...'), o('* Connected to 192.0.2.10 (192.0.2.10) port 80', 'h'), o('# ↑ この行が出た時、SYN → SYN-ACK → ACK の 3 回は終わっている', 'd'), o('> GET / HTTP/1.1'), o('> Host: 192.0.2.10'), o('>'), o('< HTTP/1.1 200 OK'), o('< Content-Type: text/html'), o('<'), o('<p>練習用の頁</p>')] }; }
+      if (/^ss -tan$/.test(c)) { if (!s.f.curl) return { out: [o('State   Recv-Q  Send-Q  Local Address:Port  Peer Address:Port'), o('# まだ接続の跡が無い。先に curl を打つ', 'd')] }; s.f.tw = true;
+        return { out: [o('State      Recv-Q  Send-Q  Local Address:Port  Peer Address:Port'), o('TIME-WAIT  0       0       10.0.0.5:51234      192.0.2.10:80', 'h'), o('# curl は頁を受け取って接続を閉じた。閉じた側は少しの間 TIME-WAIT で待つ（閉じ方は次のレッスン）', 'd')] }; }
+      if (c === 'help') return { out: [o('使える命令：下の見本を押すと入る')] };
+      return { out: [o('bash: ' + c.split(' ')[0] + ': この場面では使えない（help）', 'e')] }; },
+    draw(s, t) { let st = scene({ wireC: s.f.curl ? C.green : undefined });
+      st += state('srv', s.f.listen ? '待ち受け中（80 番）' : 'サーバー（192.0.2.10）', s.f.listen ? C.blue : C.gray);
+      if (s.f.curl) st += state('cli', s.f.tw ? 'TIME-WAIT（閉じた後）' : '接続できた', s.f.tw ? C.gray : C.green);
+      return st; } };
+
+  // ---- 思い出す ----
+  const quiz = [{ k: 'order', q: 'つながるまでのやり取りを、起きる順に並べる', items: ['SYN', 'SYN-ACK', 'ACK'], shuffled: ['ACK', 'SYN', 'SYN-ACK'], why: 'つなぎたい（SYN）→ 聞こえた・こちらも（SYN-ACK）→ 聞こえた（ACK）。' },
+    { k: 'hit', q: 'SYN-ACK を送るのはどちら？', hits: ['cli', 'srv'], ans: 'srv', why: 'SYN を受け取ったサーバーが、受け取った印（ACK）と自分の番号（SYN）を 1 つにして返す。' },
+    { k: 'num', q: 'クライアントの SYN は「番号 100 から」。サーバーの SYN-ACK の ACK は、何番を待っている？', ans: 101, why: '100 番まで受け取ったので、次に欲しい 101 番で返事をする。' },
+    { k: 'pick', q: 'なぜ 2 回では足りない？', opts: ['速くするため', 'サーバーが、自分の SYN-ACK が届いたかを知るため', '番号を 3 つ使うため'], ans: 1, why: '3 回目の ACK で、サーバーは自分の声が届いたと分かる。これでお互いに確かめ合える。' },
+    { k: 'pick', q: 'SYN が途中で落ちたら、クライアントはどうする？', opts: ['すぐ諦める', '返事を待ち、来なければもう一度 SYN を送る', 'サーバーが気づいて送ってくる'], ans: 1, why: 'サーバーは落ちた SYN を知らない。クライアントが待ってから送り直す（待つ時間は 1 秒、2 秒…と延びる）。' }];
+  function drawQuiz(t, hits) { let s = scene();
+    hits.forEach((id) => { const o = at(id); if (!o) return; const [fw, fd] = objFoot(o); s += pad(o.x, o.y, (fw + 70) * o.s, (fd + 70) * o.s, C.blue, { f: 14, id }) + pulse(o.x, o.y, t, C.blue, 30, { iso: true }); });
+    return s; }
+
+  const TERMS = {
+    net: { t: 'ネットワーク', m: ['ネットワーク'], d: 'コンピュータどうしを線や電波でつないで、データをやり取りできるようにした物。' },
+    client: { t: 'クライアント', m: ['クライアント'], d: 'つなぎに行く側。ここではブラウザの動く、あなたの PC。' },
+    server: { t: 'サーバー', m: ['サーバー'], d: 'つなぎに来るのを待っている側。ここでは Web サイトの頁を返す機械。' },
+    inet: { t: 'インターネット', m: ['インターネット'], d: '世界中のネットワークをつないだ大きな網。途中には道を選ぶ機械（ルーター）がたくさんある。' },
+    data: { t: 'データ', m: ['データ'], d: '送りたい中身。文字・画像・頁など、全ては数（バイト）の並び。' },
+    packet: { t: 'パケット', m: ['パケット'], d: 'ネットワークで運ぶデータの小分け。宛先や番号を書いた見出しと、中身でできている。' },
+    tcp: { t: 'TCP', m: ['TCP'], d: 'データを抜けなく順番どおりに届けるための約束事。届いたかを ACK で確かめ、来なければ送り直す。' },
+    conn: { t: '接続', m: ['接続'], d: '2 台が「やり取りできる」と確かめ合った状態。TCP はデータを送る前に接続を作る。' },
+    hs: { t: '3 ウェイハンドシェイク', m: ['3 ウェイハンドシェイク'], d: 'TCP が接続を作る時の 3 回のやり取り：SYN → SYN-ACK → ACK。' },
+    syn: { t: 'SYN', m: ['SYN'], d: '「つなぎたい。番号はここから数える」という印の付いたパケット。接続の 1 回目。' },
+    synack: { t: 'SYN-ACK', m: ['SYN-ACK'], d: '「受け取った（ACK）」と「こちらの番号はここから（SYN）」を 1 つにしたパケット。接続の 2 回目。' },
+    ack: { t: 'ACK', m: ['ACK'], d: '「ここまで届いた。次はこの番号を待ってる」という返事。' },
+    seqno: { t: '番号', m: ['番号'], d: 'TCP がデータの 1 バイトずつに振る通し番号（シーケンス番号）。抜けや順番の入れ替わりに気づくために使う。' },
+    port: { t: 'ポート', m: ['ポート'], d: '1 台の機械の中で、どのプログラムあてかを分ける番号。Web は 80 番（暗号化なら 443 番）。' }
+  };
+  const INTRO = { kind: 'intro', short: '言葉', title: '始める前に：言葉をそろえる', ...base(), dur: 5600,
+    metrics: { state: 'まだつないでいない', count: '0 回', rtt: '30 ms' },
+    terms: ['net', 'client', 'server', 'inet', 'data', 'packet', 'tcp', 'conn', 'hs', 'syn', 'ack', 'seqno', 'port'],
+    now: [[0, '登場する 2 台と、間の道を見ている'], [3000, 'パケットが道を通って届く']],
+    seq: [], seqState: 'まだ何も送っていない', seqStateC: C.gray,
+    paras: [p('ここからは 1 回ずつの動作を見る。その前に、登場する物と言葉をそろえる。', 0),
+      p('左の<b>クライアント</b>（あなたの PC）が、右の<b>サーバー</b>（Web サイトの機械）につなぎに行く。間には<b>インターネット</b>の道がある。', 1500),
+      p('データは小分けの<b>パケット</b>になって道を通る。右の<b>シーケンス図</b>は、2 台のやり取りを上から下へ時間の順に書いた物。図の荷物と同じ時に、同じ色の矢印が伸びる。', 3000)],
+    callout: ['見方', '各ステップは 1 回動いたら止まる。右下の ▶ で初めから、番号の釦（1・2・3…）でその動きから見直せる。速さは 0.5 倍から。図の物や点線の言葉に指を置くと説明が出る。'],
+    changes: [['+', '登場する物：クライアント・インターネット・サーバー']],
+    draw(t) { let s = scene({ flow: moving(t, 3000), flowC: COL.data }) + nowLine(t, this.now); s += move(t, 3000, pathCS(), 'パケット', COL.data); return s; } };
+  steps.splice(1, 0, INTRO);   // とは → 言葉 → 動作の順
+
+  LESSONS.push({ terms: TERMS, termAlias: { cli: 'client', srv: 'server', net: 'inet' }, id: 'net-005', tab: 'TCP の接続', color: C.blue,
+    kick: 'ネットワーク ・ 段 1（はじめて）・ 見せ方：やり取りの順（シーケンス図つき）', title: 'TCP で接続する：3 ウェイハンドシェイク',
+    goal: 'データを送る前の 3 回のやり取り（SYN・SYN-ACK・ACK）を図とシーケンス図で追い、なぜ 3 回なのかを説明できる',
+    metrics: [{ k: 'state', label: '接続の状態' }, { k: 'count', label: 'やり取りの数' }, { k: 'rtt', label: '往復の時間' }],
+    legend: [['SYN', COL.syn], ['SYN-ACK', COL.synack], ['ACK', COL.ack], ['データ', COL.data]],
+    scene: true, steps, lab, tr, quiz, drawQuiz, quizCam: CAM, quizLayout: LAY,
+    seqLanes: ['クライアント', 'サーバー'], seqColors: [C.blue, C.purple],
+    note: '送る前に 3 回で確かめる。ACK で届いたと分かり、来なければ送り直す' });
+})();
+
+start();
+// ================= host.js（D-29 の見本）：初めは 0.5 倍・1 回動いたら止まる・動きを選んで動かす・シーケンス図を図の右に =================
+(() => {
+  const X = window.__s; if (!X) return;
+  const S = X.S, $ = (q) => document.querySelector(q);
+  const root = document.documentElement; root.classList.add('dl-host');
+  // 速さ：初めは 0.5 倍
+  S.speed = 0.5; if ($('#speed')) $('#speed').textContent = '0.5×';
+
+  // ---- 1 回動いたら止まる。▶ で初めから、番号の釦でその動きから ----
+  const step = () => X.L().steps[S.step];
+  const endT = () => (step().dur || 5000) + 300;
+  let stopAt = null, seenStep = -1, seenMode = '';
+  const pauseBtn = $('#pause');
+  const label = () => { if (pauseBtn) pauseBtn.textContent = S.playing ? '❚❚ 一時停止' : S.t >= endT() - 1 ? '▶ 再生' : '▶ 続きを再生'; };
+  // 釦の押し下げは core.js の onclick より先に受ける（同じ要素の capture は先に動く）
+  pauseBtn.addEventListener('click', () => { if (S.mode !== 'watch') return; if (!S.playing && S.t >= endT() - 1) S.t = 0; stopAt = endT(); }, true);
+  $('#replay').addEventListener('click', () => { stopAt = endT(); }, true);
+  // 動きの番号の釦（各ステップの now から作る）
+  const bar = document.createElement('div'); bar.className = 'dl-host-ph'; bar.setAttribute('aria-label', '動きを選んで動かす');
+  $('.sctl').prepend(bar);
+  function buildBar() { const st = step(); const ph = (S.mode === 'watch' && st.now) || [];
+    bar.innerHTML = ph.length > 1 ? '<span>動き</span>' + ph.map((p, i) => `<button type="button" class="hov up" data-i="${i}" data-d="${p[1].replace(/"/g, '&quot;')}">${i + 1}</button>`).join('') : '';
+    bar.querySelectorAll('button').forEach((b) => (b.onclick = () => { const i = +b.dataset.i; S.t = ph[i][0]; stopAt = i + 1 < ph.length ? ph[i + 1][0] : endT(); S.playing = true; label(); })); }
+  function markBar() { const ph = step().now || []; let cur = 0; ph.forEach((p, i) => { if (S.t >= p[0]) cur = i; }); bar.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === cur)); }
+
+  // ---- シーケンス図の枠 ----
+  const stage = $('.stage');
+  const seq = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  seq.id = 'seq'; seq.setAttribute('viewBox', '0 0 400 600'); seq.setAttribute('preserveAspectRatio', 'xMidYMid meet'); seq.setAttribute('role', 'img'); seq.setAttribute('aria-label', 'シーケンス図');
+  stage.appendChild(seq);
+  let last = '';
+  function tick() {
+    if (S.step !== seenStep || S.mode !== seenMode) { seenStep = S.step; seenMode = S.mode; stopAt = S.mode === 'watch' ? endT() : null; buildBar(); label(); }
+    if (S.mode === 'watch' && S.playing && stopAt != null && S.t >= stopAt) { S.t = stopAt; S.playing = false; label(); }
+    if (S.mode === 'watch') markBar();
+    const l = X.L(), st = S.mode === 'watch' ? step() : null;
+    const on = !!(st && st.seq);
+    root.classList.toggle('dl-seq', on);
+    if (on) { const html = seqDraw(l.seqLanes, st.seq, S.t, { colors: l.seqColors, state: typeof st.seqState === 'function' ? st.seqState(S.t) : st.seqState, stateC: st.seqStateC }); if (html !== last) { seq.innerHTML = html; last = html; } }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+
+</script>
+</body></html>

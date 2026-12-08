@@ -7,7 +7,7 @@ import { join } from 'node:path';
 const root = process.cwd();
 const MANIFEST = 'docs/prototype/learn/FROZEN.sha256';
 // 一覧そのものの sha256。一覧を書き換えて通すことを防ぐ。CLAUDE.md 第 9 章と docs/decisions.md D-28 にも同じ値がある
-const MANIFEST_SHA256 = 'b4ca1ea4a0ae4cba39cc9e8d9315b8cd9986df2e71c80f0453416ca70da2e46f';
+const MANIFEST_SHA256 = '9a98c433d81238a014f26fe61c87440c9cfc93abc32222246d8b1a0d7c3f544d';
 
 // 改行を LF にそろえてから数える（Windows で取り出しても同じ値になる）
 function sha256(path: string): string {

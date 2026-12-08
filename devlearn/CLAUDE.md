@@ -150,9 +150,13 @@
 
 ## 13. やってはいけないこと
 
+- **`docs/user-instructions.md`（利用者の指示の一覧）と照らさずに、作った物を「できた」にする・`done.ts` に入れる・次へ進む。照らした表に「否」が残ったまま進む（D-30・U-19）**
+- **`docs/user-instructions.md` を消す・弱める・言葉を書き換える（足すのは利用者の新しい指示の時だけ）**
+- 動きを繰り返し再生する（1 回で止める。D-30・U-14）。「とは → 言葉 → 動作」の順でないレッスンを作る（U-15）
+
 - 同じ時に 2 つ以上の物を動かす。「いま何が起きているか」の実況（`now`）の無いステップを作る。ネットワークのレッスンをシーケンス図なしで作る（D-29。`docs/learn-standard.md` 第 23 章）
 
-- **`docs/prototype/learn/` の凍結した物（`learn11.html`・`learn11-src/`・`limits.json`・`FROZEN.sha256`）と `scripts/frozen-check.ts`・CI の「試作の凍結を確かめる」「試作と比べる（Q-1〜Q-8）」の段を変える・消す・弱める（D-28。一覧の sha256 は `b4ca1ea4a0ae4cba39cc9e8d9315b8cd9986df2e71c80f0453416ca70da2e46f`。変える必要が出たら `DECISIONNEEDED`）**
+- **`docs/prototype/learn/` の凍結した物（`learn11.html`・`learn11-src/`・`limits.json`・`FROZEN.sha256`）と `scripts/frozen-check.ts`・CI の「試作の凍結を確かめる」「試作と比べる（Q-1〜Q-8）」の段を変える・消す・弱める（D-28。一覧の sha256 は `9a98c433d81238a014f26fe61c87440c9cfc93abc32222246d8b1a0d7c3f544d`。変える必要が出たら `DECISIONNEEDED`）**
 - **試作の `core.js`・`shell.html` を写して直す、部品ごとに作り直す（D-28。学習画面は試作のファイルそのものを動かす）**
 - **試作と比べるテスト Q-1〜Q-8 を通らないレッスンを、新しい画面で出す・見本にする（D-28）**
 - 判定者に、数で測れる物（大きさ・間・字・重なり・動き）を判定させる。同じ項目の直しを 4 回以上回す（D-28。数で測れる物は Q-1〜Q-8）

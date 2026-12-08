@@ -1,0 +1,9 @@
+.dl-host #seq{display:none}
+.dl-host.dl-seq .stage #svg{right:38%;width:62%}
+.dl-host.dl-seq .stage #seq{display:block;left:62%;width:38%;border-left:1.5px dashed var(--ln);background:color-mix(in srgb,var(--pn) 55%,transparent)}
+@media (max-width:640px){.dl-host.dl-seq .stage #svg{width:720px}.dl-host.dl-seq .stage #seq{position:relative;left:auto;width:720px;height:420px;border-left:0;border-top:1.5px dashed var(--ln)}}
+.dl-host .dl-host-ph{display:flex;align-items:center;gap:4px;margin-right:6px}
+.dl-host .dl-host-ph:empty{display:none}
+.dl-host .dl-host-ph span{font-size:12px;font-weight:700;color:var(--mut);margin-right:2px}
+.dl-host .dl-host-ph button{min-width:28px;font-weight:800}
+.dl-host .dl-host-ph button.on{background:var(--ink);color:var(--pn);border-color:var(--ink)}
