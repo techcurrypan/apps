@@ -3,6 +3,7 @@
 // 検査 40（TCP の 15 項目）は src/lib/content/depth-map.test.ts が確かめる。
 import { charCount, sentences } from './check.ts';
 import { lessonHash } from './hash.ts';
+import { UNIT } from './readability.ts';
 import type { Cue, Lesson, Step, StepKind } from './types.ts';
 import { V2_DONE } from './v2-done.ts';
 
@@ -32,11 +33,7 @@ const NEED: [StepKind, number][] = [
 	['teach', 1]
 ];
 const PRIMARY = new Set(['rfc', 'spec', 'doc', 'man', 'paper', 'source']);
-// 数と単位（検査 28）。「3 個」「4380 B」「60 ms」「1%」「2 倍」など
-const UNIT = new RegExp(
-	'\\d[\\d,.]*\\s*(?:ns|\\u00b5s|us|ms|s\\b|秒|分|時間|日|週|B\\b|KB|KiB|MB|MiB|GB|GiB|TB|bit|ビット|バイト|bps|Kbps|Mbps|Gbps|pps|%|％|回|個|本|件|台|行|倍|段|層|つ|人|字|文字|問|項目|番|号|桁|byte|bytes|packets|segments|Hz|GHz|ドル|円|コア|core|vCPU|MSS|RTT|ステップ|ノード|Pod|レプリカ|世代|年|か月|ページ|MTU)',
-	'g'
-);
+// 数と単位（検査 28）は readability.ts の UNIT。「3 個」「4380 B」「60 ms」「1%」「2 倍」など
 const VAGUE = /速い|遅い|重い|多い|少ない|大きい|小さい/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
