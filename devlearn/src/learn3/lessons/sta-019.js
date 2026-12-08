@@ -25,10 +25,13 @@
   // 母集団の図の上に、一人ひとりの待ち時間が 1 つずつ落ちる（1 日目の 30 人。値は種つきの擬似乱数で前もって決めた物）
   // 10 人ずつの 1 まとまり（23.2 の「荷物の 1 まとまり」）が 1.2 秒で落ち、0.4 秒あけて次。落ちた球は軸の上に残る
   function people(t, c = C.teal, t0 = 0) { if (t < t0) return ''; const k = UIK, row = SET30().firsts[0]; let s = '';
-    row.forEach((v, i) => { const a = t0 + Math.floor(i / 10) * 1600; if (t < a) return; const f = P(t, a, 1200);
-      const x = X(Math.min(v, XMAX)), y = lerp(PY0 - PH, PY0 - 7 * k - (i % 3) * 5 * k, ease(f));
-      s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${7 * k}" style="fill:${c};stroke:var(--ink);stroke-width:${1.4 * k};opacity:.85"/>`; });
+    row.forEach((v, i) => { const a = t0 + Math.floor(i / 10) * 1600; if (t < a + 600) return;
+      const x = X(Math.min(v, XMAX)), y = PY0 - 7 * k - (i % 3) * 5 * k;
+      s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${7 * k}" style="fill:${c};stroke:var(--ink);stroke-width:${1.4 * k};opacity:${(.85 * P(t, a + 600, 500)).toFixed(3)}"/>`; });
+    for (let g = 0; g < 3; g++) { const a = t0 + g * 1600; if (t < a || t >= a + 900) continue; const xs = row.slice(g * 10, g * 10 + 10).map((v) => Math.min(v, XMAX)); s += bag(X(xs.reduce((p, q) => p + q, 0) / xs.length), lerp(PY0 - PH, PY0 - 14, P(t, a, 600)), '10 人', c, 1 - P(t, a + 600, 300)); }
     return s; }
+  // まとめて落ちる組の袋（角の丸い札に人数）。着いた後は薄れて消え、中の球がその場に出る
+  function bag(x, y, label, c, op = 1) { const w = tw(label, 13) + 26; return `<g style="opacity:${Math.max(0, op).toFixed(3)}">` + R(x - w / 2, y - 14, w, 28, { r: 14, fill: `color-mix(in srgb, ${c} 22%, var(--pn))`, stroke: c, sw: 1.8 }) + T(x, y + 5, label, { a: 'middle', size: 13, w: 800 }) + '</g>'; }
   // 絵
   const PY0 = 176, PH = 120, HY0 = 560, HH = 210;
   function popPanel(shape = 0, prog = 1, o = {}) { let s = `<g data-term="pop" style="cursor:help">` + slab(20, 14, 960, 176, { r: 16, d: 8, c: C.teal }) + T(36, 40, o.title || `母集団（${SH[shape]}・平均 4・σ ${SIG[shape].toFixed(2)}）`, { size: 13, w: 700 });
@@ -41,7 +44,9 @@
   function axis(y) { let s = line([[X(0), y], [X(XMAX), y]], { c: 'var(--dim)', w: 1.2, head: false }); for (let v = 0; v <= XMAX; v += 2) s += line([[X(v), y], [X(v), y + 5]], { c: 'var(--dim)', w: 1, head: false }) + T(X(v), y + 18, v, { a: 'middle', size: 12, mono: true, fill: 'var(--mut)' }); return s + T(X(XMAX) + 14 * UIK, y + 18, '分', { a: 'start', size: 12, fill: 'var(--mut)' }); }
   function tray(vals, t0, t, o = {}) { let s = `<g data-term="sample" style="cursor:help">` + slab(20, 204, 960, 88, { r: 16, d: 8, c: C.blue }) + T(36, 228, o.title || `標本：ある日の ${vals.length} 人`, { size: 12.5, w: 700, fill: 'var(--mut)' });
     const few = o.few ?? 0, at = (i) => few ? t0 + Math.min(i, few) * 1600 : t0 + i * (o.gap ?? 60);
-    const r = rng(11); vals.forEach((v, i) => { const a = at(i); const jy = 254 + (r() - .5) * 30; if (t < a) return; const k = P(t, a, 1200); const y = lerp(PY0 - 10, jy, k); s += sphere(X(Math.min(v, XMAX)), y, 6, C.blue, { op: .35 + .65 * k }); });
+    const grp = new Map(); vals.forEach((v, i) => { const a = at(i); const g = grp.get(a) || { n: 0, sum: 0 }; g.n++; g.sum += Math.min(v, XMAX); grp.set(a, g); });
+    const r = rng(11); vals.forEach((v, i) => { const a = at(i); const jy = 254 + (r() - .5) * 30; if (t < a) return; if (grp.get(a).n > 2) { if (t >= a + 600) s += sphere(X(Math.min(v, XMAX)), jy, 6, C.blue, { op: P(t, a + 600, 500) }); return; } const k = P(t, a, 1200); const y = lerp(PY0 - 10, jy, k); s += sphere(X(Math.min(v, XMAX)), y, 6, C.blue, { op: .35 + .65 * k }); });
+    for (const [a, g] of grp) if (g.n > 2 && t >= a && t < a + 900) s += bag(X(g.sum / g.n), lerp(PY0 - 10, 254, P(t, a, 600)), `${g.n} 人`, C.blue, 1 - P(t, a + 600, 300));
     if (few && t >= t0 + few * 1600 && t < t0 + (few + 1) * 1600) s += T(940, 228, `残り ${vals.length - few} 人はまとめて`, { a: 'end', size: 12.5, w: 700, fill: C.blue, op: P(t, t0 + few * 1600, 300) });
     const done = o.meanAt ?? (few ? t0 + (few + 1) * 1600 : t0 + vals.length * (o.gap ?? 60) + 400); if (t >= done && o.mean !== false) { const m = vals.reduce((a, b) => a + b, 0) / vals.length; s += `<g style="opacity:${P(t, done, 400)}">` + `<polygon points="${X(m) - 9},${290} ${X(m) + 9},${290} ${X(m)},${276}" style="fill:${C.orange}"/>` + T(X(m) + 12, 289, `平均 ${m.toFixed(2)}`, { size: 13, w: 800, fill: C.orange, mono: true }) + '</g>'; }
     return s + '</g>'; }
@@ -94,12 +99,12 @@
         return s; } },
     { kind: 'mech', short: '繰り返す', title: '毎日繰り返すと、平均が山を作る', cam: [0, 0, 1000, 600], dur: 11200,
       get metrics() { return { n: '30', cnt: '600', mm: SET30().mm.toFixed(2), sd: SET30().sd.toFixed(2), se: '—' }; },
-      now: [[0, '2 日目：30 人を取り直す'], [1600, '2 日目の平均を下に積む'], [3200, '3 日目：また 30 人を取り直す'], [4800, '3 日目の平均を下に積む'], [6400, '早送り：600 日分を積む'], [8000, '真ん中は 4 分（母集団の平均）'], [9600, '形は左右対称、幅は上より狭い']],
+      now: [[0, '2 日目：30 人を取り直す'], [1600, '2 日目の平均を下に積む'], [3200, '3 日目：また 30 人を取り直す'], [4800, '3 日目の平均を下に積む'], [6400, '早送り：600 日分を積む'], [8000, '真ん中は 4 分（母集団の平均）'], [9600, '形は左右対称に近く、幅は上より狭い']],
       paras: [p(`同じことを何日も繰り返す。日ごとに 30 人は違い、平均も <span class="n">${SET30().means[DAY(0)].toFixed(2)}</span>・<span class="n">${SET30().means[DAY(1)].toFixed(2)}</span>・<span class="n">${SET30().means[DAY(2)].toFixed(2)}</span>… と少しずつ違う。`, 0),
         p('600 日分を積むと、平均の分布ができる。<b>真ん中は 4 分</b>（母集団の平均）に来る。', 6400),
         p('驚くのは形。<b>上の母集団は右に長いのに、平均の分布は左右対称の山</b>に近い。そして幅は上よりずっと狭い。', 9600)],
       callout: ['ポイント', 'これが中心極限定理：もとの形が何であれ（ばらつきが有限なら）、足し合わせた平均の分布は n が大きいほど正規分布に近づく。'],
-      changes: [['+', '平均 600 個の分布'], ['~', '形：右に長い → 左右対称']],
+      changes: [['+', '平均 600 個の分布'], ['~', '形：右に長い → 左右対称に近い']],
       draw(t) { const S30 = SET30(); const M = S30.means.map((_, i) => S30.means[DAY(i)]); const H = hist(M, 600); const mx = maxOf(H);
         const day = t < 3200 ? 1 : 2; const ff = t >= 6400; const k = !ff ? (t < 2800 ? 1 : t < 6000 ? 2 : 3) : Math.max(3, Math.round(3 + 597 * P(t, 6400, 1200)));
         let s = popPanel(0);
@@ -148,7 +153,8 @@
       changes: [['+', 'z = 0.82・両側 p ≈ 0.41']],
       draw(t) { const S30 = SET30(); const H = hist(S30.means, 600); const mx = maxOf(H); const se = 4 / Math.sqrt(30); let s = popPanel(0) + histPanel(H, mx, { c: C.gray });
         const shade = (lo, hi, c, op) => { let q = ''; H.forEach((cnt, i) => { const x = i * BW; if (!cnt || x + BW / 2 < lo || x + BW / 2 > hi) return; const bh = cnt / mx * HH; q += bar3d(X(x) + .5, HY0 - bh, 840 / NB - 3, bh, c, { dx: 3, dy: 2, op }); }); return q; };
-        if (t > 1800) s += shade(4.6, 99, C.orange, .9 * P(t, 1800, 400)) + shade(-1, 3.4, C.orange, .9 * P(t, 1800, 400));
+        if (t > 1800) { const o = .9 * P(t, 1800, 400) * (1 - .7 * P(t, 3600, 400)); s += shade(4.6, 99, C.orange, o) + shade(-1, 3.4, C.orange, o); }
+        if (t > 3600) s += shade(5.6, 99, C.red, .95 * P(t, 3600, 400)) + shade(-1, 2.4, C.red, .95 * P(t, 3600, 400));
         s += curve(4, se, 600, mx, C.blue);
         s += line([[X(4.6), 340], [X(4.6), HY0]], { c: C.orange, w: 2.4, head: false }) + T(X(4.6) + 8, 360, '今日 4.6（z = 0.82）', { size: 13, w: 800, fill: C.orange });
         if (t > 1800) { const frac = S30.means.filter((m) => Math.abs(m - 4) >= .6).length / 600; s += T(940, 470, `両側：理論 ${(2 * (1 - Phi(.6 / se)) * 100).toFixed(0)}% ・ 600 日では ${(frac * 100).toFixed(0)}%`, { a: 'end', size: 13, w: 700, fill: 'var(--mut)', op: P(t, 1800, 300) }); }
@@ -172,10 +178,13 @@
         // 右の端：+1.96 SE ＝ 9.5 分より右の影（4.9%）
         if (t >= 4800) { const o = P(t, 4800, 1200); s += R(X(9.5), HY0 - 52, (X(XMAX) - X(9.5)) * o, 52, { r: 4, fill: C.red, stroke: 'none', op: .14 }) + line([[X(9.5), HY0 - 64], [X(9.5), HY0]], { c: C.red, w: 1.6, dash: '4 3', head: false }) + T(X(9.5) + 8, HY0 - 34, '9.5 より右：4.9%', { a: 'start', size: 12.5, w: 800, fill: C.red, op: o }); }
         // 常連 30 人：同じ 30 人が、毎日同じ所に落ちる（1 日目は 6400、2 日目は 8000。2 日目は 1 日目の跡に重なる）
-        if (t >= 6400) { s += T(940, 452, t >= 8000 ? '2 日目も同じ 30 人：n は 30 ではない' : '常連 30 人：1 日目', { a: 'end', size: 13, w: 800, fill: C.purple, op: P(t, t >= 8000 ? 8000 : 6400, 400) });
-          const spot = (i) => [612 + (i % 15) * 22, 476 + Math.floor(i / 15) * 22];
-          for (const [a, day] of [[6400, 1], [8000, 2]]) { if (t < a) continue; const f = P(t, a, 1200);
-            for (let i = 0; i < 30; i++) { const [x, y] = spot(i); s += sphere(x, lerp(y - 60, y, ease(f)), 6, C.purple, { op: day === 1 && t >= 8000 ? .35 : 1 }); } }
+        // 常連 30 人：山と影を薄くしてから、待ち時間の軸の上に置く。1 日目も 2 日目も、袋 1 つが落ち、着くと同じ所に球が出る
+        if (t >= 6400) { s = popPanel(0) + `<g style="opacity:${(1 - .82 * P(t, 6400, 500)).toFixed(3)}">` + s.slice(popPanel(0).length) + '</g>';
+          s += T(940, 360, t >= 8000 ? '2 日目も同じ 30 人：n は 30 ではない' : '常連 30 人：1 日目', { a: 'end', size: 13, w: 800, fill: C.purple, op: P(t, t >= 8000 ? 8000 : 6400, 400) });
+          const reg = story(), rr = rng(7), spot = reg.map((v) => [X(Math.min(v, XMAX)), HY0 - 14 - rr() * 40]); const mid = X(reg.reduce((p, q) => p + q, 0) / reg.length);
+          for (const a of [6400, 8000]) { if (t < a) continue; if (t < a + 900) s += bag(mid, lerp(380, HY0 - 30, P(t, a, 600)), '30 人', C.purple, 1 - P(t, a + 600, 300)); }
+          spot.forEach(([x, y]) => { if (t >= 7000) s += sphere(x, y, 6, C.purple, { op: P(t, 7000, 500) }); });
+          if (t >= 8600) s += pulse(mid, HY0 - 30, t, C.purple, 30);
         }
         return s; } },
     { kind: 'sum', short: 'まとめ', title: 'まとめ：平均のぶれは σ / √n で読む', cam: [0, 0, 1000, 600], dur: 5200,
