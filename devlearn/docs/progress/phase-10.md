@@ -98,10 +98,10 @@
 | 手順 | 状態 | コミット |
 |---|---|---|
 | 1 数える道具 | 済：`src/lib/lesson/readability.ts`（単体テスト） | `3261f11` |
-| 2 型 | 学習画面の形で済：ステップの `analogy: { text, limit }`・レッスンの `bridge: [{ id, t, lines }]`（`check-file.ts` の `RawLesson`）。`practice.real` と `docs/tools.md` の表は検査 63 と一緒に（未） | このコミット |
-| 3 見本 2 本の書き直し | 済：net-005・k8s-101 の本文を「はじめて」に（数・関数・設定の名前・コードは deep へ。1 文 50 字・数 1 つ・初めて出る言葉 3 つまで）。たとえは net-005 は電話、k8s-101 は店と店員で通す。前提の橋は net-003・ctr-001 | このコミット |
-| 4 検査 57〜62 | 済：`checkPlain`（単体テスト）を `PLAIN_CHECKED` に当てる。言葉の一覧の名前と web-a・node-2 のような名前は式に数えない。検査 63（practice.real）は未 | このコミット |
-| 5 画面 | 済：`ext.js` の `analogyBox`・`bridgeBox`（単体テスト）、`host.js` が本文の下にたとえ、言葉をそろえるステップの言葉の上に前提の橋（前提のレッスンを開ける。ロックしない）。既定は core.js のとおり本文だけ（deep は畳む）＝「はじめて」 | このコミット |
+| 2 型 | 済：学習画面のステップの `analogy: { text, limit }`・レッスンの `bridge: [{ id, t, lines }]`（`check-file.ts` の `RawLesson`）。内容のレッスンの `Practice.real`（`src/lib/practice/real.ts`）と `docs/tools.md` 第 5 章の表 | `903a1ad`・このコミット |
+| 3 見本 2 本の書き直し | 済（`903a1ad`）：net-005・k8s-101 の本文を「はじめて」に（数・関数・設定の名前・コードは deep へ。1 文 50 字・数 1 つ・初めて出る言葉 3 つまで）。たとえは net-005 は電話、k8s-101 は店と店員で通す。前提の橋は net-003・ctr-001 | このコミット |
+| 4 検査 57〜63 | 済：57〜62 は `checkPlain`（単体テスト）を `PLAIN_CHECKED` に当てる。言葉の一覧の名前と web-a・node-2 のような名前は式に数えない。63 は `checkReal`（単体テスト。出力を読む関数 `READERS`）を `Practice.real` を持つレッスンに当てる（今は持つレッスンが無い。題は 10-D で書く） | `903a1ad`・このコミット |
+| 5 画面 | 済：`ext.js` の `analogyBox`・`bridgeBox`（単体テスト）、`host.js` が本文の下にたとえ、言葉をそろえるステップの言葉の上に前提の橋（前提のレッスンを開ける。ロックしない）。既定は core.js のとおり本文だけ（deep は畳む）＝「はじめて」 | `903a1ad` |
 | 6 査読 15・16 | 未 | — |
 | 7 MS-7 | 未 | — |
 

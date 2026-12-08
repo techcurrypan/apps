@@ -194,3 +194,18 @@ type SqlSuccess = {
 
 `mistakes` の `match` が、打った 1 行の出力（標準出力と標準エラーを合わせた物）に含まれたら、その間違いの `why` と `next` を返す。
 `match` が当たらない失敗（終了コードが 0 でない）は、出力そのものを返す。
+
+## 5. 本物で確かめる道具（無料・アカウント不要）
+
+`mastery-standard.md` 9.4・EV-12 の「本物で確かめる」（`Practice.real`）で、学ぶ人が自分の PC で使ってよい道具。無料で、アカウント・登録・カードが要らない物だけ。`Practice.real.tool` はこの表の 1 列目の名前を書く（検査 63。`src/lib/practice/real.ts` の `realTools` が読む）。使い捨ての環境（コンテナ・作業用のフォルダ）の中で使い、元に戻す手順を先に示す。
+
+| 道具 | ライセンス | 確認日 | 公式の出典 |
+|---|---|---|---|
+| curl | curl（MIT/X の派生） | 2026-12-08 | https://curl.se/docs/copyright.html |
+| kind | Apache-2.0 | 2026-12-08 | https://kind.sigs.k8s.io/ |
+| kubectl | Apache-2.0 | 2026-12-08 | https://kubernetes.io/docs/reference/kubectl/ |
+| Podman | Apache-2.0 | 2026-12-08 | https://podman.io/ |
+| Node.js | MIT | 2026-12-08 | https://nodejs.org/ |
+| Python | PSF-2.0 | 2026-12-08 | https://docs.python.org/3/license.html |
+| ss | GPL-2.0（iproute2） | 2026-12-08 | https://wiki.linuxfoundation.org/networking/iproute2 |
+| tcpdump | BSD-3-Clause | 2026-12-08 | https://www.tcpdump.org/ |

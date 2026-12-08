@@ -19,6 +19,7 @@ import {
 } from '../../src/lib/learn3/check-file.ts';
 import { motionChecked, PLAIN_CHECKED } from '../../src/lib/learn3/done.ts';
 import { lessonFileIds, loadLessonFile } from './learn3-vm.ts';
+import { checkReal, realTools } from '../../src/lib/practice/real.ts';
 
 /** 実戦の解き方で使うコマンド（検査 20） */
 export function usedCommands(lessons: readonly Lesson[]): Map<string, string[]> {
@@ -104,6 +105,13 @@ export function report(
 			(check, where, message) => problems.push({ lessonId: f.id, check, where, message })
 		);
 	}
+	// 検査 63（本物で確かめる。mastery-standard.md 9.4）：practice.real を持つレッスン。道具は docs/tools.md の表
+	const tools = realTools(readFileSync('docs/tools.md', 'utf8'));
+	for (const l of lessons)
+		if (l.practice?.real)
+			checkReal(l.practice.real, tools, (where, message) =>
+				problems.push({ lessonId: l.id, check: 63, where, message })
+			);
 	const fileIds = files.map((f) => f.id).join('・') || '無し';
 	const motionIds =
 		files

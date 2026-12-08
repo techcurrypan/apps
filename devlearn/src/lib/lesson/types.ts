@@ -1,5 +1,6 @@
 // レッスンの型。docs/explanation-standard.md 第 2 章をそのまま写した物。
 // 型を変えるときは、先に explanation-standard.md を変える。
+import type { RealPractice } from '../practice/real.ts';
 
 export type Lesson = {
 	id: string; // "net-012" のような分野 + 連番
@@ -315,6 +316,7 @@ export type Practice = {
 	mistakes: Mistake[]; // 2〜4 件
 	commands?: string[]; // 道具の実戦で使うコマンド（"git add" "curl"）。コマンドの参考を出す（検査 20）
 	flow?: Flow[]; // やってみるで、打った命令が図のどの線を動くか（LS-P9）。当たらない命令は自分の機械の中の出来事
+	real?: RealPractice; // 本物で確かめる（mastery-standard.md 9.4・EV-12・検査 63）。任意でロックしない
 };
 
 /** 打った 1 行が match（正規表現の文字）に当たれば、from → to の線を動く。from・to は map.nodes の鍵 */
