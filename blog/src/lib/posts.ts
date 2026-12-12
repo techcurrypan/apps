@@ -11,11 +11,13 @@ network: '🌐',
 security: '🔒',
 database: '🗄',
 ai: '🤖',
-cloud: '☁'
+cloud: '☁',
+'local-llm': '🤖'
 };
 
 const LABELS: Record<string, string> = {
-'blog-setup': 'ブログを作る'
+'blog-setup': 'ブログを作る',
+'local-llm': 'ローカルLLMを作る'
 };
 
 export const posts = allPosts;
