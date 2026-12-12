@@ -4,7 +4,7 @@
 # Waits grow 20 -> 40 -> 60 min while the same problem repeats, and go back to 20 after a commit.
 # Keeps the PC awake while running. Every run's output is saved to a log file.
 # Usage:
-#   cd X:\git\apps
+#   cd <the folder that holds this script>   (e.g. H:\git\apps)
 #   Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process -Force
 #   .\loop.ps1                               # Opus 5.5, effort high (default)
 #   .\loop.ps1 -Model claude-sonnet-5-5      # use Sonnet 5.5 instead (lasts longer on usage, less deep)
@@ -21,7 +21,7 @@ if ($Model -match "(?i)fable|mythos") {
     exit 1
 }
 
-$Repo       = "X:\git\apps\devlearn"
+$Repo       = Join-Path $PSScriptRoot "devlearn"   # devlearn next to this script (works on any drive)
 $LogDir     = Join-Path $env:USERPROFILE "devlearn-loop-logs"   # outside the repository
 $WaitSteps  = @(20, 40, 60)   # minutes; the last one repeats
 $MaxRuns    = 3000
@@ -71,7 +71,7 @@ for ($i = 1; $i -le $MaxRuns; $i++) {
     if ($last -match "^DECISIONNEEDED\W*$") {
         Write-Host ""
         Write-Host "A spec decision is needed." -ForegroundColor Magenta
-        Write-Host "1. Read the open items in X:\git\apps\devlearn\docs\decisions.md." -ForegroundColor Magenta
+        Write-Host ("1. Read the open items in {0}" -f (Join-Path $Repo "docs\decisions.md")) -ForegroundColor Magenta
         Write-Host "2. Write your decision in the same item (which option, and why if needed)." -ForegroundColor Magenta
         Write-Host "3. Run .\loop.ps1 again." -ForegroundColor Magenta
         break

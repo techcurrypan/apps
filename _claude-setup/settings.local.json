@@ -1,0 +1,37 @@
+{
+  "enabledPlugins": {
+    "superpowers@claude-plugins-official": true,
+    "playwright@claude-plugins-official": false
+  },
+  "permissions": {
+    "deny": [
+      "ArtifactComments",
+      "ArtifactData",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "EndConversation",
+      "EnterWorktree",
+      "ExitWorktree",
+      "McpTaskCheck",
+      "PushNotification",
+      "RemoteTrigger",
+      "SendToProject",
+      "SendToProjectContext",
+      "mcp__claude_ai_Claude_Docs__batch",
+      "mcp__claude_ai_Claude_Docs__create",
+      "mcp__claude_ai_Claude_Docs__delete",
+      "mcp__claude_ai_Claude_Docs__export",
+      "mcp__claude_ai_Claude_Docs__guide",
+      "mcp__claude_ai_Claude_Docs__query",
+      "mcp__claude_ai_Claude_Docs__read",
+      "mcp__claude_ai_Claude_Docs__update",
+      "mcp__claude_ai_Google_Drive__authenticate",
+      "mcp__claude_ai_Google_Drive__complete_authentication",
+      "mcp__ide__executeCode",
+      "mcp__ide__getDiagnostics",
+      "NotebookEdit"
+    ]
+  }
+}
