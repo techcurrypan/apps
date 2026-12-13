@@ -1,4 +1,20 @@
 {
+  "env": {
+    "CLAUDE_CODE_SYNC_PLUGIN_INSTALL": "1"
+  },
+  "extraKnownMarketplaces": {
+    "svelte": {
+      "source": {
+        "source": "github",
+        "repo": "sveltejs/ai-tools"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "typescript-lsp@claude-plugins-official": true,
+    "svelte@svelte": true,
+    "taste-skill@taste-skill": false
+  },
   "hooks": {
     "PreToolUse": [
       {
