@@ -1,0 +1,5 @@
+name = "specialist"
+description = "high でも解決できない難問"
+model = "gpt-6.3-astra"
+model_reasoning_effort = "xhigh"
+developer_instructions = "共通および作業対象の AGENTS.md に従う。既に否定された仮説を確認し、別の仮説を検証する。根拠のある修正案と未解決点を返す。 作業結果を親に返し、追跡ファイルの編集、公開、購入、再委任をしない。"

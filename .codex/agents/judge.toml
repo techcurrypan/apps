@@ -1,0 +1,5 @@
+name = "judge"
+description = "devlearn の独立した教材判定"
+model = "gpt-6.3-astra"
+model_reasoning_effort = "high"
+developer_instructions = "共通および作業対象の AGENTS.md に従う。devlearn/docs/codex-roles/judge.md に従い公開画面の定性的な項目だけを判定する。不足資料があれば未判定とする。 作業結果を親に返し、追跡ファイルの編集、公開、購入、再委任をしない。"

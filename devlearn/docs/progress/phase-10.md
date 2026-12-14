@@ -2,7 +2,31 @@
 
 状態: **進行中**（10-0 済。**今は 10-S（D-29）の手順 9 の判定 2 回目と、10-B（D-26）の手順 1〜5**。10-Q は手順 1〜9・11 済、手順 10 は判定 2 回目まで（N-2 の誤りは 10-S の直しと一緒に直した）。10-S は手順 1〜8 済・手順 9 は直しの 2 回目まで済（`51456cb`）、判定 2 回目は 10-B の書き直しを入れた配信で見る。10-B は手順 1・2（learn3 の形）・3（見本 2 本 net-005・k8s-101）・4・5 を手元で済。順は 10-Q → 10-S → 10-B → 10-R → 10-C → 9-2 → 10-D → 10-E → 10-W → 11 → 12。止まらない）
 
-## 次の実行が読む所（2026-12-09 の実行で更新）
+## 次の実行が読む所（2026-12-14 の実行で更新）
+
+1. 最初に D-24 の配信確認。12/13 の Actions 49063624551 は見張りの書式で停止。下の「配信の復旧」を参照。
+2. 段の順は plan.md の実行の順を優先。10-Q・10-S の残りの後、10-B の続きより先に 10-N（learn-standard.md 第 24 章、D-30）。
+3. learn-standard.md 22.6・23.7、下の判定履歴と docs/codex-roles/judge.md を確認。公開 URL だけで判定する。
+4. 10-B は explanation-standard.md 第 13 章・検査 57〜63、mastery-standard.md 第 10 章。D-31・U-24 により学習者役は Sonnet 3 人に限定。
+5. 以下の旧手順のうち、手元の測定は完成の根拠に使わない。U-30 に従い CI と公開 URL を使う。
+
+## 配信の復旧（2026-12-14）
+
+当たる指示：U-01、U-08、U-19、U-30、U-31、U-34、U-35。
+
+公開前は配信 71fcc62、origin/main は a947066。CI と同じ npm run lint で失敗を再現。見張りと設定だけを整形対象から外して lint・check・test（2968 件）・content:check（134 本）が通った。test は Wrangler 登録時の EPERM を解消するため権限を変えて再実行。教材と画面は変更していない。
+
+| ID | 公開前 | 根拠 |
+|---|---|---|
+| U-01 | CI 待ち | Q-1〜Q-8 を維持 |
+| U-08 | 合 | npm run frozen 成功 |
+| U-19 | 照合待ち | 本表と公開後の独立確認を照合する |
+| U-30 | 合 | Playwright で公開 URL の配信を確認 |
+| U-31 | 合 | npm run secrets で検出なし |
+| U-34 | 合 | Codex で実行 |
+| U-35 | 継続 | D-24 の復旧を先に行う |
+
+## 以前の引き継ぎ（2026-12-09）
 
 1. **最初に**：公開 URL の「配信：」が origin/main の最新（devlearn を変えた物）か。違えば CI の注記（`https://api.github.com/repos/techcurrypan/apps/check-runs/<job id>/annotations`。job id は `…/actions/runs/<run id>/jobs`）で落ちた物を読み、直す。Q-8 の撮る時刻は `catchUpMs` でコマの数をそろえた（`8eb1d28`。`decisions.md` 自分で決めたこと 2026-12-08）
 2. `docs/learn-standard.md` 第 23 章（23.7 の J-1〜J-4）・22.6、`explanation-standard.md` 第 13 章・検査 57〜63、`mastery-standard.md` 第 10 章（MS-7）
