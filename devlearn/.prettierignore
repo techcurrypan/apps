@@ -13,6 +13,11 @@ bun.lockb
 CLAUDE.md
 PROMPT.txt
 
+# 見張りの実行ファイルと起動設定は自動整形しない（AGENTS.md 第 14 章）
+/.claude/hooks/guard.mjs
+/.claude/settings.json
+/.codex/hooks.json
+
 # 生成物
 worker-configuration.d.ts
 /src/learn3/lessons/
