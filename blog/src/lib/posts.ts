@@ -1,4 +1,4 @@
-﻿import { allPosts, type Post } from './index.generated';
+import { allPosts, type Post } from './index.generated';
 
 export type { Post };
 
@@ -12,11 +12,13 @@ security: '🔒',
 database: '🗄',
 ai: '🤖',
 cloud: '☁',
+'claude-to-codex': '🔄',
 'local-llm': '🤖'
 };
 
 const LABELS: Record<string, string> = {
 'blog-setup': 'ブログを作る',
+'claude-to-codex': 'Claude Code から Codex へ',
 'local-llm': 'ローカルLLMを作る'
 };
 

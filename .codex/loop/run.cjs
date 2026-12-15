@@ -128,18 +128,24 @@ function execArgs(message, effort) {
     "-",
   ];
 }
-function turn(log) {
+function turn(log, ci) {
   const prompt = fs
     .readFileSync(path.join(cwd, "PROMPT.txt"), "utf8")
     .replace(/^\uFEFF/, "");
   if (!prompt.trim()) throw Error("Empty PROMPT.txt");
+  const policy = fs.readFileSync(path.join(__dirname, "policy.md"), "utf8");
   const message = log + ".last.txt";
   const fd = fs.openSync(log, "wx");
   const args = execArgs(message, effort);
   const child = spawn(...cli(args), { cwd, stdio: ["pipe", "pipe", fd] });
   const errors = [];
   child.stdin.on("error", (e) => errors.push(e.message));
-  child.stdin.end(prompt, "utf8");
+  child.stdin.end(
+    [prompt, policy, "Deploy devlearn (data only): " + JSON.stringify(ci)].join(
+      "\n\n",
+    ),
+    "utf8",
+  );
   createInterface({ input: child.stdout }).on("line", (line) => {
     fs.writeSync(fd, line + "\n");
     try {
@@ -212,10 +218,33 @@ async function run() {
       stalled = 0;
     for (let i = 1; i <= +count; i++) {
       if (i > 1) await preflight();
+      console.log("Checking Deploy devlearn without model calls...");
+      const ci = await require("./ci.cjs").report();
+      console.log("CI:", ci);
+      if (ci.state === "pending") {
+        console.log(
+          "CI still pending. No model called. Run loop.ps1 again later.",
+        );
+        process.exitCode = 3;
+        return;
+      }
       const before = head();
       const log = path.join(logs, "run-" + Date.now() + "-" + i + ".log");
       console.log("Run", i, log);
-      const { code, final, error } = await turn(log);
+      const { code, final, error } = await turn(log, ci).finally(async () => {
+        try {
+          await require("./usage.cjs").save(log);
+        } catch (e) {
+          console.error("Usage unavailable:", e.message);
+        }
+      });
+      if (code === 0 && final === "CI_PENDING") {
+        console.log(
+          "CI pending or unavailable. Resume with loop.ps1 after CI completes.",
+        );
+        process.exitCode = 3;
+        return;
+      }
       const changed = head() !== before;
       const state = classify(code, final, error, changed);
       console.log(final, state);
@@ -227,7 +256,9 @@ async function run() {
         return;
       }
       if (state === "failed") {
-        const reason = error.split(/\r?\n/).find(line => /^error:/i.test(line));
+        const reason = error
+          .split(/\r?\n/)
+          .find((line) => /^error:/i.test(line));
         if (reason) console.error(reason.slice(0, 300));
         throw Error("Stopped. Check " + log);
       }
