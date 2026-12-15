@@ -13,6 +13,81 @@ export type Post = {
 
 export const allPosts: Post[] = [
 	{
+		"slug": "claude-to-codex/05-loop",
+		"series": "claude-to-codex",
+		"title": "Claude Code から Codex へ (5) 自動開発で、AI に渡す量を減らす",
+		"date": "2027-01-03",
+		"summary": "ローカル LLM に任せる範囲と、失敗時に Codex が引き取る条件を決める。実行ログから入力とキャッシュの内訳を読む。",
+		"icon": "",
+		"cover": "",
+		"minutes": 5,
+		"tags": [
+			"ai",
+			"codex",
+			"llm"
+		]
+	},
+	{
+		"slug": "claude-to-codex/04-local",
+		"series": "claude-to-codex",
+		"title": "Claude Code から Codex へ (4) GPU は 1 枚、使うモデルは 3 つ",
+		"date": "2027-01-02",
+		"summary": "Open WebUI と Codex で同じ 3 台の Strata サーバーを使う。モデルを一つずつ入れ替える仕組みを実測値で試す。",
+		"icon": "",
+		"cover": "",
+		"minutes": 5,
+		"tags": [
+			"ai",
+			"codex",
+			"llm"
+		]
+	},
+	{
+		"slug": "claude-to-codex/03-tools",
+		"series": "claude-to-codex",
+		"title": "Claude Code から Codex へ (3) 道具をつなぎ、フックの働きを確かめる",
+		"date": "2027-01-01",
+		"summary": "Superpowers はどこから来たのか。プラグインの一覧とフックの実行内容を確認し、RTK を短い入力で試す。",
+		"icon": "",
+		"cover": "",
+		"minutes": 4,
+		"tags": [
+			"ai",
+			"codex",
+			"llm"
+		]
+	},
+	{
+		"slug": "claude-to-codex/02-setup",
+		"series": "claude-to-codex",
+		"title": "Claude Code から Codex へ (2) Windows で起動し、作業規則を移す",
+		"date": "2026-12-31",
+		"summary": "PowerShell で Codex を起動して、共通の決まりとプロジェクト固有の決まりを分ける。Claude の会話から引き継ぐ内容も整理する。",
+		"icon": "",
+		"cover": "",
+		"minutes": 4,
+		"tags": [
+			"ai",
+			"codex",
+			"llm"
+		]
+	},
+	{
+		"slug": "claude-to-codex/01-overview",
+		"series": "claude-to-codex",
+		"title": "Claude Code から Codex へ (1) 移行前と移行後を見比べる",
+		"date": "2026-12-30",
+		"summary": "Claude Code で使っていた開発環境のどこが変わるか。指示を出す AI、PC に残すもの、利用枠の関係を図で見る。",
+		"icon": "",
+		"cover": "",
+		"minutes": 4,
+		"tags": [
+			"ai",
+			"codex",
+			"llm"
+		]
+	},
+	{
 		"slug": "local-llm/17-coder",
 		"series": "local-llm",
 		"title": "ローカルLLMを作る (17) Claude Code から2つを使い分ける",
@@ -224,81 +299,6 @@ export const allPosts: Post[] = [
 			"ai",
 			"llm",
 			"mcp"
-		]
-	},
-	{
-		"slug": "claude-to-codex/01-overview",
-		"series": "claude-to-codex",
-		"title": "Claude Code から Codex へ (1) 移行前と移行後を見比べる",
-		"date": "2026-12-15",
-		"summary": "Claude Code で使っていた開発環境のどこが変わるか。指示を出す AI、PC に残すもの、利用枠の関係を図で見る。",
-		"icon": "",
-		"cover": "",
-		"minutes": 4,
-		"tags": [
-			"ai",
-			"codex",
-			"llm"
-		]
-	},
-	{
-		"slug": "claude-to-codex/02-setup",
-		"series": "claude-to-codex",
-		"title": "Claude Code から Codex へ (2) Windows で起動し、作業規則を移す",
-		"date": "2026-12-15",
-		"summary": "PowerShell で Codex を起動して、共通の決まりとプロジェクト固有の決まりを分ける。Claude の会話から引き継ぐ内容も整理する。",
-		"icon": "",
-		"cover": "",
-		"minutes": 4,
-		"tags": [
-			"ai",
-			"codex",
-			"llm"
-		]
-	},
-	{
-		"slug": "claude-to-codex/03-tools",
-		"series": "claude-to-codex",
-		"title": "Claude Code から Codex へ (3) 道具をつなぎ、フックの働きを確かめる",
-		"date": "2026-12-15",
-		"summary": "Superpowers はどこから来たのか。プラグインの一覧とフックの実行内容を確認し、RTK を短い入力で試す。",
-		"icon": "",
-		"cover": "",
-		"minutes": 4,
-		"tags": [
-			"ai",
-			"codex",
-			"llm"
-		]
-	},
-	{
-		"slug": "claude-to-codex/04-local",
-		"series": "claude-to-codex",
-		"title": "Claude Code から Codex へ (4) GPU は 1 枚、使うモデルは 3 つ",
-		"date": "2026-12-15",
-		"summary": "Open WebUI と Codex で同じ 3 台の Strata サーバーを使う。モデルを一つずつ入れ替える仕組みを実測値で試す。",
-		"icon": "",
-		"cover": "",
-		"minutes": 5,
-		"tags": [
-			"ai",
-			"codex",
-			"llm"
-		]
-	},
-	{
-		"slug": "claude-to-codex/05-loop",
-		"series": "claude-to-codex",
-		"title": "Claude Code から Codex へ (5) 自動開発で、AI に渡す量を減らす",
-		"date": "2026-12-15",
-		"summary": "ローカル LLM に任せる範囲と、失敗時に Codex が引き取る条件を決める。実行ログから入力とキャッシュの内訳を読む。",
-		"icon": "",
-		"cover": "",
-		"minutes": 5,
-		"tags": [
-			"ai",
-			"codex",
-			"llm"
 		]
 	},
 	{

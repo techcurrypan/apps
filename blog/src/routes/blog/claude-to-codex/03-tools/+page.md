@@ -1,6 +1,6 @@
 ---
 title: 'Claude Code から Codex へ (3) 道具をつなぎ、フックの働きを確かめる'
-date: '2026-12-15'
+date: '2027-01-01'
 summary: Superpowers はどこから来たのか。プラグインの一覧とフックの実行内容を確認し、RTK を短い入力で試す。
 tags: ['ai', 'codex', 'llm']
 ---
@@ -30,7 +30,7 @@ Codex の入力欄では `/plugins` で拡張機能を、`/mcp` で接続先を�
 
 `Hooks need review` が出たら、まず **Review hooks** を選ぶ。フックは許可すると、Codex の操作を制限する環境（サンドボックス）の外でも動き得る。判断できなければ **Continue without trusting** で、そのフックを動かさずに続けられる。
 
-<Diagram kind="flow" title="「変更点を調べて」と送ってから" rows={[[ "依頼を送信", "UserPromptSubmit で CodeGraph が指示を補う" ],[ "Codex が判断", "変更点を見るため git status を選ぶ" ],[ "実行直前", "PreToolUse で RTK がコマンドの書き換えを提案" ],[ "実行後", "Codex が結果を読む" ]]} caption="手元の例。依頼を送るたびに起きるイベントと、特定のツールを使う直前に起きるイベントは別だ。" />
+<Diagram kind="flow" title="「変更点を調べて」と送ってから" rows={[["依頼を送信（UserPromptSubmit）","CodeGraph が調査の手順を補う"],["Codex がコマンドを選ぶ","変更点を調べるために git status を選択"],["実行直前（PreToolUse）","RTK が rtk git status への変更を提案"],["実行後","Codex が結果を読み、変更点を説明する"]]} caption="手元の例。依頼を送るたびに起きるイベントと、特定のツールを使う直前に起きるイベントは別だ。" />
 
 `/hooks` から各項目を開く。今回はどちらも `~/.codex/hooks.json` の登録だった。`Source` は設定の出所、`Command` は実行内容、`Matcher` は対象を絞る条件だ。
 

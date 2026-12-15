@@ -5,7 +5,7 @@
 		rows = [],
 		title = ''
 	}: {
-		kind: 'compare' | 'gpu' | 'flow' | 'map' | 'cost' | 'route';
+		kind: 'compare' | 'gpu' | 'flow' | 'join' | 'map' | 'cost' | 'route';
 		caption: string;
 		title?: string;
 		rows?: string[][];
@@ -34,7 +34,7 @@
 					<rect x="5" y="34" width="190" height="58" rx="8" class={i ? 'fig-box-a' : 'fig-box'} />
 					<text x="100" y="54" class="fig-t-s">クラウドで判断</text>
 					<text x="100" y="77" class="fig-t">{col[2]}</text>
-					<path d="M100 92v40m-5-5 5 5 5-5M95 97l5-5 5 5" class="fig-a" />
+					<path d="M100 92v48m-5-5 5 5 5-5M95 97l5-5 5 5" class="fig-a" />
 					<rect
 						x="1"
 						y="113"
@@ -49,7 +49,7 @@
 					<rect x="12" y="140" width="176" height="62" rx="6" class={i ? 'fig-box-a' : 'fig-box'} />
 					<text x="100" y="163" class="fig-t">{col[1]}</text>
 					<text x="100" y="186" class="fig-m">{col[3]}</text>
-					<path d="M100 202v44m-5-5 5 5 5-5M95 207l5-5 5 5" class="fig-a" />
+					<path d="M100 202v49m-5-5 5 5 5-5M95 207l5-5 5 5" class="fig-a" />
 					<text x="131" y="228" class="fig-t-s">MCP</text>
 					<rect x="12" y="251" width="176" height="55" rx="6" class="fig-box" />
 					<text x="100" y="272" class="fig-t">Strata</text>
@@ -152,17 +152,57 @@
 			<text x="2" y="87" class="fig-t" style="text-anchor:start">キャッシュ外 85,532</text>
 			<text x="2" y="120" class="fig-t-s" style="text-anchor:start">別に、出力 5,340 トークン</text>
 		</svg>
+	{:else if kind === 'join'}
+		<svg viewBox="0 0 340 164" role="img" aria-label={rows.flat().join('、')}>
+			{#each rows.slice(0, 2) as row, i (row)}
+				<g transform={'translate(' + (i * 176 + 1) + ',2)'}>
+					<rect class="fig-box" width="162" height="52" rx="8" />
+					<text x="81" y="21" class="fig-t">{row[0]}</text>
+					<text x="81" y="39" class="fig-t-s">{row[1]}</text>
+				</g>
+				<g transform={i ? 'translate(340 0) scale(-1 1)' : ''}>
+					<path class="fig-a" d="M82 54 L132 103" />
+					<polygon class="fig-ah" points="137,108 128,105 134,99" />
+				</g>
+			{/each}
+			<rect class="fig-box-a" x="44" y="108" width="252" height="54" rx="8" />
+			<text x="170" y="130" class="fig-t">{rows[2][0]}</text>
+			<text x="170" y="149" class="fig-t-s">{rows[2][1]}</text>
+		</svg>
+	{:else if kind === 'flow'}
+		{@const pitch = rows[0][2] ? 96 : 82}
+		<svg
+			class="sequence"
+			viewBox={'0 0 340 ' + (rows.length * pitch - pitch + 58)}
+			role="img"
+			aria-label={rows.flat().join('、')}
+		>
+			{#each rows as row, i (row)}
+				<g transform={'translate(170 ' + (i * pitch + 1) + ')'}>
+					<rect class={i === 0 ? 'fig-box-a' : 'fig-box'} x="-148" width="296" height="56" rx="8" />
+					<text class="fig-t" y="22">{row[0]}</text>
+					<text class="fig-t-s" y="41">{row[1]}</text>
+					{#if i < rows.length - 1}
+						<line class="fig-a" x1="0" y1="56" x2="0" y2={pitch - 7} />
+						<polygon
+							class="fig-ah"
+							points={'0,' + pitch + ' -4.5,' + (pitch - 7) + ' 4.5,' + (pitch - 7)}
+						/>
+						{#if row[2]}<text class="fig-t-s" x="9" y="79" style="text-anchor:start">{row[2]}</text
+							>{/if}
+					{/if}
+				</g>
+			{/each}
+		</svg>
 	{:else}
-		{#each rows as row, i (row)}
-			<div class="line" class:map={kind === 'map'}>
-				<b>{row[0]}</b>
-				<svg viewBox="0 0 32 16" aria-hidden="true"
-					><path d="M1 8h28m-7-6 7 6-7 6" class="fig-accent-l" /></svg
-				>
-				<span>{row[1]}</span>
-			</div>
-			{#if kind === 'flow' && i < rows.length - 1}<div class="down" aria-hidden="true">↓</div>{/if}
-		{/each}
+		<dl>
+			{#each rows as row (row)}
+				<div>
+					<dt>{row[0]}</dt>
+					<dd>{row[1]}</dd>
+				</div>
+			{/each}
+		</dl>
 	{/if}
 	<figcaption>{caption}</figcaption>
 </figure>
@@ -220,30 +260,35 @@
 		margin: 1em 0;
 		color: var(--ink-soft);
 	}
-	.line {
+
+	figure.migration {
+		max-width: 660px;
+		margin-inline: auto;
+	}
+	.migration svg.sequence {
+		max-width: 374px;
+	}
+	.migration dl {
+		margin: 0 auto;
+		max-width: 520px;
+	}
+	dl div {
 		display: grid;
-		grid-template-columns: minmax(0, 2fr) 26px minmax(0, 3fr);
-		align-items: center;
-		gap: 0.65rem;
-		padding: 0.7em 0.5em;
-		border-radius: 6px;
-		background: var(--bg);
-		overflow-wrap: anywhere;
+		grid-template-columns: 35% 1fr;
+		align-items: baseline;
+		gap: 1em;
+		padding: 0.8em 0;
 	}
-	.line b {
-		color: var(--accent);
-		text-align: right;
-	}
-	.line.map {
-		background: none;
-		border-radius: 0;
-	}
-	.line.map + .map {
+	dl div + div {
 		border-top: 1px solid var(--line);
 	}
-	.down {
-		text-align: center;
-		color: var(--ink-dim);
+	dt {
+		font-weight: 600;
+		color: var(--ink);
+	}
+	dd {
+		margin: 0;
+		color: var(--ink-soft);
 	}
 	.migration ol {
 		margin: 0 auto 1em;
@@ -282,10 +327,9 @@
 			grid-template-columns: 1fr;
 			max-width: 230px;
 		}
-		.line {
-			gap: 0.4rem;
-			grid-template-columns: minmax(0, 2fr) 16px minmax(0, 3fr);
-			font-size: 0.84rem;
+		dl div {
+			grid-template-columns: 1fr;
+			gap: 0.25em;
 		}
 	}
 	@media (prefers-reduced-motion: no-preference) {

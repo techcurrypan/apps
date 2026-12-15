@@ -1,6 +1,6 @@
 ---
 title: 'Claude Code から Codex へ (2) Windows で起動し、作業規則を移す'
-date: '2026-12-15'
+date: '2026-12-31'
 summary: PowerShell で Codex を起動して、共通の決まりとプロジェクト固有の決まりを分ける。Claude の会話から引き継ぐ内容も整理する。
 tags: ['ai', 'codex', 'llm']
 ---
@@ -13,7 +13,7 @@ tags: ['ai', 'codex', 'llm']
 
 ## どちらから始めても、開く場所をそろえる
 
-<Diagram kind="map" title="同じブログを開く二つの入口" rows={[[ "デスクトップ", "フォルダを選ぶ → apps / blog" ],[ "PowerShell", "blog に移動 → codex と入力" ]]} caption="同じ PC の同じ作業フォルダなら、編集するファイルも同じ。両方から同じファイルを同時に直すのは避ける。" />
+<Diagram kind="join" title="同じブログを開く二つの入口" rows={[["デスクトップ版","blog を開く"],["PowerShell","blog で codex を実行"],["同じ作業フォルダ","H:/git/apps/blog"]]} caption="同じ PC の同じ作業フォルダなら、編集するファイルも同じ。両方から同じファイルを同時に直すのは避ける。" />
 
 画面から始める場合は [OpenAI のアプリ案内](https://developers.openai.com/codex/app/)から Windows 用のアプリを入れ、ChatGPT のアカウントでログインする。開発の作業フォルダには、これまで使っていたブログのフォルダを選ぶ。
 
@@ -56,7 +56,7 @@ codex
 
 ## 3. CLAUDE.md を読み直し、AGENTS.md に書く
 
-<Diagram kind="flow" title="blog で開始したときの読み順" rows={[[ "ユーザー共通", "~/.codex/AGENTS.md" ],[ "リポジトリ共通", "apps/AGENTS.md" ],[ "ブログだけ", "apps/blog/AGENTS.md" ]]} caption="上から共通の指示を読み、下で具体化する。隣の devlearn の規則は blog の読み順に含めない。" />
+<Diagram kind="flow" title="blog で開始したときの読み順" rows={[["ユーザー共通","~/.codex/AGENTS.md"],["リポジトリ共通","apps/AGENTS.md"],["ブログ専用","apps/blog/AGENTS.md"]]} caption="上から共通の指示を読み、下で具体化する。隣の devlearn の規則は blog の読み順に含めない。" />
 
 `~` は自分のホームフォルダを表す。リポジトリは、Git で変更履歴を管理するひとまとまりのフォルダだ。既存の `AGENTS.md` があれば先に読み、上書きせず足りない指示を統合する。
 

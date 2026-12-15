@@ -10,13 +10,8 @@ const url = $derived(SITE.url + data.pathname);
 const title = $derived(post ? `${post.title} | ${SITE.name}` : `記事 | ${SITE.name}`);
 const description = $derived(post?.summary || SITE.description);
 
-const inSeries = $derived(
-post?.series ? posts.filter((p) => p.series === post.series) : []
-);
 const siblings = $derived(
-  post?.series === 'claude-to-codex'
-    ? inSeries.slice().sort((a, b) => a.slug.localeCompare(b.slug))
-    : inSeries.slice().reverse()
+post?.series ? posts.filter((p) => p.series === post.series).slice().reverse() : []
 );
 const at = $derived(siblings.findIndex((p) => p.slug === post?.slug));
 const prev = $derived(at > 0 ? siblings[at - 1] : undefined);

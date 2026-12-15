@@ -34,3 +34,62 @@ border: 0;
 border-top: 1px solid var(--line);
 margin: 3rem 0;
 }
+
+/* 本文の幅をそろえる。広い画面では目次 14rem と余白 3rem を加える。 */
+main .article {
+max-width: 64rem;
+}
+
+@media (min-width: 80rem) {
+main .article {
+max-width: 81rem;
+}
+}
+
+.article .body {
+min-width: 0;
+container-type: inline-size;
+line-break: strict;
+overflow-wrap: anywhere;
+}
+
+.article .body :is(p, li, blockquote, pre.code) {
+max-width: none;
+}
+
+.article .body :is(p, li, figcaption, h1, h2, h3) {
+word-break: auto-phrase;
+text-wrap: pretty;
+}
+
+.article .body :is(h1, h2, h3) {
+text-wrap: balance;
+}
+
+.article .body :not(pre) > code {
+display: inline-block;
+box-sizing: border-box;
+max-width: 100%;
+word-break: normal;
+line-height: 1.45;
+}
+
+.article .body pre {
+overflow-wrap: normal;
+}
+
+@container (width < 52rem) {
+.article .body table {
+display: block;
+overflow-x: auto;
+overflow-wrap: normal;
+}
+
+.article .body :is(th, td) {
+min-width: 7em;
+}
+
+.article .body th {
+white-space: nowrap;
+}
+}
