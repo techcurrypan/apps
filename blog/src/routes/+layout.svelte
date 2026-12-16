@@ -50,6 +50,7 @@ aria-label={theme === 'dark' ? 'ライトモードにする' : 'ダークモー�
 <nav>
 <a href="/">ホーム</a>
 <a href="/blog">記事一覧</a>
+<a href="/ai-guide">AI開発の学習目次</a>
 <a href="/search">検索</a>
 <a href="/about">このサイトについて</a>
 <a href="/rss.xml">RSS</a>

@@ -12,12 +12,14 @@ security: '🔒',
 database: '🗄',
 ai: '🤖',
 cloud: '☁',
+'ai-dev': '🧭',
 'claude-to-codex': '🔄',
 'local-llm': '🤖'
 };
 
 const LABELS: Record<string, string> = {
 'blog-setup': 'ブログを作る',
+'ai-dev': 'ゼロから学ぶAI開発環境',
 'claude-to-codex': 'Claude Code から Codex へ',
 'local-llm': 'ローカルLLMを作る'
 };
