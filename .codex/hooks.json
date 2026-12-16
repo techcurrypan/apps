@@ -1,0 +1,26 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"H:/git/apps/scripts/llm.cjs\" hook",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"H:/git/apps/scripts/llm.cjs\" hook",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}
