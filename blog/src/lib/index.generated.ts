@@ -13,6 +13,23 @@ export type Post = {
 
 export const allPosts: Post[] = [
 	{
+		"slug": "open-webui-codex",
+		"series": "",
+		"title": "Open WebUIからCodexを使う　雲のボタンからファイルが変わるまで",
+		"date": "2027-06-18",
+		"summary": "ローカルモデルしか見えなかった画面にCodexを追加した記録。Open Terminalの標準機能、Windows用に書いたコード、通信と認証を実際の一往復から読み解きます。",
+		"icon": "",
+		"cover": "",
+		"minutes": 42,
+		"tags": [
+			"ai",
+			"codex",
+			"database",
+			"llm",
+			"windows"
+		]
+	},
+	{
 		"slug": "ai-dev/165-capstone",
 		"series": "ai-dev",
 		"title": "ゼロから学ぶAI開発環境 (165) 総合演習　導入を見送る判断まで提案する",
