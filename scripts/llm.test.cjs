@@ -87,7 +87,25 @@ test("monitor and enforce without running real models", async (t) => {
   };
   await run(dir, "turn1", [job], call);
   assert.deepEqual(ports, [8080, 8080]);
-  assert.equal(h().hookSpecificOutput?.permissionDecision, undefined);
+  assert.equal(h().hookSpecificOutput.permissionDecision, "deny");
+  assert.equal(
+    h().hookSpecificOutput.permissionDecisionReason.includes("budget"),
+    true,
+  );
+  const under = {
+    ...record,
+    usage: { ...record.usage, input_tokens: 11000, output_tokens: 100 },
+  };
+  const small = path.join(dir, "under.jsonl");
+  fs.writeFileSync(
+    small,
+    JSON.stringify({ type: "token_usage_record", payload: under }),
+  );
+  assert.equal(
+    hook({ ...input, transcript_path: small }, dir).hookSpecificOutput
+      ?.permissionDecision,
+    undefined,
+  );
   assert.equal(report(dir, "turn1").local["8080"].calls, 1);
   assert.equal(report(dir, "turn1").local["8080"].status, 1);
   assert.equal(

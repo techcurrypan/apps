@@ -295,9 +295,9 @@ async function run(dir, turn, jobs, call = local) {
     fs.unlinkSync(lock);
   }
 }
-function targets(input) {
+function targets(input, all = false) {
   const t = input.tool_input || {},
-    cmd = t.command || t.patch || t.input || "";
+    cmd = t.cmd || t.command || t.patch || t.input || "";
   if (typeof cmd !== "string") return [];
   const files = [];
   const add = (s) => {
@@ -320,7 +320,8 @@ function targets(input) {
       .matchAll(
         /^\*\*\* (Add|Update) File: (.+)\n([\s\S]*?)(?=^\*\*\* |(?![\s\S]))/gm,
       )) {
-      if (m[1] === "Add" || (m[3].match(/^\+/gm) || []).length >= 10) add(m[2]);
+      if (all || m[1] === "Add" || (m[3].match(/^\+/gm) || []).length >= 10)
+        add(m[2]);
     }
   } else if (
     /^(?:Bash|PowerShell|exec_command)$/.test(input.tool_name) &&
@@ -335,6 +336,95 @@ function targets(input) {
   }
   return [...new Set(files)];
 }
+function assemble(folder, jobs, ids) {
+  const allowed = new Set(["article", "code", "test", "diagram"]);
+  if (
+    !Array.isArray(ids) ||
+    ids.length === 0 ||
+    new Set(ids).size !== ids.length
+  )
+    throw new Error("ids は空でなく、重複しないこと");
+
+  const rows = ids.map((id) => {
+    const row = jobs.findLast((j) => j.id === key(id));
+    if (
+      row?.state !== "draft" ||
+      !Number.isSafeInteger(row.attempt) ||
+      row.draft !== id + "-" + row.attempt + ".txt"
+    )
+      throw Error("No current draft: " + id);
+    return row;
+  });
+
+  if (new Set(rows.map((r) => r.target)).size !== 1)
+    throw new Error("target が揃わない");
+  if (new Set(rows.map((r) => r.kind)).size !== 1 || !allowed.has(rows[0].kind))
+    throw new Error("kind が不正または揃わない");
+
+  const bodies = rows.map((r) => {
+    const p = path.join(folder, `${r.id}-${r.attempt}.txt`);
+    const st = fs.lstatSync(p);
+    if (st.isSymbolicLink() || !st.isFile())
+      throw new Error(`symlink/file拒否: ${p}`);
+    const body = fs.readFileSync(p, "utf8").trimEnd();
+    if (!body) throw new Error(`空本文: ${p}`);
+    return body;
+  });
+
+  return bodies.join("\n\n") + "\n";
+}
+
+function budget({ models, total }) {
+  const output = Object.values(models).reduce((n, a) => n + a.output, 0);
+  const state =
+    total == null
+      ? "unknown"
+      : total >= 20000 || output >= 8000
+        ? "stop"
+        : total >= 10000 || output >= 4000
+          ? "warn"
+          : "ok";
+  return { state, total, output };
+}
+// UUIDv7 timestamps locate this thread only. Host and local dates can differ.
+function current() {
+  const thread = process.env.CODEX_THREAD_ID;
+  if (!/^[a-f0-9]{8}-[a-f0-9]{4}-7[a-f0-9-]{21}$/i.test(thread))
+    throw Error("Missing UUIDv7 CODEX_THREAD_ID");
+  const ms = parseInt(thread.slice(0, 13).replace("-", ""), 16);
+  for (const delta of [0, 1, -1]) {
+    const date = new Date(ms + delta * 86400000).toISOString().slice(0, 10);
+    const dir = path.join(
+      process.env.CODEX_HOME ||
+        path.join(require("node:os").homedir(), ".codex"),
+      "sessions",
+      ...date.split("-"),
+    );
+    if (!fs.existsSync(dir)) continue;
+    const name = fs
+      .readdirSync(dir)
+      .find((n) => n.endsWith("-" + thread + ".jsonl"));
+    if (!name) continue;
+    const lines = fs.readFileSync(path.join(dir, name), "utf8").split("\n");
+
+    for (let i = lines.length - 1; i >= 0; i--) {
+      if (!/^.{0,70}"type":"turn_context"/.test(lines[i])) continue;
+      let item;
+      try {
+        item = JSON.parse(lines[i]);
+      } catch {
+        continue;
+      }
+
+      if (item.type === "turn_context") {
+        const turn = key(item.payload.turn_id);
+        return transcript(path.join(dir, name), turn);
+      }
+    }
+  }
+  throw Error("No active transcript; budget unknown");
+}
+
 function hook(input, dir = base) {
   const turn = key(input.turn_id),
     folder = path.join(dir, turn);
@@ -344,7 +434,12 @@ function hook(input, dir = base) {
     now = transcript(input.transcript_path, turn);
   const levels = thresholds(now.total, old.high || 0);
   const high = levels.at(-1) || old.high || 0;
-  const usage = { ...now, high, at: new Date().toISOString() };
+  const usage = {
+    ...now,
+    budget: budget(now),
+    high,
+    at: new Date().toISOString(),
+  };
   write(file, usage);
   const result = {};
   if (levels.length)
@@ -374,7 +469,23 @@ function hook(input, dir = base) {
     return result;
   }
   const history = read(path.join(folder, "jobs.json"), []);
-  const pending = targets(input).filter((f) => {
+
+  const meter = budget(now);
+  const t = input.tool_input || {};
+  const length = String(t.cmd || t.command || t.patch || t.input || "").length;
+  const files = targets(input, meter.state === "stop" || length > 1500);
+  if (files.length && (meter.state === "stop" || length > 1500)) {
+    result.hookSpecificOutput = {
+      hookEventName: "PreToolUse",
+      permissionDecision: "deny",
+      permissionDecisionReason:
+        meter.state === "stop"
+          ? "Astra budget reached. Stop direct edits. Preserve drafts and report the checkpoint. Do not retry."
+          : "Direct edit exceeds 1500 characters. Use local drafts and assemble, not split writes.",
+    };
+    return result;
+  }
+  const pending = files.filter((f) => {
     const kinds = f.endsWith(".md")
       ? ["article"]
       : f.endsWith(".svg")
@@ -394,9 +505,11 @@ function hook(input, dir = base) {
       ". Run node H:/git/apps/scripts/llm.cjs batch " +
       turn +
       " with JSON on stdin per AGENTS.md, inspect draft or handoff and retry.";
-  } else if (!old.at || levels.length) {
+  } else if (!old.at || levels.length || old.budget?.state !== meter.state) {
     output.additionalContext =
-      "Turn " +
+      "Budget " +
+      meter.state +
+      ". Turn " +
       turn +
       ". Use scripts/local-batch.ps1 before substantial blog/devlearn edits (see root AGENTS.md)." +
       (levels.length
@@ -409,6 +522,25 @@ function hook(input, dir = base) {
   return result;
 }
 async function main([mode, turn, file]) {
+  if (mode === "budget") {
+    const usage = current();
+    const meter = budget(usage);
+    if (meter.state === "stop" || meter.state === "unknown")
+      process.exitCode = 2;
+    return { ...usage, ...meter };
+  }
+  if (mode === "assemble") {
+    const folder = path.join(base, key(turn));
+    const ids = file.split(",");
+    const body = assemble(
+      folder,
+      read(path.join(folder, "jobs.json"), []),
+      ids,
+    );
+    const staged = path.join(folder, key(ids[0]) + ".assembled.txt");
+    fs.writeFileSync(staged, body, { flag: "wx" });
+    return { staged, chars: body.length };
+  }
   if (mode === "hook") {
     const input = JSON.parse(fs.readFileSync(0, "utf8").replace(/^\uFEFF/, ""));
     if (!input.turn_id)
@@ -450,6 +582,8 @@ async function main([mode, turn, file]) {
   throw Error("Use hook, batch TURN [file] or report [TURN [transcript]]");
 }
 module.exports = {
+  assemble,
+  budget,
   summarize,
   thresholds,
   route,
