@@ -176,6 +176,14 @@ test("required text, review is independent, lock and stop report", async (t) => 
     prompt: "test",
     required: ["pass"],
   };
+  {
+    let calls = 0;
+    const mock = async () => { calls++; return { finish: "stop", text: job.required.join(" ") }; };
+    await assert.rejects(run(dir, "uniqueTurn", [job, { ...job, id: "otherId" }], mock));
+    assert.equal(calls, 0);
+    await assert.rejects(run(dir, "duplicateTurn", [job, job], mock));
+    assert.equal(calls, 0);
+  }
   const stub = async () => ({ finish: "stop", text: "ok" });
   assert.equal((await run(dir, "turn1", [job], stub))[0].state, "retry");
   assert.equal(hook(edit, dir).hookSpecificOutput.permissionDecision, "deny");

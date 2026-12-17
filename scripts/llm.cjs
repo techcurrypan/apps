@@ -113,8 +113,11 @@ function report(dir, turn) {
     for (const k of ["input", "output"])
       a[k] = a[k] !== null && valid(job[k]) ? a[k] + job[k] : null;
   }
+  const usage = read(path.join(folder, "usage.json"), {});
+  const snapshot = read(path.join(folder, "checkpoint.json"), {});
   return {
-    ...read(path.join(folder, "usage.json"), { turn, models: {}, total: null }),
+    turn, models: {}, total: null,
+    ...(snapshot.at && (!usage.at || snapshot.at > usage.at) ? snapshot : usage),
     local,
   };
 }
@@ -212,10 +215,11 @@ async function run(dir, turn, jobs, call = local) {
     const history = read(db, []),
       results = [];
     let active = null;
-    for (const job of queue) {
+    const planned = [...history];
+    const ready = queue.map((job) => {
       const { id, kind, target } = job,
         port = route(kind);
-      const prev = history.filter(
+      const prev = planned.filter(
         (x) =>
           x.state !== "status" &&
           (x.id === id ||
@@ -232,6 +236,11 @@ async function run(dir, turn, jobs, call = local) {
         ["running", "handoff"].includes(prev.at(-1)?.state)
       )
         throw Error("Job identity changed, pending or exhausted: " + id);
+      planned.push({ id, kind, target, state: "running" });
+      return { job, port, attempt: prev.length + 1 };
+    });
+    for (const { job, port, attempt } of ready) {
+      const { id, kind, target } = job;
       if (active !== port) {
         const status = { port, state: "status", at: new Date().toISOString() };
         history.push(status);
@@ -252,7 +261,7 @@ async function run(dir, turn, jobs, call = local) {
         kind,
         target,
         port,
-        attempt: prev.length + 1,
+        attempt,
         state: "running",
         at: new Date().toISOString(),
       };
@@ -527,7 +536,15 @@ async function main([mode, turn, file]) {
     const meter = budget(usage);
     if (meter.state === "stop" || meter.state === "unknown")
       process.exitCode = 2;
-    return { ...usage, ...meter };
+    const dir = path.join(base, key(usage.turn));
+    fs.mkdirSync(dir, { recursive: true });
+    const p = path.join(dir, "checkpoint.json");
+    const last = read(p, {});
+    const delta = valid(last.total) && valid(usage.total)
+      ? usage.total - last.total : null;
+    const data = { ...usage, ...meter, delta, at: new Date().toISOString() };
+    write(p, data);
+    return data;
   }
   if (mode === "assemble") {
     const folder = path.join(base, key(turn));
