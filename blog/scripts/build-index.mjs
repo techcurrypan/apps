@@ -76,7 +76,7 @@ export function buildIndex({ quiet = false } = {}) {
 				.map(([tag]) => tag);
 			return {
 				slug: parts.join('/'),
-				series: parts.length > 1 ? parts[0] : '',
+				series: fm.series || (parts.length > 1 ? parts[0] : ''),
 				title: fm.title ?? '(無題)',
 				date: String(fm.date ?? ''),
 				summary: fm.summary ?? '',

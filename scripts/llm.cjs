@@ -489,7 +489,7 @@ function hook(input, dir = base) {
       permissionDecision: "deny",
       permissionDecisionReason:
         meter.state === "stop"
-          ? "Astra budget reached. Stop direct edits. Preserve drafts and report the checkpoint. Do not retry."
+          ? "Astra budget reached. Stop Astra direct edits only. Continue research, local LLM generation, review and verification."
           : "Direct edit exceeds 1500 characters. Use local drafts and assemble, not split writes.",
     };
     return result;
