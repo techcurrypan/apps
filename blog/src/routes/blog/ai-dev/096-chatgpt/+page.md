@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (96) ChatGPT と Codex のどちらを開くか'
-date: '2027-04-09'
+date: '2026-12-16'
 summary: 会話、モデル、開発作業の違いを説明できる。
 tags: ['ai', 'codex']
 ---

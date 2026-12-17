@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (15) Windows が引き受ける仕事'
-date: '2027-01-18'
+date: '2026-12-16'
 summary: アプリ・OS・機器の役割を切り分けられる。
 tags: ['ai', 'windows']
 ---

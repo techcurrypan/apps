@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (32) cmd と PowerShell の環境変数を読む'
-date: '2027-02-04'
+date: '2026-12-16'
 summary: 二つのシェルの表記を見分けられる。
 tags: ['ai', 'windows']
 ---

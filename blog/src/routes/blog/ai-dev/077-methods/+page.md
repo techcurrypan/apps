@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (77) GET・POST と三桁の返事'
-date: '2027-03-21'
+date: '2026-12-16'
 summary: HTTP の応答と業務の成功を分けて読める。
 tags: ['ai', 'llm']
 ---

@@ -1,6 +1,6 @@
 ---
 title: 'Claude Code から Codex へ (4) GPU は 1 枚、使うモデルは 3 つ'
-date: '2027-01-02'
+date: '2026-12-15'
 summary: Open WebUI と Codex で同じ 3 台の Strata サーバーを使う。モデルを一つずつ入れ替える仕組みを実測値で試す。
 tags: ['ai', 'codex', 'llm']
 ---

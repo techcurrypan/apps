@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (131) add・commit・push・pull の方向'
-date: '2027-05-14'
+date: '2026-12-16'
 summary: 履歴を送る操作と取り込む操作を説明できる。
 tags: ['ai', 'git']
 ---

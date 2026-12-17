@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (54) Transformer と Attention を一文で追う'
-date: '2027-02-26'
+date: '2026-12-16'
 summary: 文脈によって参照する情報が変わることを示せる。
 tags: ['ai', 'llm']
 ---

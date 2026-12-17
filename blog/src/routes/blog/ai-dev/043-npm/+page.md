@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (43) npm・npx・node_modules の関係'
-date: '2027-02-15'
+date: '2026-12-16'
 summary: プロジェクトの検査コマンドを実行前に読める。
 tags: ['ai', 'windows']
 ---

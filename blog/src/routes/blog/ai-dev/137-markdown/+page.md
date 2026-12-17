@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (137) Markdown 原稿に SVG を組み込む'
-date: '2027-05-20'
+date: '2026-12-16'
 summary: 原稿・図の座標・図の説明の役割を区別できる。
 tags: ['ai', 'development']
 ---

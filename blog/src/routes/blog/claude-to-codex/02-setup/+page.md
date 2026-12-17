@@ -1,6 +1,6 @@
 ---
 title: 'Claude Code から Codex へ (2) Windows で起動し、作業規則を移す'
-date: '2026-12-31'
+date: '2026-12-15'
 summary: PowerShell で Codex を起動して、共通の決まりとプロジェクト固有の決まりを分ける。Claude の会話から引き継ぐ内容も整理する。
 tags: ['ai', 'codex', 'llm']
 ---

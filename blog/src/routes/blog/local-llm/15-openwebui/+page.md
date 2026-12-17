@@ -1,6 +1,6 @@
 ---
 title: 'ローカルLLMを作る (15) Open WebUI で使う'
-date: '2026-12-27'
+date: '2026-12-12'
 summary: ブラウザで AI と話す画面 Open WebUI を、Docker を使わずに入れる。3000 番で開き、Qwen4 と Flash-Next を選んで話す。PC の起動と同時に全部が立ち上がるようにする。
 tags: ['ai', 'llm', 'python', 'windows']
 ---

@@ -88,7 +88,9 @@ export function buildIndex({ quiet = false } = {}) {
 			};
 		})
 		.filter((p) => !p.draft)
-		.sort((a, b) => b.date.localeCompare(a.date));
+		.sort(
+			(a, b) => b.date.localeCompare(a.date) || b.slug.localeCompare(a.slug, 'en', { numeric: true })
+		);
 
 	const out =
 		`// 自動生成。直接編集しない。npm run index で作り直す。\n` +

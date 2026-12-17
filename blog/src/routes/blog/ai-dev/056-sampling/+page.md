@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (56) Temperature と Top-p を比べる'
-date: '2027-02-28'
+date: '2026-12-16'
 summary: 候補の偏りと選択範囲を区別できる。
 tags: ['ai', 'llm']
 ---

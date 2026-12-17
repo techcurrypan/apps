@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (134) HTML・CSS・JavaScript を見分ける'
-date: '2027-05-17'
+date: '2026-12-16'
 summary: 一つのボタンから三つの技術の役割を説明できる。
 tags: ['ai', 'development']
 ---

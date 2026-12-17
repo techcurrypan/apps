@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (119) Taste Skill と Svelte で図を画面に載せる'
-date: '2027-05-02'
+date: '2026-12-16'
 summary: 見た目の判断、部品の実装、表示確認を区別できる。
 tags: ['ai', 'codex']
 ---

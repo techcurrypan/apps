@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (29) JSON・TOML・YAML の書式を比べる'
-date: '2027-02-01'
+date: '2026-12-16'
 summary: 同じ値を形式ごとに正しく読み取れる。
 tags: ['ai', 'windows']
 ---

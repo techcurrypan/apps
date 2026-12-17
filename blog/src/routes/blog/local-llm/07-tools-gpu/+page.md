@@ -1,6 +1,6 @@
 ---
 title: 'ローカルLLMを作る (7) 道具をそろえる（1）GPUと組み立ての道具'
-date: '2026-12-19'
+date: '2026-12-12'
 summary: GPU を計算に使うための NVIDIA ドライバ、プログラムを組み立てるための Visual Studio と CUDA。何のための道具か、どの順で入れるか、どう確かめるか。
 tags: ['ai', 'llm', 'windows', 'cuda']
 ---

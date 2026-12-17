@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (42) JavaScript・TypeScript・Node.js の関係'
-date: '2027-02-14'
+date: '2026-12-16'
 summary: 言語、型検査、実行場所を対応付けられる。
 tags: ['ai', 'windows']
 ---

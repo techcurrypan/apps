@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (118) pstack と Ponytail をどう使い分けるか'
-date: '2027-05-01'
+date: '2026-12-16'
 summary: 代替案の比較と不要な仕組みの削減を別々に行える。
 tags: ['ai', 'codex']
 ---

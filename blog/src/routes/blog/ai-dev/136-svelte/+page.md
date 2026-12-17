@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (136) Svelte の部品と SvelteKit の道順'
-date: '2027-05-19'
+date: '2026-12-16'
 summary: 共通部品を変えたときの影響先を挙げられる。
 tags: ['ai', 'development']
 ---

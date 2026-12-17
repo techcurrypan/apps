@@ -1,6 +1,6 @@
 ---
 title: 'Open WebUIからCodexを使う　雲のボタンからファイルが変わるまで'
-date: '2027-06-18'
+date: '2026-12-16'
 series: ai-dev
 summary: 雲のボタンで選ぶのは、Codexを動かすPCです。WindowsでOpen Terminalを接続し、返事が届くことと、原稿が実際に書き換わることを別々に確かめます。
 tags: ['codex', 'ai', 'windows', 'llm']

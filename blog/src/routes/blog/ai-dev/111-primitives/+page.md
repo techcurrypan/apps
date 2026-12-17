@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (111) Tools・Resources・Prompts を選び分ける'
-date: '2027-04-24'
+date: '2026-12-16'
 summary: 実行する処理と読む資料と依頼のひな型を区別できる。
 tags: ['ai', 'codex']
 ---

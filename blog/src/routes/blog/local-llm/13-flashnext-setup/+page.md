@@ -1,6 +1,6 @@
 ---
 title: 'ローカルLLMを作る (13) 2つ目のモデルを setup.py で入れる'
-date: '2026-12-25'
+date: '2026-12-12'
 summary: コード用の Qwen3.8-Flash-Next を、Strata の公式セットアップ setup.py で入れる。なぜこのモデルか、setup.py が何をするのか、指定と質問の意味、選んだ値。
 tags: ['ai', 'llm', 'python']
 ---

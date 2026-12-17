@@ -1,6 +1,6 @@
 ---
 title: 'ローカルLLMを作る (12) Claude Code とつなぐ'
-date: '2026-12-24'
+date: '2026-12-12'
 summary: 取り次ぎ役（MCP サーバ）を置いて Claude Code に登録し、何を任せるかの作業ルール（CLAUDE.md）を置く。Claude が長いファイルを Qwen4 に要約させるまで。
 tags: ['ai', 'llm', 'mcp']
 ---

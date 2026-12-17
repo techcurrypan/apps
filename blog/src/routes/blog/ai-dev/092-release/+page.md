@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (92) before_load と release.py の順番'
-date: '2027-04-05'
+date: '2026-12-16'
 summary: 解放対象と中止条件を設定から読み取れる。
 tags: ['ai', 'llm']
 ---

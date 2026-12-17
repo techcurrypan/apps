@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (140) 教材サイト devlearn の全体構成'
-date: '2027-05-23'
+date: '2026-12-16'
 summary: 要求、教材、画面、検査の関係を説明できる。
 tags: ['ai', 'development']
 ---

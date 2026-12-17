@@ -1,6 +1,6 @@
 ---
 title: 'Claude Code から Codex へ (3) 道具をつなぎ、フックの働きを確かめる'
-date: '2027-01-01'
+date: '2026-12-15'
 summary: Superpowers はどこから来たのか。プラグインの一覧とフックの実行内容を確認し、RTK を短い入力で試す。
 tags: ['ai', 'codex', 'llm']
 ---

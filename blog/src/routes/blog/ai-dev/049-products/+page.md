@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (49) ChatGPT・Claude・Gemini と公開モデルの関係'
-date: '2027-02-21'
+date: '2026-12-16'
 summary: サービス名、モデル名、動かす場所を別々に記録できる。
 tags: ['ai', 'llm']
 ---

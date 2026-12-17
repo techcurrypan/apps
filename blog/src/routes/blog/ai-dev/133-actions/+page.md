@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (133) GitHub Actions と CI/CD の読み方'
-date: '2027-05-16'
+date: '2026-12-16'
 summary: どの変更のどの検査が通ったかを特定できる。
 tags: ['ai', 'git']
 ---

@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (139) Cloudflare へ配信されるまで'
-date: '2027-05-22'
+date: '2026-12-16'
 summary: ビルド・配備・公開先の確認を分けられる。
 tags: ['ai', 'development']
 ---

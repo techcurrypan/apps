@@ -1,6 +1,6 @@
 ---
 title: 'ローカルLLMを作る (9) Strata を取得して組み立てる'
-date: '2026-12-21'
+date: '2026-12-12'
 summary: 推論エンジン Strata の設計図を取ってきて、Python の置き場を作り、Qwen4 の形を読める strata.exe をビルドする。ビルドの設定ひとつひとつの意味も書く。
 tags: ['ai', 'llm', 'cuda', 'git']
 ---

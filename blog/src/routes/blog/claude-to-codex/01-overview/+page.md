@@ -1,6 +1,6 @@
 ---
 title: 'Claude Code から Codex へ (1) 移行前と移行後を見比べる'
-date: '2026-12-30'
+date: '2026-12-15'
 summary: Claude Code で使っていた開発環境のどこが変わるか。指示を出す AI、PC に残すもの、利用枠の関係を図で見る。
 tags: ['ai', 'codex', 'llm']
 ---

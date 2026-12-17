@@ -1,5 +1,5 @@
 <script lang="ts">
-import { posts } from '../../lib/posts';
+import { posts, seriesPosts } from '../../lib/posts';
 import { SITE } from '../../lib/site';
 
 let { data, children } = $props();
@@ -11,7 +11,7 @@ const title = $derived(post ? `${post.title} | ${SITE.name}` : `記事 | ${SITE.
 const description = $derived(post?.summary || SITE.description);
 
 const siblings = $derived(
-post?.series ? posts.filter((p) => p.series === post.series).slice().reverse() : []
+post?.series ? seriesPosts(post.series) : []
 );
 const at = $derived(siblings.findIndex((p) => p.slug === post?.slug));
 const prev = $derived(at > 0 ? siblings[at - 1] : undefined);

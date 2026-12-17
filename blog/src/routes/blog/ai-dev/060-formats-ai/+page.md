@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (60) GGUF と Safetensors を見分ける'
-date: '2027-03-04'
+date: '2026-12-16'
 summary: ファイルを選ぶ前に読み込み側の対応を確認できる。
 tags: ['ai', 'llm']
 ---

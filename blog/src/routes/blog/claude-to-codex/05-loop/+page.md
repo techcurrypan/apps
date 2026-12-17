@@ -1,6 +1,6 @@
 ---
 title: 'Claude Code から Codex へ (5) 自動開発で、AI に渡す量を減らす'
-date: '2027-01-03'
+date: '2026-12-15'
 summary: ローカル LLM に任せる範囲と、失敗時に Codex が引き取る条件を決める。実行ログから入力とキャッシュの内訳を読む。
 tags: ['ai', 'codex', 'llm']
 ---

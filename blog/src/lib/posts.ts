@@ -26,6 +26,11 @@ const LABELS: Record<string, string> = {
 
 export const posts = allPosts;
 
+// 連載の読む順番は公開日ではなく、URL の回番号で決める。
+export const seriesPosts = (name: string) =>
+  posts.filter((p) => p.series === name)
+    .sort((a, b) => a.slug.localeCompare(b.slug, 'en', { numeric: true }));
+
 export const iconFor = (name: string) => ICONS[name] ?? '📁';
 export const labelFor = (name: string) => LABELS[name] ?? name;
 

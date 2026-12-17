@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (120) Hooks need review が出たときの読み方'
-date: '2027-05-03'
+date: '2026-12-16'
 summary: どの出来事で何を実行するかを確認できる。
 tags: ['ai', 'codex']
 ---

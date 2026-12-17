@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (113) local_llm_mcp.py の中で何が起こるか'
-date: '2027-04-26'
+date: '2026-12-16'
 summary: 道具名から処理先まで追跡できる。
 tags: ['ai', 'codex']
 ---

@@ -1,6 +1,6 @@
 ---
 title: 'ローカルLLMを作る (10) Qwen4 のダウンロードと下ごしらえ'
-date: '2026-12-22'
+date: '2026-12-12'
 summary: Qwen4 のモデルを Hugging Face からダウンロードし、Strata が速く読める形に下ごしらえする。trunk40、pack、Expert Profile がそれぞれ何をするのか。
 tags: ['ai', 'llm', 'python']
 ---

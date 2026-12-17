@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (99) モデルと推論の強さを分けて選ぶ'
-date: '2027-04-12'
+date: '2026-12-16'
 summary: medium・high・xhigh を使い分ける理由を説明できる。
 tags: ['ai', 'codex']
 ---

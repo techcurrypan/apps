@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (142) loop.ps1 は何を起動するか'
-date: '2027-05-25'
+date: '2026-12-16'
 summary: 事前点検と開発を進める実行を区別できる。
 tags: ['ai', 'development']
 ---

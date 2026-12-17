@@ -1,6 +1,6 @@
 ---
 title: 'ローカルLLMを作る (8) 道具をそろえる（2）取得と管理の道具'
-date: '2026-12-20'
+date: '2026-12-12'
 summary: 設計図を取ってくる Git、ビルドの段取りをする CMake と Ninja、Python を管理する uv、モデルをダウンロードする hf。置き場所をすべて選んだドライブにする設定も行う。
 tags: ['ai', 'llm', 'windows', 'python']
 ---

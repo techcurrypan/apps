@@ -1,6 +1,6 @@
 ---
 title: 'ゼロから学ぶAI開発環境 (103) config.toml の二行を読む'
-date: '2027-04-16'
+date: '2026-12-16'
 summary: 設定名・値・適用範囲を見分けられる。
 tags: ['ai', 'codex']
 ---
