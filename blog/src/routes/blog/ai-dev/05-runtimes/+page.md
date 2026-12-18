@@ -1,87 +1,49 @@
 ---
-title: 'ゼロから学ぶAI開発環境 (5) ビルドとPython・Nodeの分離'
+title: 'ゼロから学ぶAI開発環境 (5) PythonとNode.jsの作業環境を混ぜずに使う'
 date: '2026-12-18'
-summary: '部品が同じフォルダにあっても解決結果は書き換わらない。どちらの目録が基準かを実行のたびに確かめる。'
+summary: '仮想環境のPythonとnpmの保存先を調べ、別のプロジェクトを壊さずに部品を追加する準備をします。'
 tags: ['ai', 'llm']
 ---
 
 <script>
-import LessonFigure from '#lib/LessonFigure.svelte';
+import Plate5 from '#lib/ai-guide/Plate5.svelte';
 </script>
 
 [全25回の学習目次](/ai-guide#part-1)
 
-Pythonの部品とNodeの部品が同じフォルダにあっても、互いの解決結果は書き換わらない。uvは実行したフォルダから親を辿ってpyproject.tomlを探し、npmもpackage.jsonを辿る。最初に当たった目録が基準になる。
+## 混ぜないとは何か
 
-<LessonFigure items={["混在と分離の比較","同じフォルダ","片方の直しがもう片方を壊す","Python側","uvのプロジェクトを一つに絞る","Node側","npmの目録で切り離す","左が混在、右が分離。公開前の確認は分けた後に行う。"]} mode="compare" />
+PythonとNode.jsは、互いとは別に動いている言語の実行環境です。AIまわりの部品は、PythonのパッケージとNode.jsのパッケージが別々に配られることが多く、管理ツールも別物です。ここで「混ぜない」とは、2つの部品の置き場を1つのフォルダに混在させない、という意味になります。置き場はプロジェクトフォルダの中に閉じ込め、フォルダごと消せば消える状態にします。
 
-## 併置そのものが原因ではない
+## 公式のインストーラで2つを入れる
 
-Python の部品と Node の部品は置き場が違うだけで、同居そのものが原因で互いの解決結果を書き換えるわけではありません。同じフォルダに併置しても、両方入ります。落ちるのは、どちらの目録が効いているかを実行のたびに決めつけてしまう場合です。uv は実行したフォルダから親を辿って pyproject.toml を探し、npm も package.json を辿ります。最初に当たった目録が、その実行の基準になるため、作業フォルダと起動コマンドの組み合わせを間違えると、意図しない側の環境で動きます。
+uvはPythonのパッケージと仮想環境をまとめて扱う管理ツールです。仮想環境とは、プロジェクトごとにPython本体とパッケージの入れ物を分ける仕組みのことで、OS全体にパッケージを置くことを避けられます。uvは公式サイトが配布するインストールスクリプトをPowerShellで実行して入れます。Node.jsは公式サイトからLTS版、つまり一定期間保守が続く安定版のインストーラを実行します。入れ終えたらターミナルを開き直し、`uv --version`、`node -v`、`npm -v`を順に打って、3つとも番号が返ることを確認します。npmはNode.jsに付いてくるパッケージ管理コマンドです。
 
-## 空のフォルダを二つ作って分けて確かめる
+## 空のフォルダにPython側を作る
 
-まだ何も入っていないフォルダを二つ用意します。以下では py-side と node-side と呼びます。既存のプロジェクトには触れません。
+プロジェクト用の空フォルダを作り、その中で `uv venv --python 3.11` を実行します。3.11は使うPythonのバージョン番号です。`.venv` というフォルダが作られ、その中に `Scripts\python.exe` が現れます。このプロジェクト専用のPython実行ファイルです。
 
-```powershell
-mkdir py-side, node-side
-cd py-side
-uv --version
-node --version
-```
+続けて `.\.venv\Scripts\python.exe -c "import sys; print(sys.executable)"` を実行します。sys.executableは、いま動いているPython実行ファイルのフルパスを返す値です。出力が `.venv` の内側を指していれば、システム側ではなくプロジェクト側のPythonが選ばれています。
 
-実機では uv 0.13.13 と v24.19.0 が出ます。この時点ではどちらの目録も効いておらず、コマンドはシステム側の設定だけを読みます。
+## Node側を作り、置き場所を比べる
 
-## Python 側を uv のプロジェクトに固定する
+同じフォルダで `npm.cmd init -y` を実行します。package.jsonという、このプロジェクトの依存関係を管理する目録が作られます。-yは質問にすべて既定値で答える指定です。Windowsではnpmが `npm.cmd` というバッチファイル経由で起動するため、名前を明示するとどちらのNode.jsが呼ばれたか迷いません。
 
-uv は Python の版と依存関係をまとめる道具です。py-side の中で進めます。
+次に `npm.cmd root` を実行すると、依存の置き場であるnode_modulesフォルダのパスが返ります。先ほどのsys.executableの出力と見比べると、どちらもプロジェクトフォルダの直下にある別のサブフォルダだと分かります。下の図は、そのときのフォルダ構造です。
 
-```powershell
-uv init
-uv python pin 3.11.18
-uv add requests
-uv run python -c "import sys; print(sys.version)"
-```
+<Plate5 />
 
-`uv init` が pyproject.toml を作り、`uv python pin` が .python-version に 3.11.18 と書き込みます。`uv add` は .venv を作って requests を入れ、uv.lock に解決された版を記録します。pyproject.toml には必要条件だけが残ります。
+## 同居してよい理由と、ビルドと実行の分け方
 
-実行元が .venv を指しているかは、パスの表示ではなくコマンドで確かめます。
+`.venv` と `node_modules` は同じプロジェクト内に並んでいますが、中身は互いに参照しません。Pythonのパッケージは `.venv` の中に、Node.jsのパッケージは `node_modules` の中にだけ入るため、名前が同じでも衝突しません。むしろ1つのフォルダに集まっているほうが、コピーも削除も追いやすいです。
 
-```powershell
-uv run python -c "import sys; print(sys.prefix)"
-```
-
-既存のツールを隣のプロジェクトに引き込まないときは、`--no-project` を付けます。この場合、sys.prefix はシステム側の Python を指します。
-
-## Node 側を npm の目録に固定する
-
-node-side に移ります。
-
-```powershell
-cd ..\node-side
-npm.cmd init -y
-npm.cmd install --save-exact typescript
-npm.cmd ls --depth=0
-npm.cmd root
-```
-
-package.json が必要条件と作業の目録、package-lock.json が解決結果、node_modules が配置先です。`--save-exact` は範囲指定ではなく正確な版を記録する指定です。`npm.cmd root` が返す先が node-side の下の node_modules であることを確認します。親に package.json がある場合は、そちらが返ります。
-
-## 起動時にどちらの環境かを決める
-
-起動バッチに絶対パスを書くと、フォルダを動かした瞬間に解決先が変わります。パスではなくコマンド名だけを書き、作業フォルダは cd で決め、確認コマンドを先頭に置く形にします。同じフォルダで Python と Node を併置する場合も、どちらの目録が効いているかを実行のたびに確認する運用にすれば、両立できます。
-
-## 公開前に確認すること
-
-`npm pack --dry-run` は同梱されるファイルの一覧を表示するだけで、実際に送る範囲は package.json の files に明示します。
-
-| 対象   | 置き場所     | 目録           | 固定のされ方      | 確認コマンド                                       |
-| ------ | ------------ | -------------- | ----------------- | -------------------------------------------------- |
-| Python | .venv        | pyproject.toml | uv.lock           | `uv run python -c "import sys; print(sys.prefix)"` |
-| Node   | node_modules | package.json   | package-lock.json | `npm.cmd root`                                     |
+もう一つ切り分けるのが、依存導入とビルドと実行です。`uv pip install`や`npm.cmd install`は依存を入れる作業で、ビルドとは限りません。ビルドはコードをまとめて動く形に整える作業です。実行は、`python.exe`や`node`を動かす別コマンドです。venvを有効化しなくても、実行ファイルのフルパスを指定すれば目的の環境を使いやすいので、打ち間違いによる混線を防げます。
 
 ## 出典（2026年12月18日確認）
 
 - [docs.python.org 1](https://docs.python.org/ja/3/tutorial/venv.html)
 - [docs.astral.sh 2](https://docs.astral.sh/uv/guides/projects/)
 - [docs.npmjs.com 3](https://docs.npmjs.com/cli/v11/configuring-npm/package-json)
+- [docs.astral.sh / environments](https://docs.astral.sh/uv/pip/environments/)
+- [nodejs.org / download](https://nodejs.org/en/download)
+- [docs.astral.sh / installation](https://docs.astral.sh/uv/getting-started/installation/)

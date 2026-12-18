@@ -15,9 +15,9 @@ export const allPosts: Post[] = [
 	{
 		"slug": "ai-dev/25-pilot",
 		"series": "ai-dev",
-		"title": "ゼロから学ぶAI開発環境 (25) AI開発環境の試行費用とやめる条件を一枚の申請にまとめる",
+		"title": "ゼロから学ぶAI開発環境 (25) 試験導入にいくら払えるか",
 		"date": "2026-12-18",
-		"summary": "機器の発注ではなく、二週間の試行の費用とやめる条件を一枚の申請に書いて承認を得る進め方です。",
+		"summary": "削減時間に人件費を掛け、確認の手間や運用費を含めた投資判断を試します。",
 		"icon": "",
 		"cover": "",
 		"minutes": 3,
@@ -29,12 +29,12 @@ export const allPosts: Post[] = [
 	{
 		"slug": "ai-dev/24-governance",
 		"series": "ai-dev",
-		"title": "ゼロから学ぶAI開発環境 (24) 社内のデータを外部へ出す前に、項目を絞って承認する",
+		"title": "ゼロから学ぶAI開発環境 (24) 社内の問い合わせをAIに渡す前に",
 		"date": "2026-12-18",
-		"summary": "社内のデータを全部出す形をやめ、承認済みの項目だけを外部に渡す判断の置き方を整理します。",
+		"summary": "社内で扱える情報と契約上外部に送れる情報を分け、誤送信時の対応まで決めます。",
 		"icon": "",
 		"cover": "",
-		"minutes": 4,
+		"minutes": 3,
 		"tags": [
 			"ai",
 			"llm"
@@ -43,12 +43,12 @@ export const allPosts: Post[] = [
 	{
 		"slug": "ai-dev/23-recovery",
 		"series": "ai-dev",
-		"title": "ゼロから学ぶAI開発環境 (23) 依頼から障害復旧まで",
+		"title": "ゼロから学ぶAI開発環境 (23) 待つべきか、やり直すべきか。二重実行を防ぐ",
 		"date": "2026-12-18",
-		"summary": "同じ記事を検証していても、実行のたびに作業場所がずれると、やり直すほど状態が乱れます。",
+		"summary": "途中で応答が止まった時に、実行記録を読んで次の操作を決めます。",
 		"icon": "",
 		"cover": "",
-		"minutes": 2,
+		"minutes": 3,
 		"tags": [
 			"ai",
 			"llm"
@@ -57,12 +57,12 @@ export const allPosts: Post[] = [
 	{
 		"slug": "ai-dev/22-svelte",
 		"series": "ai-dev",
-		"title": "ゼロから学ぶAI開発環境 (22) SvelteKitで記事を検証",
+		"title": "ゼロから学ぶAI開発環境 (22) 原稿が正しくても、スマホで読めない理由",
 		"date": "2026-12-18",
-		"summary": "原稿・索引・型・整形・実表示の順に工程を切り分け、最初に壊れている場所を一つだけ定めます。",
+		"summary": "原稿、一覧データ、共通の表示部品のどこを直せばよいかを探ります。",
 		"icon": "",
 		"cover": "",
-		"minutes": 3,
+		"minutes": 4,
 		"tags": [
 			"ai",
 			"cloudflare",
@@ -73,27 +73,26 @@ export const allPosts: Post[] = [
 	{
 		"slug": "ai-dev/21-git",
 		"series": "ai-dev",
-		"title": "ゼロから学ぶAI開発環境 (21) GitとActions",
+		"title": "ゼロから学ぶAI開発環境 (21) コミットした原稿は、もう公開されたのか",
 		"date": "2026-12-18",
-		"summary": "コミット後の差分と共有後の公開は別の状態です。確認する場所とコマンドを三つに分けて押さえます。",
+		"summary": "原稿を保存してから読者の画面に届くまで、どの段階まで進んだかを調べます。",
 		"icon": "",
 		"cover": "",
 		"minutes": 3,
 		"tags": [
 			"ai",
-			"git",
 			"llm"
 		]
 	},
 	{
 		"slug": "ai-dev/20-routing",
 		"series": "ai-dev",
-		"title": "ゼロから学ぶAI開発環境 (20) 分担と予算を守る自作バッチ",
+		"title": "ゼロから学ぶAI開発環境 (20) ローカルLLMに渡した仕事を記録から追う",
 		"date": "2026-12-18",
-		"summary": "同じ依頼を流すと担当モデルが変わる。役割はタスク種別とポートで固定し、予算は出力の側から止めます。",
+		"summary": "自作バッチで誰に何を頼んだかを確認し、キャッシュを除いた消費量を計算します。",
 		"icon": "",
 		"cover": "",
-		"minutes": 3,
+		"minutes": 2,
 		"tags": [
 			"ai",
 			"llm"
@@ -102,9 +101,9 @@ export const allPosts: Post[] = [
 	{
 		"slug": "ai-dev/19-tools",
 		"series": "ai-dev",
-		"title": "ゼロから学ぶAI開発環境 (19) Hooks・RTK・CodeGraph",
+		"title": "ゼロから学ぶAI開発環境 (19) 検索・出力・記録を分担する三つの道具",
 		"date": "2026-12-18",
-		"summary": "関連ファイルが次々と並ぶときは、索引で読む場所を絞り、コマンド結果を整理し、完了後の確認をフックに任せます。",
+		"summary": "調査するファイル、読むログ、実行の記録を別々に管理します。",
 		"icon": "",
 		"cover": "",
 		"minutes": 3,
@@ -116,12 +115,12 @@ export const allPosts: Post[] = [
 	{
 		"slug": "ai-dev/18-skills",
 		"series": "ai-dev",
-		"title": "ゼロから学ぶAI開発環境 (18) プラグインとスキル、一覧にあることと使われたこと",
+		"title": "ゼロから学ぶAI開発環境 (18) スキルを入れたのに作業が変わらない",
 		"date": "2026-12-18",
-		"summary": "プラグインは機能の入れ物で、振る舞いはスキルの中身と付与した権限が決める。導入元と権限を一枚の表で点検します。",
+		"summary": "説明書を読むことと、プログラムの実行を許すことの差を校正作業で考えます。",
 		"icon": "",
 		"cover": "",
-		"minutes": 3,
+		"minutes": 4,
 		"tags": [
 			"ai",
 			"llm"
@@ -130,9 +129,9 @@ export const allPosts: Post[] = [
 	{
 		"slug": "ai-dev/17-mcp",
 		"series": "ai-dev",
-		"title": "ゼロから学ぶAI開発環境 (17) MCPの仕組みと接続試験",
+		"title": "ゼロから学ぶAI開発環境 (17) MCPの向こう側で何が起きるか",
 		"date": "2026-12-18",
-		"summary": "道具の名前が合っていても、接続先と権限の順で呼び出し先が決まる。stdio の接続を先に確かめ、一覧・呼び出し・応答の順に確認する。",
+		"summary": "ツール一覧が表示された後に応答がないとき、接続を二つの区間に分けます。",
 		"icon": "",
 		"cover": "",
 		"minutes": 3,
@@ -144,9 +143,9 @@ export const allPosts: Post[] = [
 	{
 		"slug": "ai-dev/16-settings",
 		"series": "ai-dev",
-		"title": "ゼロから学ぶAI開発環境 (16) 設定ファイルが二つある理由と、それぞれの効き方",
+		"title": "ゼロから学ぶAI開発環境 (16) AGENTS.mdはどこで読まれる？",
 		"date": "2026-12-18",
-		"summary": "ホーム側とプロジェクト側の設定は役割が違う。値が効かないときは、どの見出しの範囲で上書きされたかを確認する。",
+		"summary": "開く場所を変えたとき、共通の指示と個別ルールがどこまで読み込まれるかを比べます。",
 		"icon": "",
 		"cover": "",
 		"minutes": 4,
@@ -158,9 +157,9 @@ export const allPosts: Post[] = [
 	{
 		"slug": "ai-dev/15-codex",
 		"series": "ai-dev",
-		"title": "ゼロから学ぶAI開発環境 (15) ChatGPTとCodex CLIの使い分けと起動場所の確認",
+		"title": "ゼロから学ぶAI開発環境 (15) ChatGPTの返事とCodexの編集を見分ける",
 		"date": "2026-12-18",
-		"summary": "原稿の案を直すのかファイルそのものを動かすのかで分け、起動場所を確かめてから始める。",
+		"summary": "チャットに提案が出ただけなのか、手元の原稿まで変わったのかを確認します。",
 		"icon": "",
 		"cover": "",
 		"minutes": 3,
@@ -172,12 +171,12 @@ export const allPosts: Post[] = [
 	{
 		"slug": "ai-dev/14-webui",
 		"series": "ai-dev",
-		"title": "ゼロから学ぶAI開発環境 (14) Open WebUIとターミナルを一括起動する手順",
+		"title": "ゼロから学ぶAI開発環境 (14) Open WebUIとOpen Terminalを別々に起動する理由",
 		"date": "2026-12-18",
-		"summary": "起動順を決めた一括起動ファイルと、開いた後のポート確認の手順を分けて持つ。",
+		"summary": "会話だけに必要な接続と、PCの操作を許す接続を見分けます。",
 		"icon": "",
 		"cover": "",
-		"minutes": 4,
+		"minutes": 3,
 		"tags": [
 			"ai",
 			"llm"
@@ -186,9 +185,9 @@ export const allPosts: Post[] = [
 	{
 		"slug": "ai-dev/13-switching",
 		"series": "ai-dev",
-		"title": "ゼロから学ぶAI開発環境 (13) 切替と解放",
+		"title": "ゼロから学ぶAI開発環境 (13) 三つのサーバーを待たせ、GPUを一つずつ使う",
 		"date": "2026-12-18",
-		"summary": "読み込みの前に他の窓口へ解放を依頼し、応答を成功と失敗に分けてから起動する。",
+		"summary": "待受、初回読み込み、解放を分けて追い、モデルを変えるときに待ち時間が生じる理由を確かめます。",
 		"icon": "",
 		"cover": "",
 		"minutes": 3,
@@ -200,9 +199,9 @@ export const allPosts: Post[] = [
 	{
 		"slug": "ai-dev/12-models",
 		"series": "ai-dev",
-		"title": "ゼロから学ぶAI開発環境 (12) 3モデルを1枚のGPUで単体起動し確かめる手順",
+		"title": "ゼロから学ぶAI開発環境 (12) モデルを開けないときに確かめる三つのファイル群",
 		"date": "2026-12-18",
-		"summary": "qwen4、flashnext、inklingの3設定を分けて取得し、単独で応答する状態までを作る。",
+		"summary": "配布元のモデルと実機で使う変換済みデータを区別し、分割ファイルの欠落を調べます。",
 		"icon": "",
 		"cover": "",
 		"minutes": 3,
@@ -214,9 +213,9 @@ export const allPosts: Post[] = [
 	{
 		"slug": "ai-dev/11-strata",
 		"series": "ai-dev",
-		"title": "ゼロから学ぶAI開発環境 (11) Strata導入前にCUDA Toolkitが要る場合",
+		"title": "ゼロから学ぶAI開発環境 (11) Strataを導入するとき、CUDA Toolkitはいつ必要か",
 		"date": "2026-12-18",
-		"summary": "公式配布の実行ファイルならCUDA Toolkitなしで進め、ソースからビルドする場合だけ先に用意する。確認コマンドの役割も分けて押さえる。",
+		"summary": "配布された実行ファイルを使う場合と、手元でソースから作る場合の準備を分けます。",
 		"icon": "",
 		"cover": "",
 		"minutes": 4,
@@ -228,9 +227,9 @@ export const allPosts: Post[] = [
 	{
 		"slug": "ai-dev/10-api",
 		"series": "ai-dev",
-		"title": "ゼロから学ぶAI開発環境 (10) JSONでAPI疎通",
+		"title": "ゼロから学ぶAI開発環境 (10) 質問を送る前に、APIの返事を読む",
 		"date": "2026-12-18",
-		"summary": "モデルの一覧は取れるのに質問を送ると弾かれる。宛先より、送る本文の形とモデル名の受け取り方を確かめる。",
+		"summary": "PowerShellから短い質問を送り、通信の失敗とリクエストの間違いを切り分けます。",
 		"icon": "",
 		"cover": "",
 		"minutes": 3,
@@ -242,37 +241,9 @@ export const allPosts: Post[] = [
 	{
 		"slug": "ai-dev/09-network",
 		"series": "ai-dev",
-		"title": "ゼロから学ぶAI開発環境 (9) localhostの通信",
+		"title": "ゼロから学ぶAI開発環境 (9) localhostの3000番には届くのに8080番には届かない",
 		"date": "2026-12-18",
-		"summary": "会話画面で返事が返らないとき、宛先と窓口番号のどちらを疑うかを先に分ける。127.0.0.1は自分自身を指す番号。",
-		"icon": "",
-		"cover": "",
-		"minutes": 3,
-		"tags": [
-			"ai",
-			"llm"
-		]
-	},
-	{
-		"slug": "ai-dev/08-choice",
-		"series": "ai-dev",
-		"title": "ゼロから学ぶAI開発環境 (8) ローカルとクラウドの選び方は送信可否で先に決める",
-		"date": "2026-12-18",
-		"summary": "同じ質問で答えが食い違うとき、先に基準を一つ決める。社外秘を外部へ送らず処理できるかを必須条件に置く。",
-		"icon": "",
-		"cover": "",
-		"minutes": 3,
-		"tags": [
-			"ai",
-			"llm"
-		]
-	},
-	{
-		"slug": "ai-dev/07-memory",
-		"series": "ai-dev",
-		"title": "ゼロから学ぶAI開発環境 (7) GGUFとVRAM見積",
-		"date": "2026-12-18",
-		"summary": "35Bの重みは16ビットで約70GB。重み・キャッシュ・途中計算を分けて合計し、最後に実測で決める。",
+		"summary": "画面が表示されることと推論用のサーバーが応答することを分けて調べます。",
 		"icon": "",
 		"cover": "",
 		"minutes": 4,
@@ -282,11 +253,39 @@ export const allPosts: Post[] = [
 		]
 	},
 	{
+		"slug": "ai-dev/08-choice",
+		"series": "ai-dev",
+		"title": "ゼロから学ぶAI開発環境 (8) 正解を見つけるAIと、誤報が少ないAIを比べる",
+		"date": "2026-12-18",
+		"summary": "10件の校正例で、見逃しと誤報のどちらが業務上の問題になるかを考えます。",
+		"icon": "",
+		"cover": "",
+		"minutes": 4,
+		"tags": [
+			"ai",
+			"llm"
+		]
+	},
+	{
+		"slug": "ai-dev/07-memory",
+		"series": "ai-dev",
+		"title": "ゼロから学ぶAI開発環境 (7) 35Bモデルを4ビットにすれば12GBのGPUに入るか",
+		"date": "2026-12-18",
+		"summary": "ビット数を変え、重みの理論値とGPUの容量を同じ尺度で比べます。",
+		"icon": "",
+		"cover": "",
+		"minutes": 3,
+		"tags": [
+			"ai",
+			"llm"
+		]
+	},
+	{
 		"slug": "ai-dev/06-inference",
 		"series": "ai-dev",
-		"title": "ゼロから学ぶAI開発環境 (6) 推論とトークン",
+		"title": "ゼロから学ぶAI開発環境 (6) 「予約した本が」の続きを、AIはどう選ぶのか",
 		"date": "2026-12-18",
-		"summary": "モデルは前の文から次の単位を一つずつ選ぶ。依頼文に日付の役割が書かれていないと、出荷と到着の連絡が入れ替わる。",
+		"summary": "短い文の続きを選ぶ過程から、自然な文章でも間違いが生じる理由を探ります。",
 		"icon": "",
 		"cover": "",
 		"minutes": 3,
@@ -298,9 +297,9 @@ export const allPosts: Post[] = [
 	{
 		"slug": "ai-dev/05-runtimes",
 		"series": "ai-dev",
-		"title": "ゼロから学ぶAI開発環境 (5) ビルドとPython・Nodeの分離",
+		"title": "ゼロから学ぶAI開発環境 (5) PythonとNode.jsの作業環境を混ぜずに使う",
 		"date": "2026-12-18",
-		"summary": "部品が同じフォルダにあっても解決結果は書き換わらない。どちらの目録が基準かを実行のたびに確かめる。",
+		"summary": "仮想環境のPythonとnpmの保存先を調べ、別のプロジェクトを壊さずに部品を追加する準備をします。",
 		"icon": "",
 		"cover": "",
 		"minutes": 4,
@@ -312,23 +311,9 @@ export const allPosts: Post[] = [
 	{
 		"slug": "ai-dev/04-shell",
 		"series": "ai-dev",
-		"title": "ゼロから学ぶAI開発環境 (4) ダブルクリックとPowerShellで結果が変わる理由",
+		"title": "ゼロから学ぶAI開発環境 (4) PowerShellの現在地と、バッチが起動する場所",
 		"date": "2026-12-18",
-		"summary": "同じコマンドでも、その文字を解釈する相手と基準フォルダが違うと結果が変わる。現在地と区切り方を整理する。",
-		"icon": "",
-		"cover": "",
-		"minutes": 4,
-		"tags": [
-			"ai",
-			"llm"
-		]
-	},
-	{
-		"slug": "ai-dev/03-files",
-		"series": "ai-dev",
-		"title": "ゼロから学ぶAI開発環境 (3) ダブルクリックで動かない原因を拡張子とパスで追う",
-		"date": "2026-12-18",
-		"summary": "hello.py.txtになっていないか、フォルダ名の空白でコマンドが切れていないか。実行するものを名前で確かめる。",
+		"summary": "同じバッチを別のフォルダーから呼び出し、現在地と保存場所が違うと何が起こるかを調べます。",
 		"icon": "",
 		"cover": "",
 		"minutes": 3,
@@ -338,11 +323,25 @@ export const allPosts: Post[] = [
 		]
 	},
 	{
+		"slug": "ai-dev/03-files",
+		"series": "ai-dev",
+		"title": "ゼロから学ぶAI開発環境 (3) 保存したのに動かない。拡張子が二つあるファイル",
+		"date": "2026-12-18",
+		"summary": "hello.py がメモ帳で開く理由を、表示名と実際のファイル名を比較して調べます。",
+		"icon": "",
+		"cover": "",
+		"minutes": 4,
+		"tags": [
+			"ai",
+			"llm"
+		]
+	},
+	{
 		"slug": "ai-dev/02-inventory",
 		"series": "ai-dev",
-		"title": "ゼロから学ぶAI開発環境 (2) タスクマネージャーでGPUとCPUの数字を確定する",
+		"title": "ゼロから学ぶAI開発環境 (2) 自分のPCで何が動くか。タスクマネージャーの読み方",
 		"date": "2026-12-18",
-		"summary": "1行しか表示されない理由と総量12,282MiBの読み方を整理し、外部へ送る前に手元の部品を数値で確かめる。",
+		"summary": "GPUの専用メモリと共有メモリを区別し、モデルを選ぶ前に自分のPCの仕様を記録します。",
 		"icon": "",
 		"cover": "",
 		"minutes": 4,
@@ -354,9 +353,9 @@ export const allPosts: Post[] = [
 	{
 		"slug": "ai-dev/01-boundaries",
 		"series": "ai-dev",
-		"title": "ゼロから学ぶAI開発環境 (1) 依頼の前に自分で決める、AIに送ってよい情報の境界",
+		"title": "ゼロから学ぶAI開発環境 (1) AIに渡すのは注文票か、それとも質問か",
 		"date": "2026-12-18",
-		"summary": "同じ日付でも約束の相手が変わる。AIへの依頼前に、外部へ出せる情報を自分で線引きしておく理由を扱う。",
+		"summary": "注文票を丸ごと渡さずに入荷案内を書けるか、依頼文と情報の行き先で確かめます。",
 		"icon": "",
 		"cover": "",
 		"minutes": 3,

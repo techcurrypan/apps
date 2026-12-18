@@ -1,52 +1,54 @@
 ---
-title: 'ゼロから学ぶAI開発環境 (22) SvelteKitで記事を検証'
+title: 'ゼロから学ぶAI開発環境 (22) 原稿が正しくても、スマホで読めない理由'
 date: '2026-12-18'
-summary: '原稿・索引・型・整形・実表示の順に工程を切り分け、最初に壊れている場所を一つだけ定めます。'
+summary: '原稿、一覧データ、共通の表示部品のどこを直せばよいかを探ります。'
 tags: ['ai', 'llm']
 ---
 
 <script>
-import LessonFigure from '#lib/LessonFigure.svelte';
+import Plate22 from '#lib/ai-guide/Plate22.svelte';
 </script>
 
 [全25回の学習目次](/ai-guide#part-5)
 
-原稿を直しても見出しの余白だけ直らないページがあります。mdsvex は Markdown を Svelte の部品として扱う道具で、+page.md は SvelteKit が読み込む原稿です。原稿・索引・型・整形・実表示の順に工程を分け、最初に壊れる場所を一つ決めます。
+## 原稿の正しさと、スマホでの読みやすさは別の層で決まる
 
-<LessonFigure items={["表示の乱れは原稿か共通レイアウトか","原稿と索引","見出しの余白は原稿側の乱れ","型と整形","共通レイアウト側の乱れか","実表示","ページを開いて確かめる","上から順に、最初に壊れた工程を一つだけ選びます。"]} mode="map" />
+SvelteKit は Web ページを組み立てる道具立てです。記事は `src/routes/blog/ai-dev/22-svelte/+page.md` のような Markdown に書きます。`/ai-guide` は `+page.svelte` です。`+page.md` は本文だと伝える名前です。mdsvex は Markdown を Svelte 部品へ変換する前処理で、これがないと本文として扱われません。幅や配色は `.svelte`、`.ts`、CSS が決めます。文字を直しても、行の長さや明暗は CSS で決まるため、スマホ表示は変わりません。
 
-## 表示の乱れは原稿か、共通レイアウトか
+<Plate22 />
 
-mdsvex は Markdown を Svelte コンポーネントとして扱えるようにする道具です。+page.md は SvelteKit で URL に対応するページを Markdown で書くためのファイルで、先頭に frontmatter として題名や日付などの情報を書きます。全記事で同じ乱れが出るなら、原稿を一つずつ直す前に共通レイアウトとスタイルを確認します。乱れが一篇だけなら、その原稿の見出しの書き方を見ます。共通部品を変えたときは、一番短い記事、見出しが長い記事、図のある記事を三つ選んで確かめます。範囲を先に絞ると、直したのに直らない手戻りを止められます。
+## 検査コマンドを一行に繋ぐと、はみ出しが起きる
 
-### 索引の並びは原稿の日付で決まる
-
-build-index.mjs はこのブログのために書いた自作のスクリプトで、対象の原稿を集めて index.generated.ts を作ります。index.generated.ts は生成物なので、手書きの内容を置かないようにします。並び順はファイルの保存日時ではなく、原稿に書いた日付で決まります。未来の日付を書くと一覧の先頭に回り込むため、公開日と並び順を別々に管理したい運用では別途設計が必要です。
-
-### check・lint・build は何を確かめる命令か
+Windows では npm（Node.js のパッケージ管理ツール）に、`package.json` の scripts に名前を定義した検査を頼みます。index は検索用の索引を作る工程、check は型や Props（部品に渡す値）の整合を確かめる工程、lint は表記規則の点検、build は本番用に `build/` へ書き出す工程です。PowerShell では `;` で命令を繋いで順に流します。
 
 ```powershell
-npm.cmd run index
-npm.cmd run check
-npm.cmd run lint
-npm.cmd run build
+npm run index; npm run check; npm run lint; npm run build
 ```
 
-| 命令  | 確かめること           | 出どころ | 落ちたら見る場所 |
-| ----- | ---------------------- | -------- | ---------------- |
-| index | 索引の生成             | 自作     | 原稿の日付       |
-| check | 型のつじつま           | ひな型   | 表示された行     |
-| lint  | 整形と規則             | ひな型   | 指摘された行     |
-| build | 配信できる形へのまとめ | ひな型   | 直前の工程       |
+`npm run` の後に書くのは scripts に付けた名前です。`npm run index check lint build` と空白で並べると、後ろの語は index への引数として渡され、四つの検査は意図どおりには動きません。この一行はコードブロックの中で自動改行されません。コードは打ち間違いを招かないよう折り返さない扱いが原則で、幅に関係なく横へ伸びます。はみ出すとページ全体が横に動き、見出しまでが画面外へ消えます。
 
-check は svelte-check で型のつじつまを、lint は ESLint などで書き方の規則を確かめます。build は画面の部品と原稿を実際に配信できる形へまとめる工程です。check が生成済みの索引を読むので、index を先に走らせます。前の工程が落ちたまま次を実行しても、原因は隠れたままです。
+## 明暗は端末の設定だけでは決まらない
 
-### Playwright で直ったと確かめる根拠を作る
+CSS の `prefers-color-scheme` は、ブラウザが「暗い配色が望ましい」と伝える仕組みです。ただしこれは OS の設定をブラウザがそのまま受け継ぐだけで決まるものではありません。ブラウザ側で配色を上書きする設定があるため、スマホの OS が暗くてもページは白く残ることがあります。逆に、サイトが独自に配色を切り替える仕組みを持っていれば、OS の設定と無関係に明暗が決まることもあります。白を前提に組んだ配色は、暗い環境では文字と背景の差が足りず屋外で読めなくなります。
 
-Playwright はブラウザを自動で操作して表示を確かめる道具です。手順は、開発サーバーを起動して一覧ページを開く、記事のリンクをたどって本文ページを開く、題名と日付が文字として残っていることを確かめる、の順です。見出しの余白が他の記事と同じ幅か、表が崩れていないかも一緒に見ます。色だけで状態を表さないようにすると、白黒表示でも判断できます。失敗したら、まずどの記事で崩れたかを特定し、共通レイアウト側と原稿側のどちらを直すかを選び直します。
+## 開発者ツールで幅と配色をその場で確かめる
+
+まず `npm run dev` で開発サーバーを起動し、`http://localhost:5173/ai-guide` を開きます。Playwright で確認する場合も同じ URL を使います。F12 で開発者ツールを開き、Ctrl+Shift+M で端末ツールバーに切り替えます。幅を 390 ピクセルにします。横スクロールバーが出たら、はみ出しがある証拠です。Esc でドロワーを開き、Rendering タブで `prefers-color-scheme` を light と dark に切り替えて見ます。Elements でコードブロックを選び、Styles パネルの `overflow-x` が `auto` か、`max-width` で行幅を抑えているかを確認します。
+
+## Playwright で同じ条件の画像を残す
+
+Playwright はブラウザを自動操作する道具で、幅と配色を指定して画像を撮れます。
+
+```powershell
+npx playwright screenshot --browser=chromium --viewport-size=390,844 --full-page --wait-for-timeout=1500 http://localhost:5173/ai-guide shot-light.png
+npx playwright screenshot --browser=chromium --viewport-size=390,844 --color-scheme=dark --full-page --wait-for-timeout=1500 http://localhost:5173/ai-guide shot-dark.png
+```
+
+`--viewport-size` は表示領域の幅と高さ、`--full-page` はページ全体を切り出す指定、`--wait-for-timeout` は読み込み待ちのミリ秒です。
 
 ## 出典（2026年12月18日確認）
 
 - [svelte.dev 1](https://svelte.dev/docs/kit/routing)
 - [github.com 2](https://github.com/pngwn/MDsveX)
 - [developers.cloudflare.com 3](https://developers.cloudflare.com/workers/framework-guides/web-apps/sveltekit/)
+- [playwright.dev / emulation](https://playwright.dev/docs/emulation)
