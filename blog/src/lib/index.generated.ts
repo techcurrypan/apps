@@ -429,12 +429,12 @@ export const allPosts: Post[] = [
 	{
 		"slug": "claude-to-codex/05-loop",
 		"series": "claude-to-codex",
-		"title": "Claude Code から Codex へ (5) 自動開発で、AI に渡す量を減らす",
+		"title": "Claude Code から Codex へ (5) 自動処理が終わった。ローカルLLMは本当に働いたか",
 		"date": "2026-12-15",
-		"summary": "ローカル LLM に任せる範囲と、失敗時に Codex が引き取る条件を決める。実行ログから入力とキャッシュの内訳を読む。",
+		"summary": "在庫数0の修正を題材に、モデルの呼び出し、案の採用、テスト合格を別々に確かめます。",
 		"icon": "",
 		"cover": "",
-		"minutes": 5,
+		"minutes": 3,
 		"tags": [
 			"ai",
 			"codex",
@@ -444,24 +444,9 @@ export const allPosts: Post[] = [
 	{
 		"slug": "claude-to-codex/04-local",
 		"series": "claude-to-codex",
-		"title": "Claude Code から Codex へ (4) GPU は 1 枚、使うモデルは 3 つ",
+		"title": "Claude Code から Codex へ (4) GPUは1枚。3つのモデルをどう切り替えるか",
 		"date": "2026-12-15",
-		"summary": "Open WebUI と Codex で同じ 3 台の Strata サーバーを使う。モデルを一つずつ入れ替える仕組みを実測値で試す。",
-		"icon": "",
-		"cover": "",
-		"minutes": 5,
-		"tags": [
-			"ai",
-			"codex",
-			"llm"
-		]
-	},
-	{
-		"slug": "claude-to-codex/03-tools",
-		"series": "claude-to-codex",
-		"title": "Claude Code から Codex へ (3) 道具をつなぎ、フックの働きを確かめる",
-		"date": "2026-12-15",
-		"summary": "Superpowers はどこから来たのか。プラグインの一覧とフックの実行内容を確認し、RTK を短い入力で試す。",
+		"summary": "Strataの待受とモデルの読み込みを分け、前のモデルを解放する自作のPythonコードを読みます。",
 		"icon": "",
 		"cover": "",
 		"minutes": 4,
@@ -472,11 +457,26 @@ export const allPosts: Post[] = [
 		]
 	},
 	{
+		"slug": "claude-to-codex/03-tools",
+		"series": "claude-to-codex",
+		"title": "Claude Code から Codex へ (3) 一覧にある道具が動かないとき、どこを見るか",
+		"date": "2026-12-15",
+		"summary": "プラグインの登録からフックの実行まで、何を確認すれば使われたと判断できるかを追います。",
+		"icon": "",
+		"cover": "",
+		"minutes": 3,
+		"tags": [
+			"ai",
+			"codex",
+			"llm"
+		]
+	},
+	{
 		"slug": "claude-to-codex/02-setup",
 		"series": "claude-to-codex",
-		"title": "Claude Code から Codex へ (2) Windows で起動し、作業規則を移す",
+		"title": "Claude Code から Codex へ (2) WindowsでCodexを起動し、作業ルールの読み込みを確かめる",
 		"date": "2026-12-15",
-		"summary": "PowerShell で Codex を起動して、共通の決まりとプロジェクト固有の決まりを分ける。Claude の会話から引き継ぐ内容も整理する。",
+		"summary": "PowerShellからの起動、ログイン、AGENTS.mdの置き場所を、ブログを例に確かめます。",
 		"icon": "",
 		"cover": "",
 		"minutes": 4,
@@ -489,9 +489,9 @@ export const allPosts: Post[] = [
 	{
 		"slug": "claude-to-codex/01-overview",
 		"series": "claude-to-codex",
-		"title": "Claude Code から Codex へ (1) 移行前と移行後を見比べる",
+		"title": "Claude Code から Codex へ (1) 同じフォルダーを開いても、会話の前提は引き継がれない",
 		"date": "2026-12-15",
-		"summary": "Claude Code で使っていた開発環境のどこが変わるか。指示を出す AI、PC に残すもの、利用枠の関係を図で見る。",
+		"summary": "「金曜に出荷」を「金曜に届く」と変えないために、移行時に残す情報を依頼文で比べます。",
 		"icon": "",
 		"cover": "",
 		"minutes": 4,

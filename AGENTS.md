@@ -2,6 +2,8 @@
 
 リポジトリの根から作業する場合も、blog/ は blog/AGENTS.md、devlearn/ は devlearn/AGENTS.md を最初に読む。両方を対象にする場合は作業を分け、各規則をそのディレクトリにだけ適用する。
 
+ブログの企画・執筆・レビューでは blog/EDITORIAL.md も必ず読み、依頼と採否判断に反映する。
+
 ## Codex のモデルと作業分担
 
 このリポジトリでは .codex/config.toml の GPT-6.3 Astra medium が通常の指示役。依頼、差分確認、編集、検査、報告を担当する。各プロジェクトの編集制限・評価基準・公開条件を守る。

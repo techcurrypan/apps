@@ -1,7 +1,7 @@
 ---
-title: 'Claude Code から Codex へ (4) GPU は 1 枚、使うモデルは 3 つ'
+title: 'Claude Code から Codex へ (4) GPUは1枚。3つのモデルをどう切り替えるか'
 date: '2026-12-15'
-summary: Open WebUI と Codex で同じ 3 台の Strata サーバーを使う。モデルを一つずつ入れ替える仕組みを実測値で試す。
+summary: Strataの待受とモデルの読み込みを分け、前のモデルを解放する自作のPythonコードを読みます。
 tags: ['ai', 'codex', 'llm']
 ---
 
@@ -9,35 +9,33 @@ tags: ['ai', 'codex', 'llm']
   import Diagram from '#lib/MigrationFigure.svelte';
 </script>
 
-**この回が終わると**、三つのモデルを選べるのに、GPU のメモリには一つしか載せない仕組みを説明できる。Claude Code で使った接続先を Codex からも呼べるようにする。
+RTX4070 SUPER の VRAM（GPUの作業メモリ）は 12282MiB です。Qwen4・Inkling・Flash-Next を同時に載せる余地はありません。だから Strata（モデルを待たせておくサーバー）を3つ立て、待受ポートを分けます。8080 が Qwen4、8082 が Inkling、8081 が Flash-Next。サーバーは3つ待受状態にできますが、実機では GPU に実際にロードされるのは1つだけです。
 
-まず下の図で Qwen4、次に Flash-Next を押してみてほしい。GPU が計算に使う専用メモリを VRAM と呼ぶ。この PC の容量は約 12 GiB。二つ目を載せる前に、一つ目の場所を空ける必要がある。
+## Open WebUIから人が聞く経路
 
-<Diagram kind="gpu" title="GPU の中身を切り替えてみる" caption="手元で測った GPU 全体の使用量を再現した図。待機中も画面表示などでメモリを使う。ボタンは読者の PC には接続しない。" />
+朝、記事本文の叩き台を作るときは、Open WebUI の画面で8080の Qwen4 を選び、質問を直接打ちます。人が画面越しに聞く経路で、入力してから返答が画面に出るまでの間、モデルがGPUへ載ります。資料を読み上げる用途でも同じ8080です。
 
-## 1. 二つの入口と三つの接続先を確認する
+## Codexから scripts/llm.cjs batch で送る経路
 
-ブラウザで自分が会話する入口は Open WebUI。Codex から依頼する入口は MCP だ。Codex から Open WebUI の画面を操作する必要はない。
+サンプル実装を書くときは、Codex が自作の Node スクリプト scripts/llm.cjs を batch 引数付きで呼び出し、8082 の Inkling に送ります。batch は依頼をまとめて1回で投げる方式で、結果はファイルとして受け取ります。人が画面を見ている必要がありません。その実装の第三者レビューは、8081 の Flash-Next へ別の呼び出しで投げます。
 
-<Diagram kind="join" title="どちらからも同じ Strata に届く" rows={[["ブラウザから","Open WebUI（3000）"],["Codex から","役割ごとの MCP"],["選んだ Strata サーバー","8080・8081・8082 のうち 1 台"]]} caption="3000 は画面の窓口。下の表の 8080〜8082 がモデルごとの窓口になる。" />
+## 待受・常駐・lazy_load・解放の意味
 
-| 役割           | MCP の登録名    | モデル     | ポート |
-| -------------- | --------------- | ---------- | ------ |
-| 長文の整理     | `local-llm`     | Qwen4      | 8080   |
-| コードの下書き | `local-coder`   | Flash-Next | 8081   |
-| 文章の下書き   | `local-inkling` | Inkling    | 8082   |
+待受は通信を受けられる状態、待受ポートは「どの番地で質問を受けるか」の番号、常駐はモデルをGPUに載せっぱなしにすること、lazy_load は「質問が来るまで載せない」設定、解放は載せたモデルをGPUから下ろすことです。lazy_load を選んでおけば、使っていない2つは VRAM を空けたままにできます。
+
+## 経路が分かれていても排他はできない
+
+Open WebUI で人が8080に聞きながら、Codex が8082へ batch を投げると、GPUには2つ目のモデルを載せようとする状況が起きます。重なりを避ける判断は呼び出し側の仕事で、gpu.lock は自作バッチ間だけで有効です。
 
 ここからは[Strata の準備](/blog/local-llm/09-strata-build)、[モデルの切り替え](/blog/local-llm/14-switch)、[Open WebUI の導入](/blog/local-llm/15-openwebui)を済ませた Windows 環境を使う。以下のファイル名はこの PC の例だ。
 
-## 2. サーバーだけを先に起動する
-
-以前の個別起動用バッチには、起動と同時にモデルを読み込むものがあった。三つまとめて起動する前に、それぞれの設定を見直す。手元の Strata で使った Inkling 用 JSON の抜粋がこれだ。モデルの場所など、ほかの設定は残す。
+## Inklingを読み込む前に、ほかのモデルにメモリを空けてもらう
 
 ```json
 {
 	"port": 8082,
 	"lazy_load": true,
-	"before_load": ["python.exe", "H:/AI/launch/release.py", "8082"],
+	"before_load": ["python.exe", "<作業フォルダー>/release.py", "8082"],
 	"before_load_strict": true,
 	"before_load_timeout_s": 265,
 	"min_free_vram_mib": 8000
@@ -91,28 +89,4 @@ Get-NetTCPConnection -State Listen -LocalPort 8082 |
   ForEach-Object { Get-Process -Id $_.OwningProcess }
 ```
 
-## 3. ブラウザと Codex を別々に試す
-
-[手元の Open WebUI](http://localhost:3000/) で管理者の接続設定を開き、OpenAI 互換の接続として `http://127.0.0.1:8080/v1` を登録する。8081、8082 も同様に保存し、チャットの候補に三つ出るかを見る。これは同じ Windows 上で直接動かす場合のアドレスだ。
-
-Codex には以前の [MCP の取り次ぎプログラム](/blog/local-llm/12-claude-code)を登録する。`uv` が使える環境で、`~/.codex/config.toml` に追加する一つ分の例を示す。既に同じ名前があれば重複させない。
-
-```toml
-[mcp_servers.local-coder]
-command = "uv"
-args = ["run", "--no-project", "--python", "3.11", "H:/AI/mcp/local_llm_mcp.py"]
-
-[mcp_servers.local-coder.env]
-LOCAL_LLM_BASE_URL = "http://127.0.0.1:8081/v1"
-LOCAL_LLM_NAME = "local-coder"
-```
-
-表に合わせて二つの見出しの登録名、URL のポート、`LOCAL_LLM_NAME` を変えて残りを追加する。Codex を再起動し、`/mcp` で登録を確認する。
-
-## 4. 一件ずつ送る
-
-ブラウザの一覧で三つ見えたところで、まだ回答の確認は済んでいない。モデルを選んで短い質問を送り、応答を待ってから次に移る。Codex 側でも「local-coder の local_status だけを確認して」と頼む。この環境の `local_status` は短い推論を行うので、確認だけでもモデルが入れ替わる。
-
-手元の切り替え試験では Qwen4 が約 50 秒、Flash-Next が約 4 分、Inkling が約 70 秒、再び Qwen4 が約 95 秒かかった。これはブラウザの表示速度ではなく、読み込みを含む待ち時間だ。短い作業を交互に頼むと、この待ち時間を何度も払う。そこで[次回は依頼する仕事の大きさを決める](/blog/claude-to-codex/05-loop)。
-
-公式資料（2026年12月15日確認）　[Open WebUI の接続設定](https://docs.openwebui.com/getting-started/quick-start/connect-a-provider/)・[Codex の MCP 設定](https://developers.openai.com/codex/mcp/)
+公式資料（2026年12月18日確認）　[Strata](https://github.com/saatvik-viniak/Strata)、[Open WebUI](https://docs.openwebui.com/getting-started/quick-start/connect-a-provider/)、[MCP](https://developers.openai.com/codex/mcp/)

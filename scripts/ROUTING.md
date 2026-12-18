@@ -5,6 +5,10 @@
 - logs/llm/TURN の draft は未検証。内容を確認し、必要な箇所だけ編集・検査する。retry は同じ id・kind・target で不足部分だけ再依頼。handoff は未解決箇所を引き取る。途中停止時の remaining は未処理。ツールが拒否した操作を分割・別コマンドで迂回しない。手順は scripts/ROUTING.md。依頼中は `node H:/git/apps/scripts/llm.cjs report TURN` で確認する。
 <!-- details -->
 
+## ブログの依頼と採否
+
+blog/AGENTS.md と blog/EDITORIAL.md に従う。担当ごとに読者の疑問、検証済みの根拠、今回の合格条件を渡す。通信成功や必須語の一致だけでは採用しない。レビューでは説明不足・実機との矛盾・他記事と同じ型の反復を具体的に指摘させる。
+
 ## 利用方法
 
 リポジトリ直下の Codex CLI で /hooks を開き、PreToolUse と Stop のコマンドが `node "H:/git/apps/scripts/llm.cjs" hook` であることを確認し、この2件を信頼する。ユーザー設定や devlearn の保護フックは変えない。プロジェクト外のセッションや、フック未承認・無効時は自動処理されない。
