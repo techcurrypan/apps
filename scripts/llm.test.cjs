@@ -4,6 +4,7 @@ const test = require("node:test"),
   path = require("node:path");
 const {
   summarize,
+  sampling,
   thresholds,
   targets,
   route,
@@ -11,6 +12,11 @@ const {
   hook,
   report,
 } = require("./llm.cjs");
+test("sampling", () => {
+  assert.deepStrictEqual(sampling(8080), { temperature: 1, top_p: 0.95, top_k: 20 });
+  assert.deepStrictEqual(sampling(8081), { temperature: 0.2 });
+  assert.deepStrictEqual(sampling(8082), { temperature: 0.2 });
+});
 const record = {
   turn_id: "turn1",
   response_id: "r",
@@ -213,8 +219,13 @@ test("status failure never counts as an inference job", async (t) => {
     required: ["pass"],
   };
   const [result] = await run(dir, "turn1", [job], async () => {
-    throw Error("offline");
+    throw Object.assign(Error("private"), { code: "EACCES" });
   });
   assert.equal(result.state, "handoff");
+  assert.equal(result.error, "EACCES");
+  const flow = require("./local-first.cjs");
+  const out = await flow(dir, "turn1", { ...job, kind: "summary" }, async () => [result]);
+  assert.match(out.issue, /status.*EACCES/);
+  assert.equal(out.steps[0].reason, "status");
   assert.equal(report(dir, "turn1").local["8080"].calls, 0);
 });

@@ -127,6 +127,20 @@ function route(kind) {
   if (kind === "review") return 8081;
   throw Error("Unsupported kind");
 }
+function sampling(port) {
+  if (port === 8080) return { temperature: 1, top_p: 0.95, top_k: 20 };
+  if (port === 8081 || port === 8082) return { temperature: 0.2 };
+  throw new Error(`unsupported port: ${port}`);
+}
+
+function failure(e) {
+  if (e instanceof SyntaxError) return "invalid_json";
+  const code = e && e.code;
+  if (["EACCES", "EPERM", "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT"].includes(code)) {
+    return code;
+  }
+  return /^HTTP [1-5]\d{2}$/.test(e?.message) ? e.message : "unknown";
+}
 function local(port, prompt, limit) {
   return new Promise((resolve, reject) => {
     const req = http.request(
@@ -165,7 +179,7 @@ function local(port, prompt, limit) {
       },
     );
     req.setTimeout(1800000, () =>
-      req.destroy(Error("No response for 30 minutes")),
+      req.destroy(Object.assign(Error("Timeout"), { code: "ETIMEDOUT" })),
     );
     req.on("error", reject);
     req.end(
@@ -173,7 +187,7 @@ function local(port, prompt, limit) {
         model: "strata",
         messages: [{ role: "user", content: prompt }],
         max_tokens: limit,
-        temperature: 0.2,
+        ...sampling(port),
         stream: false,
       }),
     );
@@ -192,8 +206,9 @@ function validate(job) {
   )
     throw Error("Provide a short prompt and required nonempty strings");
   const target = rel(job.target);
-  if (!target.startsWith("blog/") && !target.startsWith("devlearn/"))
-    throw Error("Only blog/ or devlearn/ targets");
+  if (!target.startsWith("blog/") && !target.startsWith("devlearn/") &&
+      !["scripts/local-first.cjs", "scripts/local-first.test.cjs"].includes(target))
+    throw Error("Only blog/ or devlearn/ targets or local-first implementation and tests");
   if (
     (job.kind === "article" && !target.endsWith(".md")) ||
     (["code", "test"].includes(job.kind) && target.endsWith(".md"))
@@ -215,6 +230,7 @@ async function run(dir, turn, jobs, call = local) {
     const history = read(db, []),
       results = [];
     let active = null;
+    let statusError;
     const planned = [...history];
     const ready = queue.map((job) => {
       const { id, kind, target } = job,
@@ -247,13 +263,15 @@ async function run(dir, turn, jobs, call = local) {
         try {
           const s = await call(port, "Reply OK only.", 8);
           status.ok = !!s.text || s.finish === "length";
-          if (!status.ok) throw Error("unavailable");
+          if (!status.ok) statusError = "empty";
           status.input = s.input;
           status.output = s.output;
-          active = port;
-        } catch {
+          if (status.ok) active = port;
+        } catch (e) {
+          statusError = failure(e);
           status.ok = false;
         }
+        if (!status.ok) status.error = statusError;
         write(db, history);
       }
       const row = {
@@ -271,17 +289,23 @@ async function run(dir, turn, jobs, call = local) {
       if (active === port) {
         try {
           answer = await call(port, job.prompt, 4096);
-        } catch {
+        } catch (e) {
           row.reason = "transport";
+          row.error = failure(e);
         }
-      } else row.reason = "status";
+      } else {
+        row.reason = "status";
+        row.error = statusError;
+      }
       if (answer) {
         row.input = answer.input;
         row.output = answer.output;
         const text = answer.text.trim();
         const missing = job.required.filter((s) => !text.includes(s));
-        if (!text) row.reason = "empty";
-        else if (answer.finish !== "stop") row.reason = "incomplete";
+        if (!text) {
+          row.reason = "empty";
+          if (answer.finish === "length") row.error = "length";
+        } else if (answer.finish !== "stop") row.reason = "incomplete";
         else if (missing.length) row.reason = "missing";
         row.missing = missing.length;
         if (text) {
@@ -511,16 +535,16 @@ function hook(input, dir = base) {
     output.permissionDecisionReason =
       "Local draft required before writing: " +
       pending.slice(0, 4).join(", ") +
-      ". Run node H:/git/apps/scripts/llm.cjs batch " +
+      ". Run node H:/git/apps/scripts/llm.cjs flow " +
       turn +
-      " with JSON on stdin per AGENTS.md, inspect draft or handoff and retry.";
+      " with one JSON job per scripts/ROUTING.md. If already started, resume only the failed step via batch.";
   } else if (!old.at || levels.length || old.budget?.state !== meter.state) {
     output.additionalContext =
       "Budget " +
       meter.state +
       ". Turn " +
       turn +
-      ". Use scripts/local-batch.ps1 before substantial blog/devlearn edits (see root AGENTS.md)." +
+      ". Use node H:/git/apps/scripts/llm.cjs flow " + turn + " with a single JSON job before substantial edits. Inspect concise results first." +
       (levels.length
         ? " Measured uncached input + output " +
           now.total +
@@ -584,6 +608,14 @@ async function main([mode, turn, file]) {
     if (!fs.existsSync(path.join(base, turn))) throw Error("No such turn");
     return report(base, turn);
   }
+  if (mode === "flow") {
+    key(turn);
+    const spec = JSON.parse(fs.readFileSync(file || 0, "utf8").replace(/^\uFEFF/, ""));
+    validate(spec);
+    const result = await require("./local-first.cjs")(base, turn, spec, run);
+    if (result.state !== "reviewed") process.exitCode = 2;
+    return result;
+  }
   if (mode === "batch") {
     const jobs = JSON.parse(
       fs.readFileSync(file || 0, "utf8").replace(/^\uFEFF/, ""),
@@ -596,9 +628,10 @@ async function main([mode, turn, file]) {
       remaining: jobs.length - rows.length,
     };
   }
-  throw Error("Use hook, batch TURN [file] or report [TURN [transcript]]");
+  throw Error("Use hook, flow TURN [file], batch TURN [file] or report [TURN [transcript]]");
 }
 module.exports = {
+  sampling,
   assemble,
   budget,
   summarize,
