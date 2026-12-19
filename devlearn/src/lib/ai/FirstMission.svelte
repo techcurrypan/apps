@@ -8,7 +8,11 @@
 
 	const tabs = ['見る', '試す', 'やってみる', '思い出す'];
 	const history = ['道の候補を探す', '人が書いた知識を使う', '大量の例から特徴を学ぶ'];
-	const steps = ['荷物を数える', '似た日を探す', '出発できるか確かめる'];
+	const steps = [
+		'AI が過去の記録から台数を予測する',
+		'人が箱を積んで台数を確かめる',
+		'運転手が道を確かめる'
+	];
 	const hints = {
 		estimate:
 			'このAIは箱数が最も近い日の台数を使います。4箱にいちばん近いのは5箱の日です。記録を見直しましょう。',
@@ -38,18 +42,25 @@
 		depth = $state(0),
 		detail = $state(false);
 	const d = $derived(dispatch(boxes));
+	const loads = $derived(Array.from({ length: d.required }, (_, i) => Math.min(4, boxes - i * 4)));
+	const forecast = $derived(
+		`${boxes}箱に一番近い記録は${d.sample}箱。その日は${d.estimate}台なので、AI は${d.estimate}台と答えます。`
+	);
+	const loading = $derived(
+		loads.map((n, i) => `${i + 1}台目に${n}箱`).join('、') + `。合計${d.required}台で運べます。`
+	);
 	const narration = $derived(
 		!started
-			? '出発前です。荷物の数と過去の記録を比べます。'
+			? '「再生」で、AI の答えを人が確かめる様子を見てみましょう。'
 			: phase === 0
-				? '倉庫にある荷物は' + boxes + '箱です。'
+				? forecast
 				: phase === 1
-					? d.sample + '箱の日がいちばん近く、予測は' + d.estimate + '台です。'
+					? loading
 					: position < 1
-						? '経路を確認中です。代表の1台を動かします。'
+						? '道の様子を見ましょう。図では先頭の1台だけが走ります。'
 						: closed
-							? '通行止めです。車を止めて別の道を確認します。'
-							: '道は通れます。代表の1台が届け先に着きました。'
+							? '通行止めです。箱の数だけでは道が通れるか分かりません。'
+							: '届け先に着きました。道が通れるかを確かめたのは運転手です。'
 	);
 	let frame = 0;
 	let elapsed = 0;
@@ -69,7 +80,7 @@
 			document.querySelector('.mission .canvas')?.scrollIntoView({ block: 'start' });
 		}
 		pause();
-		if (from !== undefined || position >= 1) elapsed = (from ?? 0) * 1400;
+		if (from !== undefined || position >= 1) elapsed = (from ?? 0) * 2500;
 		started = true;
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
 			phase = from ?? 2;
@@ -81,8 +92,8 @@
 		function tick(t: number) {
 			elapsed += Math.max(0, t - last) * speed;
 			last = t;
-			phase = Math.min(2, Math.floor(elapsed / 1400));
-			position = Math.min(1, Math.max(0, (elapsed - 2800) / 3200));
+			phase = Math.min(2, Math.floor(elapsed / 2500));
+			position = Math.min(1, Math.max(0, (elapsed - 5000) / 3200));
 			if (position === 1) playing = false;
 			else frame = requestAnimationFrame(tick);
 		}
@@ -92,12 +103,12 @@
 		reset();
 		tab = n;
 		document.querySelector('.mission .heading')?.scrollIntoView({ block: 'start' });
-		if (n === 2) {
+		if (n === 2 || n === 3) {
 			boxes = 4;
 			closed = true;
 		}
 		if (n === 1 || n === 0) {
-			boxes = 7;
+			boxes = n === 1 ? 4 : 7;
 			closed = false;
 		}
 	}
@@ -189,60 +200,95 @@
 					</div>
 				</section>
 				<section class="log">
-					<h3>配車の記録 <small>練習用の架空データ</small></h3>
+					<h3>これまでに運んだ日の記録 <small>練習用の例</small></h3>
 					<div class="records">
 						{#each records as r (r.boxes)}<div
-								class:match={((started && phase >= 1) || tab === 1) && r.boxes === d.sample}
+								class:match={(started || tab < 2) && r.boxes === d.sample}
 							>
 								{r.boxes}箱 <span>→</span>
 								{r.trucks}台
+								<small
+									>{boxes === r.boxes
+										? '今日と同じ'
+										: `今日と${Math.abs(r.boxes - boxes)}箱差`}</small
+								>
 							</div>{/each}
 					</div>
 				</section>
 			</div>
 			<section class="lesson" aria-label={tabs[tab]}>
 				{#if tab === 0}
-					<div class="kicker">運送屋からの相談</div>
-					<h2>配車を全部、<br />AI に任せていい？</h2>
-					<p>明日の荷物は7箱です。何台の車を用意すればよいでしょうか。</p>
+					<div class="kicker">みなと町の運送屋で、車を手配する仕事です</div>
+					<h2>7箱を運ぶには、<br />トラックは何台いる？</h2>
+					<p>
+						トラックは1台に4箱まで積めます。あなたなら、1台目に4箱、2台目に残りの3箱を積めば、<strong
+							>2台で運べる</strong
+						>と分かります。
+					</p>
 					<p>
 						<strong>AI（人工知能）</strong
-						>とは、予測や判断など、人が頭を使ってする仕事をコンピューターにさせる技術です。
+						>は、人がしている予測や判断をコンピューターにさせる技術です。予測とは、分かっていることから答えを見積もることです。
 					</p>
-					<p>ここでは、過去の記録から台数を予測します。出発してよいかは別に確かめます。</p>
 					<div class="vocab">
-						<h3>先に知っておく言葉</h3>
-						<dl>
-							<dt>配車</dt>
-							<dd>使う車を決めて手配すること。</dd>
-							<dt>予測</dt>
-							<dd>まだ分からないことを見積もること。</dd>
-						</dl>
+						<h3>今回の AI は、どう答える？</h3>
+						<p>
+							AI
+							に教えたのは「何箱運ぶのに何台使ったか」だけです。1台に何箱積めるかは教えていません。
+						</p>
+						<p>記録にあるのは2箱、5箱、10箱の日です。7箱に一番近いのは<strong>5箱</strong>です。</p>
+						<p>
+							「5箱の日は2台だった。今日も<strong>2台</strong>だろう」。似た例を探すのは、AI
+							が予測する方法の一つです。
+						</p>
 					</div>
-					<h3>動きを追ってみよう</h3>
+					<h3>同じ「2台」でも、理由が違います</h3>
 					{#each steps as step, i (step)}
 						<button class="beat" class:active={started && phase === i} onclick={() => play(i)}
 							><b>{i + 1}</b>{step}<span>▷</span></button
 						>
 					{/each}
-					<button class="next" onclick={() => select(1)}>自分で試す <span>→</span></button>
+					<button class="next" onclick={() => select(1)}
+						>4箱ならどうなる？ 試してみる <span>→</span></button
+					>
 				{:else if tab === 1}
-					<div class="kicker">配車の実験</div>
-					<h2>箱数を変えてみよう</h2>
+					<div class="kicker">実験 1 / 台数を決める</div>
+					<h2>4箱と5箱を比べよう</h2>
 					<p>
-						このAIは、箱数がいちばん近い日の台数を答えます。どの車も同じ大きさで、1台に4箱まで積めます。
+						つまみを4箱と5箱の間で動かしてください。AI
+						の答えと、実際に積んだときの台数のどちらが変わりますか？
 					</p>
 					<label for="boxes">荷物の数 <strong>{boxes} 箱</strong></label>
 					<input id="boxes" type="range" min="1" max="12" bind:value={boxes} oninput={reset} />
 					<div class="pair">
-						<div>AI の予測<strong>{d.estimate} 台</strong></div>
-						<div>必要な最少台数<strong>{d.required} 台</strong></div>
+						<div>AI の予測<strong>{d.estimate} 台</strong>似た日の記録から</div>
+						<div>実際に必要な数<strong>{d.required} 台</strong>1台に4箱ずつ</div>
+					</div>
+					<div class="cargo" aria-label="荷物の積み分け">
+						{#each Array(d.estimate).keys() as i (i)}
+							<div class:unused={!loads[i]}>
+								{i + 1}台目
+								<span aria-hidden="true"
+									>{#each [1, 2, 3, 4] as slot (slot)}<i class:full={slot <= (loads[i] ?? 0)}
+										></i>{/each}</span
+								>
+								<strong>{loads[i] ? loads[i] + '箱' : '空のまま'}</strong>
+							</div>
+						{/each}
 					</div>
 					<p aria-live="polite">
-						{d.sample}箱の日を参考にしました。{d.estimate === d.required
-							? '今回は計算と一致します。'
-							: 'このままだと車が1台余ります。記録が近くても答えが合うとは限りません。'}
+						{forecast}
+						{loading}
+						<strong
+							>{d.estimate === d.required
+								? '今回は台数が一致しました。'
+								: '予測どおりに車を用意すると、1台余ります。'}</strong
+						>
 					</p>
+					<p>
+						この AI
+						が見ているのは過去の記録だけです。「4箱まで積める」という決まりが分かっているなら、台数は計算で確かめられます。
+					</p>
+					<h3>実験 2 / 道が通れなくなったら？</h3>
 					<label class="closure"
 						><input type="checkbox" bind:checked={closed} onchange={reset} /> 道路を通行止めにする</label
 					>
@@ -255,16 +301,21 @@
 							play();
 						}}>4箱で通行止めを再現する</button
 					>
-					<p>道を閉じても、予測は変わりません。AI に伝えたのは箱数だけだからです。</p>
+					<p>
+						同じ箱数で道だけを変えても、AI
+						の答えは同じです。道路の情報を渡していないので、出発できるかまでは分かりません。
+					</p>
+					<p>車を手配する人を「配車係」といいます。次はあなたが配車係に結果を伝えてください。</p>
 					<button class="next" onclick={() => select(2)}>配車係に答える <span>→</span></button>
 				{:else if tab === 2}
-					<div class="kicker">街の仕事 / 期待を整理する</div>
-					<h2>4箱を届ける日の判断</h2>
+					<div class="kicker">みなと町の仕事</div>
+					<h2>運送屋にどう伝える？</h2>
 					<p>
-						1台に4箱まで積めます。いつもの道は通行止めです。配車係にどこまで任せてよいか伝えましょう。
+						今日は<strong>4箱</strong
+						>。トラックは1台に4箱まで積めます。いつもの道は通行止めです。車を手配する人を「配車係」といいます。配車係の質問に答えましょう。
 					</p>
 					<fieldset>
-						<legend>記録を参考にする AI の予測は？</legend>
+						<legend>① 箱数が一番近い日の記録を使うと、AI は何台と答える？</legend>
 						{#each [1, 2, 3] as n (n)}<button
 								aria-pressed={predicted === n}
 								onclick={() => {
@@ -274,7 +325,7 @@
 							>{/each}
 					</fieldset>
 					<fieldset>
-						<legend>一度で運べる最少台数は？</legend>
+						<legend>② 車を余らせず、一度で運ぶなら何台？</legend>
 						{#each [1, 2, 3] as n (n)}<button
 								aria-pressed={trucks === n}
 								onclick={() => {
@@ -284,7 +335,7 @@
 							>{/each}
 					</fieldset>
 					<fieldset>
-						<legend>次に何をする？</legend>
+						<legend>③ 台数を決めた後、運転手はどうする？</legend>
 						<button
 							aria-pressed={decision === 'go'}
 							onclick={() => {
@@ -300,12 +351,24 @@
 							}}>別の道を確認</button
 						>
 					</fieldset>
-					<h3>AI の歩みを振り返る</h3>
-					<p>
-						初めは道の候補を探す研究が注目されました。次に専門家の知識を規則にし、その後は大量の例から特徴を学ぶ方法が発展しました。今でも組み合わせて使います。
-					</p>
+					<h3>記録から予測する以外にも AI はある？</h3>
+					<p>あります。配送の仕事を例に、AI の研究が特に盛んだった3つの時期をたどります。</p>
+					<ol class="eras">
+						<li>
+							<strong>道を探す。</strong>地図で曲がり角を一つずつたどり、届け先に着く道を探します。
+						</li>
+						<li>
+							<strong>人が教えた決まりを使う。</strong
+							>「冷たいまま運ぶ荷物なら、冷蔵車を選ぶ」といった専門家の知識を使います。
+						</li>
+						<li>
+							<strong>多くの例から学ぶ。</strong
+							>例えば大量の配送記録から、どんな日に遅れやすいかを学びます。
+						</li>
+					</ol>
+					<p>これは注目された順番です。今も3つの方法を組み合わせて使えます。</p>
 					<fieldset>
-						<legend>3度のブームを、古い順に選ぼう</legend>
+						<legend>④ 注目された順に、3つ選びましょう。もう一度押すと選択を取り消せます。</legend>
 						{#each [2, 0, 1] as n (n)}<button
 								class="history"
 								aria-pressed={timeline.includes(n)}
@@ -326,14 +389,16 @@
 					{/if}
 				{:else}
 					<div class="kicker">思い出す</div>
-					<h2>予測が当たれば、出発していい？</h2>
-					<p>配車係に、AI に任せる仕事と、人が確かめることを一つずつ説明してみましょう。</p>
+					<h2>なぜ4箱なのに、AI は2台と答えた？</h2>
+					<p>
+						「何を手がかりにしたか」「何を知らなかったか」の順に、自分の言葉で説明してみましょう。
+					</p>
 					<button class="try" onclick={() => (reveal = !reveal)}
 						>{reveal ? '答えを隠す' : '答えの例を確認する'}</button
 					>
 					{#if reveal}<p class="note">
 							AI
-							は似た日の記録から台数を見積もります。荷物が積めるかは計算し、道路の安全は最新の情報で人が確認します。
+							は、4箱に一番近い5箱の日に2台使った記録をまねました。でも、1台に4箱積めることは知りません。実際は1台で足ります。道が通れるかは運転手が別に確認します。
 						</p>{/if}
 					<h3>みなと町で使う</h3>
 					<p>
@@ -474,9 +539,7 @@
 	h1,
 	h2,
 	h3,
-	p,
-	dl,
-	dd {
+	p {
 		margin: 0;
 		color: inherit;
 	}
@@ -696,15 +759,51 @@
 		border-radius: 10px;
 		font-size: 15px;
 	}
-	dl {
-		display: grid;
-		grid-template-columns: 3em auto;
-		gap: 4px;
-		margin-top: 6px;
+	.records small {
+		display: block;
+		margin: 2px 0 0;
+		font-size: 12px;
 	}
-	dt {
-		font-weight: 700;
-		color: var(--sea);
+	.cargo {
+		display: grid;
+		gap: 8px;
+		margin-top: 14px;
+	}
+	.cargo div {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		font-size: 14px;
+		gap: 4px;
+	}
+	.cargo span {
+		display: flex;
+		gap: 4px;
+	}
+	.cargo i {
+		width: clamp(20px, 2vw, 30px);
+		aspect-ratio: 1;
+		border: 1px dashed #798c86;
+		border-radius: 4px;
+		background: #f3f7f5;
+	}
+	.cargo i.full {
+		background: linear-gradient(90deg, #ffc27b 39%, #fff0c3 39% 61%, #ffc27b 61%);
+		border: 1px solid #ad5b13;
+		box-shadow: inset 0 -5px #b9692129;
+	}
+	.cargo strong {
+		min-width: 4em;
+		text-align: right;
+	}
+	.unused strong {
+		color: #934410;
+	}
+	.eras {
+		padding-left: 1.4em;
+	}
+	.eras li {
+		margin: 10px 0;
 	}
 	.beat,
 	.next,
