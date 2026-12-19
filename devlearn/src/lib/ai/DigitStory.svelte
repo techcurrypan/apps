@@ -1,458 +1,491 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
-	import { examples, unknown, train, predict } from './digits';
-
+	import { onMount } from 'svelte';
+	import ScanScene from './ScanScene.svelte';
+	import { examples, train, predict, unknown } from './digits';
+	let { practice }: { practice: () => void } = $props();
+	const thick = '00100011100110001010011100111000100'.split('').map(Number);
+	const extra = '00100011100101001010010100111000100'.split('').map(Number);
 	const model = train(examples);
-	const { label, distances } = predict(model, unknown);
-	const labels = [0, 1] as const;
-	const answer =
-		label === null
-			? '同じだけずれているので、答えを保留します。'
-			: 'ずれが小さいのは「' + label + '」です。この絵を「' + label + '」と予測します。';
+	const revised = train([...examples, { label: 0, pixels: extra }]);
+	const first = predict(model, unknown),
+		miss = predict(model, thick),
+		fixed = predict(revised, thick);
+	const fmt = (n: number) => String(Number(n.toFixed(2)));
 	const steps = [
-		['0を学ぶ', '「0」の見本を重ねます。両方が塗られたマスは濃く、片方だけなら薄くなります。'],
 		[
-			'1を学ぶ',
-			'「1」も同じ位置のマスを比べます。こうして覚えた二つの形が、見分ける手がかりです。'
+			'課題',
+			'100枚の申込書を名簿に写す',
+			'手書きの電話番号を一桁ずつ読んで入力するのは大変です。どの部分をコンピューターに任せられるでしょうか。',
+			'今回は、字を見て数字を見分ける仕事に注目します。'
 		],
 		[
-			'比べる',
-			'初めて見る絵と覚えた形を、同じ位置のマスごとに比べます。ずれが小さいほど似ています。'
+			'切り出し',
+			'紙を画像にする',
+			'申込書をスキャンします。電話番号の欄から、先頭の一文字を切り出します。',
+			'切り出したのは線の形が写った画像です。まだ何の数字かは判定していません。'
 		],
-		['答える', answer]
+		[
+			'マス目',
+			'線の形を数で表す',
+			'画像を横5列、縦7行に区切ります。各マスの中心に線があれば1、なければ0と記録します。こうすると、絵を35個の数で表せます。',
+			'ここでの1は「線がある」という印です。読み取った答えではありません。'
+		],
+		[
+			'学習',
+			'正解つきの見本から学ぶ',
+			'申込書の字はいったん脇に置きます。別に用意した0と1の見本を、同じ数字どうしで重ねます。2枚とも線があれば濃く、1枚だけなら薄くなります。',
+			'見本から平均の形を作るのが、今回の「学習」です。できた2つの形をまとめて「モデル」と呼びます。'
+		],
+		[
+			'比較',
+			'最初の一文字に戻ろう',
+			'申込書の字を、学習した2つの形と比べます。同じ位置のマスの濃さが違うほど「ずれ」が大きくなります。',
+			'上の行から順に違いを足していきます。棒が短いのはどちらでしょう。'
+		],
+		[
+			'判定',
+			'どちらの形に近い？',
+			'0と1のうち、ずれが小さいほうを名簿に入れる候補にします。このように、学習したモデルを使って新しい入力に答えを出すことを「推論」といいます。',
+			'ずれは形の違いを表す数です。正解する確率ではありません。'
+		],
+		[
+			'誤読',
+			'太いペンで書いたら？',
+			'別の人が書いた数字を試します。本人に確認した正解は0です。線が太く、真ん中の空白がほとんどつぶれています。',
+			'今のモデルが選べるのは0と1だけです。自動で登録する前に、人が原本と照らし合わせる理由がここにあります。'
+		],
+		[
+			'改善',
+			'別の見本を加えて学び直す',
+			'太い線の0をもう1枚、見本に加えます。0の平均の形を作り直し、さっき読み間違えた字をもう一度判定します。',
+			'直ったのはこの1件です。ほかの人の字でも試し、以前は読めた1を間違えないかも確かめましょう。'
+		]
 	];
-	const duration = 3000;
-	let speed = $state(0.5);
-	let step = $state(-1);
-	let fraction = $state(0);
-	let running = $state(false);
-	let frame = 0;
-	const finished = $derived(step === steps.length - 1 && fraction === 1);
-	const scanned = $derived(Math.min(1, fraction * 1.25));
-
-	function pause() {
-		cancelAnimationFrame(frame);
-		running = false;
+	let step = $state(0),
+		progress = $state(0),
+		playing = $state(false),
+		speed = $state(1);
+	let reduced = $state(false);
+	const phase = (a: number, b: number) => Math.min(1, Math.max(0, (progress - a) / (b - a)));
+	const input = $derived(step >= 6 ? thick : unknown);
+	const shapes = $derived(step === 7 ? revised : model);
+	const result = $derived(step === 7 ? fixed : step === 6 ? miss : first);
+	const moving = $derived(
+		step === 4 ? phase(0, 0.9) : step === 7 ? phase(0.42, 0.82) : phase(0.06, 0.72)
+	);
+	const rows = $derived(Math.min(7, Math.floor(moving * 8)));
+	const reveal = $derived(step >= 5 && progress >= 0.84);
+	const caption = $derived(
+		step === 3
+			? progress < 0.5
+				? '同じ正解の見本を重ねます'
+				: '濃いマスほど、よく線が通る場所です'
+			: step === 4
+				? '比べた行　' + rows + ' / 7'
+				: reveal
+					? (step === 6
+							? '読み間違い　'
+							: step === 7
+								? '学習し直した結果　'
+								: '名簿に入れる候補　') + result.label
+					: step === 7 && progress < 0.42
+						? '新しい見本から、0の形を更新します'
+						: step >= 5
+							? '2つのずれを比べます'
+							: steps[step][1]
+	);
+	let last = 0;
+	let stage: HTMLDivElement;
+	function go(i: number, focusScene = true) {
+		if (focusScene && stage.getBoundingClientRect().top < 0)
+			stage.scrollIntoView({ block: 'start' });
+		step = i;
+		progress = reduced ? 1 : 0;
+		playing = !reduced;
+		last = 0;
 	}
-	onDestroy(() => {
-		if (frame) pause();
+	function toggle() {
+		if (progress >= 1) progress = 0;
+		playing = !playing;
+		last = 0;
+	}
+	onMount(() => {
+		reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		go(0, false);
 	});
-
-	function play(index?: number) {
-		pause();
-		if (index !== undefined || step < 0 || finished) {
-			step = index ?? 0;
-			fraction = 0;
-		} else if (fraction === 1) {
-			step++;
-			fraction = 0;
+	$effect(() => {
+		if (!playing) return;
+		let id: number;
+		function tick(t: number) {
+			if (last) progress = Math.min(1, progress + (Math.min(100, t - last) * speed) / 6100);
+			last = t;
+			if (progress >= 1) playing = false;
+			else id = requestAnimationFrame(tick);
 		}
-		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-			fraction = 1;
-			return;
-		}
-		running = true;
-		let last = performance.now();
-		function tick(now: number) {
-			fraction = Math.min(1, fraction + (Math.max(0, now - last) * speed) / duration);
-			last = now;
-			if (finished) {
-				running = false;
-				return;
-			}
-			if (fraction === 1) {
-				step++;
-				fraction = 0;
-			}
-			frame = requestAnimationFrame(tick);
-		}
-		frame = requestAnimationFrame(tick);
-	}
+		id = requestAnimationFrame(tick);
+		return () => cancelAnimationFrame(id);
+	});
 </script>
 
-{#snippet digit(pixels: number[], name: string, sweep = false)}
-	<svg viewBox="0 0 54 74" role="img" aria-label={name}>
+{#snippet tile(pixels: number[], x: number, y: number, scale: number, ink: string, until = 7)}
+	<g transform={`translate(${x} ${y}) scale(${scale})`}>
+		<rect x="-7" y="-7" width="84" height="112" rx="9" fill="white" stroke="#bad3cd" />
 		{#each pixels as v, i (i)}
 			<rect
-				x={(i % 5) * 10 + 2.5}
-				y={Math.floor(i / 5) * 10 + 2.5}
-				width="9"
-				height="9"
-				rx="1.7"
-				fill={v ? 'currentColor' : '#e6edeb'}
-				opacity={v || 1}
+				x={14 * (i % 5)}
+				y={14 * Math.floor(i / 5)}
+				width="13"
+				height="13"
+				rx="2.4"
+				fill="#e5eeec"
 			/>
+			{#if i < until * 5}<rect
+					x={14 * (i % 5)}
+					y={14 * Math.floor(i / 5)}
+					width="13"
+					height="13"
+					rx="2.4"
+					fill={ink}
+					opacity={v}
+				/>{/if}
 		{/each}
-		{#if sweep && scanned < 1}
-			<rect
-				x="1"
-				y={1 + scanned * 70}
-				width="52"
-				height={72 - scanned * 70}
-				fill="white"
-				opacity=".85"
-			/>
-			<rect y={1 + scanned * 70} width="54" height="2" rx="1" fill="#d4541c" />
-		{/if}
-	</svg>
+	</g>
 {/snippet}
 
-<section class="story" aria-label="手書きの数字を見分ける仕組み">
-	<div class="lesson">
-		<h2><b>学習</b>見本から形を覚える</h2>
-		{#each labels as n (n)}
-			<div class="source" class:current={step === n}>
-				<div class="samples">
-					{#each examples.filter((e) => e.label === n) as sample, i (i)}
-						<div>{@render digit(sample.pixels, n + 'の見本' + (i + 1))}</div>
-					{/each}
-				</div>
-				<span class="arrow" aria-hidden="true">→</span>
-				<div class="learned">{@render digit(model[n], '覚えた' + n + 'の形', step === n)}</div>
-				<p><strong>「{n}」の形</strong>見本2枚の平均</p>
-			</div>
-		{/each}
-		<p class="key"><i></i>2枚とも塗ったマス<i></i>1枚だけ塗ったマス</p>
-	</div>
-	<div class="lesson infer">
-		<h2><b>推論</b>初めて見る絵を読み取る</h2>
-		<div class="compare">
-			<div class="input">{@render digit(unknown, '初めて見る数字', step === 2)}新しい絵</div>
-			<div class="scores">
-				<strong>覚えた形とのずれ</strong>
-				{#each labels as n (n)}
-					<div class="score" class:near={n === label}>
-						<span>{n}</span>
-						<div class="track">
-							<div style:width={(distances[n] / Math.max(1, ...distances)) * 100 + '%'}></div>
-						</div>
-						<b>{distances[n]}</b>
-					</div>
-				{/each}
-			</div>
-			<div class="answer" class:current={step === 3}>
-				答え
-				<strong>{label ?? '保留'}</strong>
-				{#if step === 3}
-					<div style:width={scanned * 100 + '%'}></div>
-				{/if}
-			</div>
+<section class="story" aria-label="手書き数字を読み取るアニメーション">
+	<div class="stage" bind:this={stage}>
+		<div class="top"><strong>{step + 1} / 8 · {steps[step][0]}</strong><span>{caption}</span></div>
+		<div class="canvas">
+			{#if step < 3}
+				<ScanScene {step} {progress} />
+			{:else}
+				<svg viewBox="0 0 640 360" role="img" aria-label={steps[step][1] + '。' + caption}>
+					{#if step === 3}
+						{#each model as pattern, i (i)}
+							{@const y = 48 + 166 * i}
+							{@const merge = phase(i * 0.33, 0.45 + i * 0.33)}
+							<text x="74" y={y + 57}>{i}の見本</text>
+							<path
+								d={`M155 ${y + 50} h300`}
+								stroke="#83afa4"
+								stroke-width="3"
+								stroke-dasharray="6 7"
+							/>
+							<g opacity={1 - phase(0.72 + i * 0.12, 0.9 + i * 0.1)}>
+								{@render tile(examples[i * 2].pixels, 155 + 315 * merge, y, 1, '#116457')}
+								{@render tile(examples[i * 2 + 1].pixels, 285 + 185 * merge, y, 1, '#116457')}
+							</g>
+							<g opacity={phase(0.4 + i * 0.33, 0.55 + i * 0.33)}>
+								{@render tile(pattern, 470, y, 1, '#005b50')}
+								<text x="505" y={y - 20}>{i}の平均</text>
+							</g>
+						{/each}
+					{:else}
+						{@const update = step === 7 && progress < 0.42}
+						<text x="109" y="43"
+							>{update ? '追加する見本' : step >= 6 ? '太い字' : '申込書の字'}</text
+						>
+						{@render tile(update ? extra : input, 51, 88, 1.65, '#b44a18')}
+						{#if update}
+							<g opacity={1 - phase(0.3, 0.42)}>
+								{@render tile(
+									extra,
+									76 + 228 * phase(0.02, 0.34),
+									112 - 73 * phase(0.02, 0.34),
+									0.93,
+									'#006757'
+								)}
+							</g>
+						{/if}
+						{#each shapes as pattern, i (i)}
+							{@const y = 51 + 153 * i}
+							{@const d = pattern
+								.slice(0, rows * 5)
+								.reduce((sum, v, j) => sum + (input[j] - v) ** 2, 0)}
+							<path
+								d={`M191 168 C240 168 244 ${y + 48} 298 ${y + 48}`}
+								stroke="#8bb6af"
+								stroke-width="3"
+								fill="none"
+								stroke-dasharray="5 5"
+							/>
+							<text x="335" y={y - 19}>{i}の平均</text>
+							{@render tile(update && i === 0 ? model[0] : pattern, 300, y, 1, '#005b50')}
+							{#if !update}
+								<text x="491" y={y + 32}>{i}とのずれ</text>
+								<rect x="406" y={y + 48} width="205" height="14" rx="7" fill="#d6e4e2" />
+								<rect
+									x="406"
+									y={y + 48}
+									width={d * 10}
+									height="14"
+									rx="7"
+									fill={reveal && result.label === i ? '#007565' : '#65808a'}
+								/>
+								<text x="503" y={y + 94}>{fmt(d)}</text>
+								{#if moving < 1}
+									<path d={`M291 ${y + 98 * moving}h88`} stroke="#d35b1c" stroke-width="4" />
+								{/if}
+							{/if}
+						{/each}
+						{#if !update && moving < 1}<path
+								d={`M37 ${88 + 162 * moving}h144`}
+								stroke="#d35b1c"
+								stroke-width="4"
+							/>{/if}
+						{#if reveal}
+							<rect
+								x="18"
+								y="286"
+								width="220"
+								height="55"
+								rx="12"
+								fill={step === 6 ? '#9e3e14' : '#006555'}
+							/>
+							<text x="128" y="321" fill="white"
+								>{step === 7 ? miss.label + ' → ' + result.label : '判定　' + result.label}</text
+							>
+						{/if}
+					{/if}
+				</svg>
+			{/if}
 		</div>
-		<p class="tip">棒が短いほど、見本の形に近いと分かります。</p>
-	</div>
-	<div class="controls">
-		<div class="now" aria-live="polite">
-			<b>いま</b>
-			<p>
-				{step < 0 ? '「再生」で、見本を覚えてから答えを出すまでを順に見られます。' : steps[step][1]}
-			</p>
-		</div>
-		<div class="actions">
-			<button class="play" onclick={() => (running ? pause() : play())}
-				>{running ? 'Ⅱ 一時停止' : finished ? '↻ 再生' : step < 0 ? '▶ 再生' : '▶ 続き'}</button
+		<div class="controls">
+			<button class="play" onclick={toggle}
+				>{playing ? 'Ⅱ 一時停止' : progress === 1 ? '↻ 再生' : '▶ 再生'}</button
 			>
-			{#each steps as item, i (i)}
-				<button
-					class="step"
-					aria-pressed={step === i}
-					title={item[0] + 'から再生'}
-					aria-label={item[0] + 'から再生'}
-					onclick={() => play(i)}>{i + 1}</button
+			<button
+				aria-label="この場面を最初から再生"
+				onclick={() => {
+					progress = 0;
+					last = 0;
+					playing = true;
+				}}>↺</button
+			>
+			<input
+				aria-label="場面の再生位置"
+				type="range"
+				min="0"
+				max="1"
+				step=".001"
+				bind:value={progress}
+				oninput={() => (playing = false)}
+			/>
+			<select aria-label="再生速度" bind:value={speed}
+				>{#each [0.5, 1, 1.5, 2] as s (s)}<option value={s}>{s}倍</option>{/each}</select
+			>
+		</div>
+		<nav aria-label="図解の場面">
+			{#each steps as scene, i (i)}
+				<button class="step" aria-current={step === i ? 'step' : undefined} onclick={() => go(i)}
+					>{i + 1}<span>{scene[0]}</span></button
 				>
 			{/each}
-			<select aria-label="再生速度" bind:value={speed}>
-				<option value={0.5}>0.5 倍</option><option value={1}>1 倍</option><option value={2}
-					>2 倍</option
-				>
-			</select>
-		</div>
+		</nav>
 	</div>
+	<aside>
+		<div aria-live="polite">
+			<strong>ステップ {step + 1} / 8</strong>
+			<h2>{steps[step][1]}</h2>
+			<p>{steps[step][2]}</p>
+			<p class="tip">{steps[step][3]}</p>
+			{#if reveal}<p class="answer">
+					{step === 6 ? '正解は0ですが、' : ''}{fmt(result.distances[0])} と {fmt(
+						result.distances[1]
+					)} のうち、ずれが小さいのは「{result.label}」です。
+				</p>{/if}
+		</div>
+		<div class="actions">
+			<button disabled={step === 0} onclick={() => go(step - 1)}>← 戻る</button>
+			<button class="next" onclick={() => (step === 7 ? practice() : go(step + 1))}
+				>{step === 7 ? '自分で試す' : '次へ　' + steps[step + 1][0]} →</button
+			>
+		</div>
+	</aside>
 </section>
 
 <style>
 	.story {
-		--teal: #006958;
-		color: #15393c;
-		background: #fff;
-		border: 1px solid #d1e1db;
+		display: grid;
+		grid-template-columns: minmax(0, 1.85fr) minmax(316px, 1fr);
+		gap: 18px;
+		align-items: start;
+	}
+	.stage,
+	aside {
+		min-width: 0;
+		background: white;
+		border: 1px solid #ccded9;
 		border-radius: 18px;
 		overflow: hidden;
-		container-type: inline-size;
-		color-scheme: light;
 	}
-	.lesson,
-	.controls {
-		padding: clamp(14px, 3cqw, 24px);
+	.stage {
+		position: sticky;
+		top: 12px;
 	}
-	.lesson {
-		background: #eef8f4;
-	}
-	h2,
-	p {
-		margin: 0;
-		color: inherit;
-	}
-	h2,
-	.now,
-	.key,
+	.top,
+	.controls,
 	.actions {
 		display: flex;
 		align-items: center;
 		gap: 10px;
+		padding: 14px 18px;
 	}
-	h2 {
-		font-size: clamp(15px, 3cqw, 20px);
-		line-height: 1.5;
-		margin-bottom: 14px;
+	.top {
+		min-height: 62px;
+		justify-content: space-between;
 	}
-	h2 b,
-	.now b {
-		font-size: 14px;
-		padding: 4px 10px;
-		border-radius: 7px;
-		background: var(--teal);
-		color: white;
-		flex: none;
+	.top span {
+		text-align: right;
+		font-weight: 600;
 	}
-	.source {
-		display: grid;
-		grid-template-columns: 2fr 0.58fr 1.1fr 1.55fr;
-		gap: 2%;
-		align-items: center;
-		padding: 10px 4%;
-		margin-top: 6px;
-		border: 2px solid transparent;
-		border-radius: 12px;
+	strong {
+		color: #006557;
+		white-space: nowrap;
 	}
-	.current {
-		border-color: var(--teal);
-		background: #fff;
-	}
-	.samples {
-		display: flex;
-		gap: 10%;
-		justify-content: center;
-	}
-	.samples div,
-	.learned,
-	.input svg {
-		border-radius: 8px;
-		background: white;
-		box-shadow: 0 0 0 1px #cedfdb;
-		padding: 5px;
-	}
-	.samples div {
-		width: 45%;
-		max-width: 79px;
+	.canvas {
+		background:
+			radial-gradient(#d3e4df 0.85px, transparent 1px) 0 0 / 17px 17px,
+			#f0f7f5;
+		aspect-ratio: 16/9;
 	}
 	svg {
 		display: block;
 		width: 100%;
-	}
-	.arrow {
-		text-align: center;
-		font: 600 clamp(22px, 5cqw, 36px)/1 system-ui;
-		color: var(--teal);
-	}
-	.learned {
-		width: 100%;
-		max-width: 88px;
-		color: var(--teal);
-		justify-self: center;
-	}
-	.source p,
-	.key,
-	.input,
-	.answer,
-	.scores,
-	.tip {
-		font-size: clamp(12px, 2.25cqw, 15px);
-		line-height: 1.6;
-	}
-	.source p {
-		text-align: center;
-	}
-	.source strong,
-	.answer strong {
-		display: block;
-		font-size: clamp(15px, 3.25cqw, 23px);
-		color: var(--teal);
-	}
-	.key {
-		justify-content: center;
-		gap: 6px;
-		margin-top: 12px;
-	}
-	i {
-		width: 12px;
-		height: 12px;
-		background: var(--teal);
-		border-radius: 2px;
-	}
-	i + i {
-		opacity: 0.5;
-		margin-left: 12px;
-	}
-	.infer {
-		background: #fff;
-		border-block: 1px solid #d6e4df;
-	}
-	.infer h2 b {
-		background: #9e4514;
-	}
-	.compare {
-		display: grid;
-		grid-template-columns: 1fr 2.1fr 1fr;
-		gap: 6%;
-		align-items: center;
-	}
-	.input {
-		text-align: center;
-	}
-	.input svg {
-		max-width: 90px;
-		margin: 0 auto 6px;
-		color: #b24f16;
-	}
-	.score {
-		display: flex;
-		gap: 8px;
-		align-items: center;
-		margin-top: 8px;
-		font-variant-numeric: tabular-nums;
-	}
-	.score span {
-		font-weight: 700;
-	}
-	.track {
-		flex: 1;
-		background: #eef1f1;
-		border-radius: 5px;
-	}
-	.track div {
-		height: 11px;
-		border-radius: 5px;
-		background: #91a5aa;
-	}
-	.near {
-		color: var(--teal);
-	}
-	.near .track div {
-		background: var(--teal);
-	}
-	.answer {
-		position: relative;
-		overflow: hidden;
-		text-align: center;
-		border: 2px solid #c3e6d9;
-		border-radius: 14px;
-		padding: 10px 0;
-		color: var(--teal);
-		background: #e8f7ef;
-	}
-	.answer.current {
-		border-color: var(--teal);
-	}
-	.answer strong {
-		font: 750 clamp(26px, 7cqw, 54px)/1.1 system-ui;
-	}
-	.answer div {
-		position: absolute;
-		bottom: 0;
-		height: 4px;
-		background: var(--teal);
-	}
-	.tip {
-		margin-top: 12px;
-		text-align: center;
-	}
-	.now {
-		font-size: 15px;
-		min-height: 3.6em;
-		align-items: flex-start;
-		line-height: 1.65;
-	}
-	.now b {
-		background: #e3f4ed;
-		color: var(--teal);
-	}
-	.actions {
-		margin-top: 12px;
-		gap: clamp(4px, 1.2cqw, 9px);
-		flex-wrap: wrap;
+		font:
+			bold 22px 'Meiryo',
+			sans-serif;
+		text-anchor: middle;
+		fill: #143c41;
 	}
 	button,
 	select {
-		font-family: inherit;
+		font: inherit;
 		font-size: 14px;
-		line-height: 1.5;
 		font-weight: 600;
-		color: inherit;
-		cursor: pointer;
-		border: 1px solid #c9d8d4;
+		border: 1px solid #c7d9d5;
 		background: white;
+		color: #174544;
 		border-radius: 9px;
+		padding: 8px 12px;
 		min-height: 42px;
-		padding: 5px 10px;
+		cursor: pointer;
+	}
+	button:disabled {
+		cursor: default;
+		opacity: 0.55;
+	}
+	button:hover:not(:disabled) {
+		box-shadow: inset 0 0 0 2px #4fafa1;
+	}
+	.next,
+	.play {
+		background: #00695c;
+		color: white;
+		border-color: #00695c;
 	}
 	.play {
-		background: var(--teal);
-		color: white;
-		border-color: var(--teal);
-		min-width: 100px;
+		min-width: 104px;
+	}
+	input {
+		flex: 1;
+		min-width: 28px;
+		accent-color: #007568;
+		cursor: pointer;
+	}
+	nav {
+		display: grid;
+		grid-template-columns: repeat(8, 1fr);
+		border-top: 1px solid #dae7e3;
 	}
 	.step {
-		min-width: 40px;
+		padding: 9px 0;
+		border: none;
+		border-radius: 0;
+		line-height: 1.55;
+		font-size: 14px;
 	}
-	.step[aria-pressed='true'],
-	.step:hover {
-		background: #d8f4e8;
-		border-color: var(--teal);
+	.step span {
+		display: block;
+		font-size: 13px;
 	}
-	select {
-		margin-left: auto;
+	.step[aria-current] {
+		background: #dff1eb;
+		color: #005347;
+		box-shadow: inset 0 3px #00695c;
 	}
-	:focus-visible {
-		outline: 3px solid #cf621a;
-		outline-offset: 2px;
+	aside {
+		padding: clamp(18px, 2vw, 32px);
+		align-self: stretch;
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
 	}
-	@container (max-width:420px) {
-		.source {
-			padding: 8px 2%;
-			gap: 1%;
+	h2 {
+		font-size: clamp(21px, 1.8vw, 29px);
+		line-height: 1.45;
+		margin: 0.5em 0;
+	}
+	p {
+		margin: 1em 0;
+	}
+	.tip {
+		background: #edf6f3;
+		border-left: 4px solid #298778;
+		padding: 14px 16px;
+	}
+	.actions {
+		padding: 0;
+		margin-top: 16px;
+	}
+	.next {
+		flex: 1;
+	}
+	.answer {
+		font-weight: bold;
+		color: #006354;
+	}
+	@media (max-width: 960px) {
+		.story {
+			grid-template-columns: 1fr;
 		}
-		.samples div,
-		.learned,
-		.input svg {
-			padding: 2px;
+		.stage {
+			position: static;
 		}
-		.samples {
-			gap: 6%;
+	}
+	@media (max-width: 620px) {
+		.top,
+		.controls {
+			padding: 9px;
+			gap: 6px;
+			font-size: 13px;
 		}
-		.compare {
-			grid-template-columns: 1fr 2.25fr 1fr;
-			gap: 4%;
+		.top span {
+			line-height: 1.5;
 		}
-		.key {
-			gap: 3px;
-			font-size: 11px;
-		}
-		i + i {
-			margin-left: 4px;
-		}
-		.play,
-		.step,
-		select {
+		.step span {
 			font-size: 12px;
-			min-width: 0;
-			padding: 4px;
+		}
+		nav {
+			grid-template-columns: repeat(4, 1fr);
 		}
 		.step {
-			flex: 1;
-			min-width: 26px;
+			padding: 5px 0;
 		}
-		.score {
-			gap: 4px;
+		.step span {
+			display: inline;
+			margin-left: 3px;
+		}
+		.play {
+			min-width: 86px;
+		}
+		button,
+		select {
+			padding: 6px;
+			font-size: 13px;
+		}
+		svg {
+			font-size: 24px;
 		}
 	}
 </style>

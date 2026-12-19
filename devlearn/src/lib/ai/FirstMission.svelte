@@ -113,161 +113,135 @@
 					>は、人が行う「見分ける」「予測する」といった働きをコンピューターで実現する技術です。手書きの文字を読み取るのも、AIが使われる仕事の一つです。
 				</p>
 				<p>
-					あなたが紙の申込書を100枚受け取ったとします。手書きの電話番号を名簿に入力するには、一枚ずつ番号を読んで、キーボードで打ち込む必要があります。
-				</p>
-				<p><strong>この読み取りを、どうすればコンピューターに任せられるでしょうか？</strong></p>
-				<p>
-					今回は仕組みが見えるように、数字を「0」と「1」に絞ります。あなたが正解つきの見本を教えて、初めて見る字も読み取れるか試しましょう。
+					申込書の電話番号を名簿に写すとき、手書きの数字をどうすればコンピューターに読ませられるでしょうか。仕組みを追えるように、今回は0と1だけで試します。
 				</p>
 			</div>
+			<DigitStory practice={() => select(1)} />
 		{/if}
-		<div class="spread">
-			<div class="left">
-				{#if tab !== 1}<DigitStory />{/if}
-				{#if visited}<div class:lab-visible={tab === 1} hidden={tab !== 1}><DigitLab /></div>{/if}
+		<div class="spread" class:solo={tab > 1} hidden={tab === 0}>
+			<div class="left" hidden={tab !== 1}>
+				{#if visited}<div class="lab-visible"><DigitLab /></div>{/if}
 			</div>
-
-			<section class="lesson" aria-label={tabs[tab]}>
-				{#if tab === 0}
-					<div class="kicker">手書きの数字を読み取る</div>
-					<h2>何を手がかりに、0と1を見分ける？</h2>
-					<p>
-						「線が輪になっていれば0、それ以外は1」というルールを人が決めたとします。ところが、書いた人が最後まで線をつなげなかったら、0でも1と読み取ってしまいます。
-					</p>
-					<p>
-						そこで、正解を付けた見本を渡し、見分ける手がかりをコンピューターに見つけさせます。これが
-						AI の方法の一つ、<strong>機械学習</strong>です。
-					</p>
-					<div class="note">
-						<h3>図の読み方</h3>
+			{#if tab !== 0}
+				<section class="lesson" aria-label={tabs[tab]}>
+					{#if tab === 1}
+						<div class="kicker">実験 / 手書き数字の判定</div>
+						<h2>何を変えると、答えが変わる？</h2>
 						<p>
-							<strong>学習</strong>
-							0と1の見本を別々に重ねます。何度も線が通るマスほど濃くなります。こうして作った2つの平均の形が、今回の<strong
-								>モデル</strong
+							この実験の AI
+							が覚えるのは、0と1の形だけです。あなたが編集した絵はブラウザの中だけで使います。
+						</p>
+						<h3>まず、判定する絵を変える</h3>
+						<p>
+							「学習する」を押してから、判定する絵の下の「1」を押します。絵を描き変えても、覚えた形はそのままです。これが<strong
+								>推論</strong
 							>です。
 						</p>
+						<h3>次に、教え方を変える</h3>
 						<p>
-							<strong>推論</strong> 初めて見る絵を、覚えた2つの形と比べます。違いが小さいほうを答えにします。
+							「正解をすべて逆にする」を押してください。答えはまだ変わりません。「学習し直す」を押すと、0と1の形が入れ替わります。
 						</p>
-					</div>
-					<p>「再生」で、見本がどう答えにつながるかを追ってみましょう。</p>
-					<button class="next" onclick={() => select(1)}
-						>自分で AI に数字を教える <span>→</span></button
-					>
-				{:else if tab === 1}
-					<div class="kicker">実験 / 手書き数字の判定</div>
-					<h2>何を変えると、答えが変わる？</h2>
-					<p>
-						この実験の AI
-						が覚えるのは、0と1の形だけです。あなたが編集した絵はブラウザの中だけで使います。
-					</p>
-					<h3>まず、判定する絵を変える</h3>
-					<p>
-						「学習する」を押してから、判定する絵の下の「1」を押します。絵を描き変えても、覚えた形はそのままです。これが<strong
-							>推論</strong
-						>です。
-					</p>
-					<h3>次に、教え方を変える</h3>
-					<p>
-						「正解をすべて逆にする」を押してください。答えはまだ変わりません。「学習し直す」を押すと、0と1の形が入れ替わります。
-					</p>
-					<div class="note">
-						<h3>「ずれ」って何？</h3>
+						<div class="note">
+							<h3>「ずれ」って何？</h3>
+							<p>
+								絵を小さなマスに分け、同じ場所の濃さを比べます。違いが大きいほど、ずれの数も大きくなります。小さいほうが似ています。
+							</p>
+						</div>
 						<p>
-							絵を小さなマスに分け、同じ場所の濃さを比べます。違いが大きいほど、ずれの数も大きくなります。小さいほうが似ています。
+							今度は「描く場所」を「判定する絵」にして、2を描いてみましょう。2と答えられるでしょうか。
 						</p>
-					</div>
-					<p>
-						今度は「描く場所」を「判定する絵」にして、2を描いてみましょう。2と答えられるでしょうか。
-					</p>
-					<button class="next" onclick={() => select(2)}>学んだことを確かめる <span>→</span></button
-					>
-				{:else if tab === 2}
-					<div class="kicker">理解の確認</div>
-					<h2>この AI に何ができる？</h2>
-					<p>手書きの番号を読み取る仕事に、今回のモデルを使うとします。</p>
-					{#each questions as q, i (q.ask)}
+						<button class="next" onclick={() => select(2)}
+							>学んだことを確かめる <span>→</span></button
+						>
+					{:else if tab === 2}
+						<div class="kicker">理解の確認</div>
+						<h2>この AI に何ができる？</h2>
+						<p>手書きの番号を読み取る仕事に、今回のモデルを使うとします。</p>
+						{#each questions as q, i (q.ask)}
+							<fieldset>
+								<legend>{i + 1}. {q.ask}</legend>
+								{#each q.options as option, j (option)}<button
+										aria-pressed={choices[i] === j}
+										onclick={() => {
+											choices[i] = j;
+											graded = false;
+										}}>{option}</button
+									>{/each}
+								{#if graded}<p class="feedback">
+										<strong>{choices[i] === q.correct ? '正解' : 'もう一度'}</strong>
+										{q.why}
+									</p>{/if}
+							</fieldset>
+						{/each}
+						<h3>AI は機械学習だけ？</h3>
+						<p>
+							AI
+							には、迷路の出口までの道を探す方法も、人が書いた決まりから答えを導く方法もあります。研究が特に盛んになった時期を「ブーム」と呼びます。
+						</p>
+						<ol>
+							<li>最初に、迷路やパズルで答えの候補を探す研究が注目されました。</li>
+							<li>次に、専門家の知識を「もし〜なら」の規則として使う方法が広まりました。</li>
+							<li>その後、大量の画像などから特徴を学ぶ方法が発展しました。</li>
+						</ol>
 						<fieldset>
-							<legend>{i + 1}. {q.ask}</legend>
-							{#each q.options as option, j (option)}<button
-									aria-pressed={choices[i] === j}
+							<legend>4. 3度のブームを古い順に押してください。</legend>
+							{#each [2, 0, 1] as n (n)}<button
+									aria-pressed={timeline.includes(n)}
 									onclick={() => {
-										choices[i] = j;
+										timeline = timeline.includes(n)
+											? timeline.filter((v) => v !== n)
+											: [...timeline, n];
 										graded = false;
-									}}>{option}</button
+									}}
+									>{timeline.includes(n) ? timeline.indexOf(n) + 1 + '. ' : '○ '}{history[
+										n
+									]}</button
 								>{/each}
+							<small>同じ項目を押すと取り消せます。</small>
 							{#if graded}<p class="feedback">
-									<strong>{choices[i] === q.correct ? '正解' : 'もう一度'}</strong>
-									{q.why}
+									{ordered
+										? '正解。今も3つの方法が使われています。'
+										: '候補を探す → 専門家の知識を使う → 例から特徴を学ぶ、の順です。'}
 								</p>{/if}
 						</fieldset>
-					{/each}
-					<h3>AI は機械学習だけ？</h3>
-					<p>
-						AI
-						には、迷路の出口までの道を探す方法も、人が書いた決まりから答えを導く方法もあります。研究が特に盛んになった時期を「ブーム」と呼びます。
-					</p>
-					<ol>
-						<li>最初に、迷路やパズルで答えの候補を探す研究が注目されました。</li>
-						<li>次に、専門家の知識を「もし〜なら」の規則として使う方法が広まりました。</li>
-						<li>その後、大量の画像などから特徴を学ぶ方法が発展しました。</li>
-					</ol>
-					<fieldset>
-						<legend>4. 3度のブームを古い順に押してください。</legend>
-						{#each [2, 0, 1] as n (n)}<button
-								aria-pressed={timeline.includes(n)}
-								onclick={() => {
-									timeline = timeline.includes(n)
-										? timeline.filter((v) => v !== n)
-										: [...timeline, n];
-									graded = false;
-								}}
-								>{timeline.includes(n) ? timeline.indexOf(n) + 1 + '. ' : '○ '}{history[n]}</button
-							>{/each}
-						<small>同じ項目を押すと取り消せます。</small>
-						{#if graded}<p class="feedback">
-								{ordered
-									? '正解。今も3つの方法が使われています。'
-									: '候補を探す → 専門家の知識を使う → 例から特徴を学ぶ、の順です。'}
-							</p>{/if}
-					</fieldset>
-					<button class="next" onclick={grade}>回答を確かめる <span>→</span></button>
-					{#if graded}
-						<div class="note" aria-live="polite">
-							{#if passed}<strong>全問正解です。</strong>
-								{#if failedSave}このブラウザでは修了記録を保存できませんでした。{:else}第1回の修了を記録しました。みなと町にも反映されます。{/if}
-								<button class="next" onclick={() => select(3)}>最後に振り返る <span>→</span></button
-								>
-							{:else}{unanswered
-									? '未回答の問題があります。'
-									: '答えの理由を読み、間違えた問題をもう一度試しましょう。'}{/if}
-						</div>
-					{/if}
-				{:else}
-					<div class="kicker">思い出す</div>
-					<h2>学習と推論はどう違う？</h2>
-					<p>
-						「見本を使って何を作るか」「初めて見る数字をどう読むか」を、自分の言葉で説明してみましょう。
-					</p>
-					<details>
-						<summary>答えの例を見る</summary>
+						<button class="next" onclick={grade}>回答を確かめる <span>→</span></button>
+						{#if graded}
+							<div class="note" aria-live="polite">
+								{#if passed}<strong>全問正解です。</strong>
+									{#if failedSave}このブラウザでは修了記録を保存できませんでした。{:else}第1回の修了を記録しました。みなと町にも反映されます。{/if}
+									<button class="next" onclick={() => select(3)}
+										>最後に振り返る <span>→</span></button
+									>
+								{:else}{unanswered
+										? '未回答の問題があります。'
+										: '答えの理由を読み、間違えた問題をもう一度試しましょう。'}{/if}
+							</div>
+						{/if}
+					{:else}
+						<div class="kicker">思い出す</div>
+						<h2>学習と推論はどう違う？</h2>
 						<p>
-							正解つきの見本から、数字ごとの平均の形を作るのが学習です。その形を使って、初めて見る絵が0と1のどちらに近いかを答えるのが推論です。
+							「見本を使って何を作るか」「初めて見る数字をどう読むか」を、自分の言葉で説明してみましょう。
 						</p>
-					</details>
-					<h3>実際の仕事で使う前に</h3>
-					<p>
-						見本に使っていない人の字でも試しましょう。0を1と読み違えた数と、1を0と読み違えた数を別々に記録します。
-					</p>
-					<p>
-						ほかの数字も届くなら、0と1だけで試した成績からは判断できません。読み取れない字は人に回せるようにします。
-					</p>
-					{#if !done}<button class="next" onclick={() => select(2)}
-							>問題に答えて修了する <span>→</span></button
-						>{/if}
-					<TownReturn lessonId="ai-001" />
-				{/if}
-			</section>
+						<details>
+							<summary>答えの例を見る</summary>
+							<p>
+								正解つきの見本から、数字ごとの平均の形を作るのが学習です。その形を使って、初めて見る絵が0と1のどちらに近いかを答えるのが推論です。
+							</p>
+						</details>
+						<h3>実際の仕事で使う前に</h3>
+						<p>
+							見本に使っていない人の字でも試しましょう。0を1と読み違えた数と、1を0と読み違えた数を別々に記録します。
+						</p>
+						<p>
+							ほかの数字も届くなら、0と1だけで試した成績からは判断できません。読み取れない字は人に回せるようにします。
+						</p>
+						{#if !done}<button class="next" onclick={() => select(2)}
+								>問題に答えて修了する <span>→</span></button
+							>{/if}
+						<TownReturn lessonId="ai-001" />
+					{/if}
+				</section>{/if}
 		</div>
 		<section class="deeper">
 			<button class="fold" aria-expanded={opened} onclick={() => (opened = !opened)}
@@ -475,6 +449,13 @@
 		grid-template-columns: minmax(0, 1.4fr) minmax(365px, 1fr);
 		align-items: start;
 		gap: 22px;
+	}
+	.spread[hidden] {
+		display: none;
+	}
+	.spread.solo {
+		grid-template-columns: minmax(0, 820px);
+		justify-content: center;
 	}
 	.left {
 		min-width: 0;
