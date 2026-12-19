@@ -1546,6 +1546,23 @@ export const FORM_SOLUTIONS: Record<string, { pass: FormAnswer; wrong: FormAnswe
 			}
 		]
 	},
+	'ai-035': {
+		pass: { kind: 'pick', choice: 'b' },
+		wrong: [
+			{ kind: 'pick', choice: 'a' },
+			{ kind: 'pick', choice: 'c' },
+			{ kind: 'pick', choice: 'd' }
+		]
+	},
+	'ai-036': {
+		pass: { kind: 'order', order: ['a', 'b', 'c', 'd', 'e'] },
+		wrong: [
+			{ kind: 'order', order: ['b', 'a', 'c', 'd', 'e'] },
+			{ kind: 'order', order: ['a', 'c', 'b', 'd', 'e'] },
+			{ kind: 'order', order: ['a', 'b', 'd', 'c', 'e'] },
+			{ kind: 'order', order: ['a', 'b', 'c', 'e', 'd'] }
+		]
+	},
 	'ai-034': {
 		pass: {
 			kind: 'sort',

@@ -16,7 +16,7 @@ export const ai034: Lesson = {
 	goal: 'AI の開発委託とサービス提供の契約で、決める事柄を分けることができる',
 	prereq: ['ai-033'],
 	related: [],
-	next: [],
+	next: ['ai-036'],
 	explain: [
 		{
 			n: 1,

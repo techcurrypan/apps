@@ -12,7 +12,7 @@ export const ai026: Lesson = {
 	title: 'データを生み出す',
 	goal: '生成モデルが雑音から画像を作る手順を並べることができる',
 	prereq: ['ai-021'],
-	related: [],
+	related: ['ai-035'],
 	next: [],
 	explain: [
 		{

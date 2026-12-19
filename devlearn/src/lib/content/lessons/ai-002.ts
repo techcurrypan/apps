@@ -14,7 +14,7 @@ export const ai002: Lesson = {
 	goal: 'フレーム問題と記号接地問題を、例ごとに見分けることができる',
 	prereq: ['ai-001'],
 	related: ['ai-004'],
-	next: [],
+	next: ['ai-035'],
 	explain: [
 		{
 			n: 1,

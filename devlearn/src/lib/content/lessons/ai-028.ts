@@ -13,7 +13,7 @@ export const ai028: Lesson = {
 	title: '判断の理由を示す',
 	goal: '特徴量の寄与から、モデルの判断の理由を読み取ることができる',
 	prereq: ['ai-007'],
-	related: [],
+	related: ['ai-035'],
 	next: ['ai-029'],
 	explain: [
 		{

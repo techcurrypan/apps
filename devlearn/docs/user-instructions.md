@@ -61,3 +61,18 @@
 3. **別のエージェントにも確かめさせる**：作った本人でない別のエージェントに、この一覧と公開 URL だけを渡して同じ表を作らせる。2 つの表で食い違う所は「否」
 4. **「否」が 1 つでもあれば**：直すまで「できた」にしない・`done.ts` に入れない・次の作業へ進まない。直したら 2・3 をやり直す
 5. 実行の終わりに出す言葉（ループの記録）に、その実行で作った物と、表の「否」の数を書く
+
+## 追加の指示（2026-12-19）
+
+U-36
+
+> devlearnの開発を進める。
+> 一旦。AI部分のみにフォーカスして最後まで進めて。
+>
+> https://github.com/reoring/k8s-playground　これはk8sだがこのゆにわかりやすいかつplaygroudに対応すること。
+> 関連参考資料は以下
+> https://www.soumu.go.jp/main_content/000607858.pdf
+> https://github.com/matsuolab/lecture-ai-engineering-2026
+>
+> https://ch.u-tokyo.ac.jp/series/?id=YiaHTyPXKDBy
+> これも追加

@@ -134,6 +134,8 @@ import { ai031 } from './lessons/ai-031.ts';
 import { ai032 } from './lessons/ai-032.ts';
 import { ai033 } from './lessons/ai-033.ts';
 import { ai034 } from './lessons/ai-034.ts';
+import { ai035 } from './lessons/ai-035.ts';
+import { ai036 } from './lessons/ai-036.ts';
 import { ai037 } from './lessons/ai-037.ts';
 
 export const lessons: readonly Lesson[] = [
@@ -270,5 +272,7 @@ export const lessons: readonly Lesson[] = [
 	ai032,
 	ai033,
 	ai034,
+	ai035,
+	ai036,
 	ai037
 ];
