@@ -10,7 +10,7 @@ export const ai001: Lesson = {
 	field: 'ai',
 	level: 1,
 	title: 'AI とは何か',
-	goal: 'AI の定義と 3 度のブームの流れを、年代順に並べることができる',
+	goal: 'AI の役割と人が確かめることを説明し、3 度のブームを年代順に並べることができる',
 	prereq: [],
 	related: [],
 	next: ['ai-002', 'ai-003', 'ai-005'],

@@ -46,7 +46,7 @@
 							<a href={resolve('/lesson/[id]', { id: l.id })}>{l.title}</a>
 							{#if l.id === 'ai-001'}
 								<span class="mission">第1回・体験つき</span>
-								<span class="meta">手書きの数字で「学習」と「推論」を試す</span>
+								<span class="meta">AIに任せる仕事と、人が確かめることを試す</span>
 							{:else}
 								{#if !isDone(l.id)}<span class="old" title="新しい画面で書き直すまでの画面"
 										>旧版</span
