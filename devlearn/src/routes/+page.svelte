@@ -19,7 +19,6 @@
 </p>
 
 <ul class="go">
-	<li><a href={resolve('/ai')}>AI 実験室：予測を試す・資料を探す案内係を作る</a></li>
 	<li>
 		<a href={resolve('/lesson/[id]', { id: first.id })}>見本のレッスン：{first.title}</a>
 	</li>

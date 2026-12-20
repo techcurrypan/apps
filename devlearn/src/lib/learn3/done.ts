@@ -5,7 +5,7 @@
 export type ViewType = 'stack' | 'cluster' | 'memory' | 'chart' | 'other';
 
 /** title はレッスンのファイルの title と同じ（トップと地図の見本に出す） */
-export type DoneLesson = { id: string; type: ViewType | string; title: string };
+export type DoneLesson = { id: string; type: ViewType | string; title: string; steps?: number };
 
 export const DONE: DoneLesson[] = [
 	// net-005：ネットワークの見本（learn-standard.md 23.5）。CI の試しで Q-1〜Q-7 の 393 項目が全て通った（2026-12-07・ef889b9）
@@ -14,13 +14,15 @@ export const DONE: DoneLesson[] = [
 	{ id: 'k8s-101', type: 'cluster', title: 'Pod が落ちても戻るのはなぜか' },
 	// prg-006：CI の試しで Q-1〜Q-7 の 363 項目が全て通った（2026-12-03・a0d7b24）
 	{ id: 'prg-006', type: 'memory', title: '同じ物を指す変数' },
-	{ id: 'sta-019', type: 'chart', title: '平均はどれくらいぶれるか' }
+	{ id: 'sta-019', type: 'chart', title: '平均はどれくらいぶれるか' },
+	// ai-001：AI 分野の見本（D-32）。Q-1〜Q-7 を 3 つの窓（1440×900・1280×720・390×844）で全て通した（2026-12-20・手元の Linux）
+	{ id: 'ai-001', type: 'other', title: 'AI で文を分類する：見本から学び、点数で選ぶ', steps: 11 }
 ];
 
 /** 試し：CI の「試作と比べる」で測り、結果を注記（誰でも読める）に出すだけのレッスン。落ちても公開を止めない。
  * 頁は /trial/<id> に組み立て、/lesson/<id> は古い画面のまま。CI の Linux で Q-1〜Q-7 を全て通ったら DONE へ移す
  * （手元の Windows と CI の Linux で字の形が違い、手元で通っても CI で落ちることがあるため。decisions.md 2026-12-03） */
-export const TRIAL: DoneLesson[] = [{ id: 'ai-001', type: 'other', title: 'AI とは何か' }];
+export const TRIAL: DoneLesson[] = [];
 
 /** 新しい画面のレッスンのうち、第 23 章（実況 now・1 つずつ動く・シーケンス図）にまだ直していない物（plan.md 10-S 手順 6・8）。
  * 検査 64〜67 はこれを除く新しい画面のレッスン（DONE と TRIAL）に当てる。直したら外す。10-S の完成で空になる */

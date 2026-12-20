@@ -147,3 +147,34 @@ U-39（2026-12-19）
 ## U-44（2026-12-20）
 
 > 記事の修正をせよ
+
+## U-45（2026-12-20）
+
+> codexには以下の指示をした。
+> こっちでも。
+>
+> https://news.mynavi.jp/techplus/article/kubernetes-33/
+> https://licensecounter.jp/engineer-voice/blog/articles/20251205_senutanix_lcmlife_cycle_manager.html
+> https://dev.classmethod.jp/articles/organize-aws-ops-agent-features-and-pricing/
+>
+> 例えばこういうブログとか。
+> 参考として。
+>
+> 一旦。AI部分のみにフォーカスして最後まで進めて。
+>
+> https://github.com/reoring/k8s-playground　これはk8sだがこのゆにわかりやすいかつplaygroudに対応すること。
+> 関連参考資料は以下
+> https://www.soumu.go.jp/main_content/000607858.pdf
+> https://github.com/matsuolab/lecture-ai-engineering-2026
+
+- 満たすこと：AI の分野だけを `plan.md` 10-AI の順に最後まで作る（D-32）。説明は「結論と全体像 → なぜ → 仕組み → 実験 → コード → まとめ」、比べる物は表、命令は「命令 → 結果」、注意は囲みに分ける。やってみるは課題ごとに「実行前の予想とわけ → 実行 → 結果の 1 行」
+- 確かめ方：機械：content:check（検査 41〜47・64〜67）・`src/lib/learn3/<id>.test.ts`（数）・Q-1〜Q-8。判定：やってみるの各課題に予想とわけがあるか
+
+## U-46（2026-12-20）
+
+> デザインやUIが全然違う。
+> 直前で直しただろ。
+> https://devlearn.techcurrybread.workers.dev/lesson/sta-019
+
+- 満たすこと：見本・レッスンは今の共通画面（`src/learn3/host.js`・`ext.js`・`host.css`）で組み立てる。古い試作（learn12 など）の部品で組んだ頁を見本として出さない。見た目は公開中の sta-019 と同じ作り（D-32 の 3）
+- 確かめ方：機械：`npm run build`（`scripts/build-learn3.ts` で組む）と Q-1〜Q-8。判定：sta-019 と並べて撮った画面で、枠・本文の板・言葉の囲み・釦・ステップの帯が同じか

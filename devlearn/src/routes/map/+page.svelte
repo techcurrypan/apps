@@ -44,15 +44,12 @@
 					{#each f.lessons as l (l.id)}
 						<li>
 							<a href={resolve('/lesson/[id]', { id: l.id })}>{l.title}</a>
-							{#if l.id === 'ai-001'}
-								<span class="mission">第1回・体験つき</span>
-								<span class="meta">AIに任せる仕事と、人が確かめることを試す</span>
-							{:else}
-								{#if !isDone(l.id)}<span class="old" title="新しい画面で書き直すまでの画面"
-										>旧版</span
-									>{/if}
-								<span class="meta">{levels[l.level - 1]} ・ {l.explain.length} ステップ</span>
-							{/if}
+							{#if !isDone(l.id)}<span class="old" title="新しい画面で書き直すまでの画面">旧版</span
+								>{/if}
+							<span class="meta"
+								>{levels[l.level - 1]} ・ {mapSamples().find((entry) => entry.id === l.id)?.steps ??
+									l.explain.length} ステップ</span
+							>
 						</li>
 					{/each}
 				</ul>
@@ -62,15 +59,6 @@
 </div>
 
 <style>
-	.mission {
-		display: inline-block;
-		background: #d9f4e9;
-		color: #075a51;
-		padding: 1px 7px;
-		border-radius: 6px;
-		font-size: 0.82rem;
-		font-weight: 700;
-	}
 	.town a {
 		font-weight: 700;
 	}
