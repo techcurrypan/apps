@@ -56,7 +56,13 @@
       if (i === 0) art = envelope(x, 306, c);
       else if (i === 1) {
         for (let j = 0; j < 3; j++) {
-          art += bar3d(x - 96, 238 + 54 * j, [125,188,85][j], 29, c, { dx: 6, dy: 5 });
+          const y = 244 + j * 63;
+          const scan = Lin(t, beat + j * 600, 600);
+          const hit = normal.includes(words[j]);
+          const ink = hit ? C.teal : c;
+          art += '<rect x="386" y="' + (y-35) + '" width="' + 228*scan + '" height="54" rx="10" fill="' + ink + '" opacity=".32"/>';
+          art += labelAt(x-47,y,words[j],108,19);
+          art += labelAt(x+60,y,scan<1?'…':hit?'あり':'なし',106,18,hit?C.teal:undefined);
         }
       } else {
         art = '<g transform="translate(' + x + ' 298)" stroke="' + c + '" stroke-width="7" stroke-linejoin="round">' +
@@ -65,7 +71,7 @@
           '<path d="M-32 20 L-10 40 L34 -1" fill="none"/></g>';
       }
       s += card(term, x-143, 96, 286, 463, c,
-        labelAt(x,197,heading,259,22) + art + labelAt(x,464,detail,266,20) +
+        labelAt(x,171,heading,259,22) + art + labelAt(x,464,detail,266,20) +
         sweep(x-112,506,224,phase(t,i),c));
       if (i < 2) s += line([[x+149,305],[x+186,305]], { c, w: 2.8 });
     });
@@ -142,7 +148,7 @@
         p('予約係は予約の変更に、配送係は品物を届ける日時の相談に答える。',beat),
         p('担当を間違えると、別の係が読み直すことになる。<b>どんな時に機械がまちがうか</b>も確かめよう。',2*beat)],
       analogy: { text: '受付の人が用件を聞き、担当の窓口を案内するのに似ている。', limit: 'この仕組みは、気になる点をその場で聞き返せない。' },
-      callout: ['AI研究の歩み','1950〜60年代には候補を探す方法、1980年代には専門家の規則を使う方法、2010年代には大量の例から学ぶ方法が注目された。今回は規則と学習を比べる。'],
+      callout: ['AI研究の歩み','1950〜60年代には候補を探す方法、1980年代には専門家の規則を使う方法、2010年代には大量の例から学ぶ方法が注目された。情報を何層にも渡しながら特徴を学ぶ深層学習もその一つだ。今回は規則と学習を比べる。'],
       changes: [['+','メールを読んで、担当の候補を出す']],
       draw(t) { return pathView(t,[['input','メール','明日届けて',C.blue],['category','手がかり','届け',C.orange],['output','担当の候補','配送係',C.teal]]); } },
     { kind: 'intro', short: '言葉', title: '渡すのはメール、受け取るのは係の名前', cam: [0,0,1000,600], dur: 5600,
@@ -226,7 +232,7 @@
         p('学習に使った文だけでは、新しい問い合わせで起きる間違いを見つけられない。次の「試す」では、<b>文を変える前に結果を予想</b>し、人に回す条件を考えよう。',2*beat)],
       callout: ['生成AIとの違い','今回は決まった種類から選んだ。返事の文などを新しく作るAIは「生成AI」と呼ぶ。文章を作るものは、途中までの文に続く言葉を予測し、少しずつ文を伸ばす。'],
       changes: [['+','学習・推論・人による確認']],
-      draw(t) { return pathView(t,[['train','学習','正しい例',C.blue],['infer','推論','表で採点',C.teal],['hold','人が確認','同点の時',C.orange]]); } }
+      draw(t) { return pathView(t,[['input','新しい文','明日届けて',C.blue],['infer','推論','届けで２点',C.teal],['output','出力','配送係',C.teal]]); } }
   ];
   steps.unshift({kind:'intro', short:'AIとは', title:'AIはメールの担当をどう選ぶのか', terms:['ai','input','category','output','rule','ml','train','model','infer','score','hold','gen'], cam:[0,0,1000,600],dur:5600,metrics:blank,
     now:now('届いた文を渡す','文から用件を見分ける','担当の候補を返す'),
@@ -261,9 +267,9 @@
   }
   function board(text, table, t, show = true) {
     const frame = (x,y,w,h,c) => R(x,y,w,h,{flat:true,r:14,stroke:c,sw:2});
-    const tag = (x,y,s,c='var(--ink)',size=22) => T(x,y,s,{flat:true,a:'middle',size,w:750,fill:c,k:1});
+    const tag = (x,y,s,c='var(--ink)',size=22) => T(x,y,s,{flat:true,a:'middle',size,w:750,fill:c,k:Math.min(UIK,1.4)});
     let s = frame(35,28,930,90,C.blue) + tag(105,82,'入力',C.blue)
-      + tag(550,82,text);
+      + T(550,82,text,{flat:true,a:'middle',size:Math.min(22*Math.min(UIK,1.4),770/text.length),w:750,k:1});
     const { scores,label } = classify(text,table);
     s+=tag(168,169,'手がかり')+tag(405,169,'予約係の点',C.blue)+tag(610,169,'配送係の点',C.teal)+tag(838,169,'入力にある？');
     words.forEach((word,i)=>{
@@ -278,7 +284,7 @@
     });
     s+=frame(35,451,930,110,C.orange)+tag(168,516,'合計',C.orange);
     if(show) s+=tag(405,518,String(scores[0]),C.blue,34)+tag(610,518,String(scores[1]),C.teal,34)+tag(838,517,label,C.orange,27);
-    else s+=tag(620,516,'右の入力欄で確かめよう');
+    else s+=tag(620,516,'答えを考えよう');
     return s;
   }
   const lab = {
@@ -344,7 +350,7 @@
     return board(q===quiz[2]?'配送は不要です':q===quiz[1]?'明日届けて。必ず届けて':'見本から作った表',learned,t,false);
   }
   LESSONS.push({id:'ai-001',tab:'AI（分類）',title:'AI とは何か',kick:'AI・機械学習 ・ 段 1（入門）・ 問い合わせの分類',
-    goal:'人が規則を決める方法と、見本から学ぶ方法を比べ、同じ文をなぜ誤って振り分けるか説明できる。',
+    goal:'メールを担当の係に振り分けるAIを作り、判断の根拠と、間違えたときに人が確認する条件を説明できる。',
     terms:TERMS,termAlias:{},color:C.orange,scene:true,steps,lab,tr,quiz,drawQuiz,quizCam:[0,0,1000,600],
     metrics:[{k:'r',label:'予約係の点'},{k:'d',label:'配送係の点'},{k:'out',label:'振り分け先'}],
     legend:[['予約係',C.blue],['配送係',C.teal],['判定',C.orange]],
