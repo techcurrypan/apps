@@ -11,6 +11,7 @@ import type { Lesson } from '../../src/lib/lesson/types.ts';
 import { COMMAND_REFS, commandKeys } from '../../src/lib/practice/refs.ts';
 import { JARGON } from '../../src/lib/content/terms/jargon.ts';
 import {
+	checkBase,
 	checkLessonFile,
 	checkMotion,
 	checkPlain,
@@ -81,6 +82,11 @@ export function report(
 		checkLessonFile(normalize(f), JARGON, (check, where, message) =>
 			problems.push({ lessonId: f.id, check, where, message })
 		);
+	// 検査 69〜73（最低線の見本 learn13：伝えること 1 つ・図の中の説明・1 つ動くたびに止まる・PREP の順。learn-standard.md 第 26 章・D-37）
+	for (const f of files)
+		checkBase(f, (check, where, message) =>
+			problems.push({ lessonId: f.id, check, where, message })
+		);
 	// 検査 64〜67（動きが何を示すか分かる。learn-standard.md 23.6）：新しい画面のレッスン（done.ts）
 	const motion = motionChecked();
 	for (const f of files)
@@ -125,7 +131,7 @@ export function report(
 		return {
 			ok: true,
 			lines: [
-				`content:check: レッスン ${lessons.length} 本を 52 項目で検査した（中身の板を持つ物 ${inside} 本。検査 16・20 を当てる分野：${[...INSIDE_FIELDS].join('・') || '無し'}。検査 26〜40 を当てる物：${v2}。検査 38 を当てる仕上がりの物：${done}。検査 41〜45・47 を当てるレッスンのファイル：${fileIds}。検査 64〜67 を当てる物：${motionIds}）。落ちた物は無い`
+				`content:check: レッスン ${lessons.length} 本を 57 項目で検査した（中身の板を持つ物 ${inside} 本。検査 16・20 を当てる分野：${[...INSIDE_FIELDS].join('・') || '無し'}。検査 26〜40 を当てる物：${v2}。検査 38 を当てる仕上がりの物：${done}。検査 41〜45・47 を当てるレッスンのファイル：${fileIds}。検査 64〜67 を当てる物：${motionIds}）。落ちた物は無い`
 			]
 		};
 	return {

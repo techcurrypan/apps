@@ -24,14 +24,14 @@
 	const commit = shortCommit(__COMMIT__);
 	const builtAt = formatBuiltAt(__BUILT_AT__);
 
-	let theme = $state<ThemeChoice>('system');
+	let theme = $state<ThemeChoice>('light');
 	let help = $state<HelpDialog>();
 
 	$effect(() => {
 		try {
 			theme = parseTheme(localStorage.getItem(THEME_KEY));
 		} catch {
-			theme = 'system';
+			theme = 'light';
 		}
 	});
 

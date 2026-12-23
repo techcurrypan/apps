@@ -9,7 +9,9 @@
 			// 明暗の選択を、描く前に当てる（ちらつかせない）。
 			try {
 				var t = localStorage.getItem('devlearn.theme');
-				if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+				// 既定は明（D-36）。「端末に従う」を選んだ時だけ data-theme を付けない
+				if (t !== 'system')
+					document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
 			} catch (e) {}
 		</script>
 		%sveltekit.head%

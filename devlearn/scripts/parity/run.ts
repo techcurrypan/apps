@@ -294,7 +294,9 @@ async function main() {
 		for (const l of lessons) {
 			const from = rows.length;
 			const path = l.trial ? trialPath(l.id).replace(/\.html$/, '') : `lesson/${l.id}`;
-			const recs = SELF ? (proto[l.id] ?? []) : await measure(browser, `${BASE}/${path}#still`, vp);
+			const recs = SELF
+				? (proto[l.id] ?? [])
+				: await measure(browser, `${BASE}/${path}#still-auto`, vp);
 			const sampleOf = SELF ? l.id : Object.entries(LIM.samples).find(([, v]) => v === l.id)?.[0];
 			const same = sampleOf ? proto[sampleOf] : undefined;
 			const ref = typeRef(l.type);

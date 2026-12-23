@@ -3,6 +3,7 @@
 // content:check がそのファイルを node:vm で読み（scripts/lib/learn3-vm.ts）、ここで検査 41〜45・47（explanation-standard.md 第 10・11 章）を当てる。
 // 検査 46・48（図の物の吹き出し・物の数と重なり）は、組み立てた頁を描いて数で測る試作と比べるテスト Q-1〜Q-7 が受け持つ（22.4）
 import { firstPerStep, markTerms, type Term } from '../learn/terms.ts';
+import { INTRO_PENDING } from './done.ts';
 import { codeChunks, kanjiRatio, longSentences, numberCount } from '../lesson/readability.ts';
 
 /** レッスンのファイルの LESSONS の 1 つ（検査に使う所だけ） */
@@ -14,6 +15,10 @@ export type RawLesson = {
 		kind: string;
 		title: string;
 		short?: string;
+		/** このステップで伝えること 1 つ（検査 69） */
+		aim?: string;
+		/** 物の置き場所（物の ID → [x, y, 縮尺]。検査 70 は物の数を数える） */
+		layout?: Record<string, number[]>;
 		/** 言葉をそろえるステップの言葉（言葉の ID） */
 		terms?: string[];
 		paras: { h: string; at: number }[];
@@ -23,12 +28,18 @@ export type RawLesson = {
 		/** 中身まで（HTML） */
 		deep?: string;
 		/** いま何が起きているか（[始まる時のミリ秒, 文]。learn-standard.md 23.3） */
-		now?: [number, string][];
+		now?: [number, string, string?][];
 		/** 図を描く関数（検査 67 は、最初のステップが式の分解 anatomy を描くかを見る） */
 		draw?: (t: number) => string;
 		/** たとえ（検査 61。explanation-standard.md 13.2）：text 1〜2 文・80 字以内、limit 本物と違う所 1 文・60 字以内 */
 		analogy?: { text: string; limit: string };
 	}[];
+	/** レッスンの最後のまとめ：[言葉, 1 文]（検査 72。D-39） */
+	matome?: [string, string][];
+	/** 1 つ動くたびに止まる（検査 71。host.js。D-38） */
+	beat?: boolean;
+	/** ステップ i の最後の場面の絵（SVG の文字列）。learn3-vm.ts が付ける（検査 70） */
+	last?: (i: number) => string;
 	/** 前提の橋（検査 62。13.3）：推奨前提のレッスンごとに、ここで使う要点 1〜3 行 */
 	bridge?: { id: string; t?: string; lines: string[] }[];
 	/** シーケンス図（23.4） */
@@ -143,23 +154,28 @@ export function checkLessonFile(l: FileLesson, jargon: readonly string[], add: A
 		}
 	}
 
-	// 44：最初は言葉をそろえるステップ（言葉 10〜16 語・たとえの囲み）
+	// 44（D-33・U-47 で改めた）：最初のステップ（kind: 'intro'）は「〜とは何か」の説明から始める。
+	// 言葉の一覧を最初に並べない（terms を書かない。言葉は本文に初めて出た所で、その場の説明が出る）。
+	// INTRO_PENDING（done.ts）のレッスンは、まだ前の形（言葉をそろえるステップ）なので「とは」と一覧の検査を当てない
 	const s0 = l.steps[0];
 	if (!s0 || s0.kind !== 'intro')
-		add(44, where(0), "最初のステップを kind: 'intro'（言葉をそろえる）にする");
+		add(44, where(0), "最初のステップを kind: 'intro'（「〜とは何か」の説明）にする");
 	else {
-		const n = new Set(s0.terms).size;
-		if (s0.terms.length < 10 || s0.terms.length > 16)
-			add(44, where(0), `言葉が ${s0.terms.length} 語。10〜16 語にする`);
-		if (n !== s0.terms.length) add(44, where(0), '言葉が重なっている');
 		for (const id of s0.terms) if (!ids.has(id)) add(44, where(0), `言葉「${id}」が一覧に無い`);
-		if (!s0.callout || !/たとえ/.test(s0.callout[0]))
-			add(44, where(0), 'たとえの囲み（たとえると）を 1 つ置く');
+		if (!INTRO_PENDING.includes(l.id)) {
+			const first = s0.texts[1] ?? ''; // texts[0] は題、[1] が最初の段落
+			if (!/とは/.test(first))
+				add(44, where(0), '最初の段落を「〜とは」で始め、何なのかを先に言う（U-47）');
+			if (s0.terms.length > 0)
+				add(44, where(0), `言葉の一覧（terms）を最初に並べない（${s0.terms.length} 語ある。U-47）`);
+		}
 	}
 
-	// 45：問題のステップの言葉は、言葉をそろえるステップで出たか、そのステップで初めて出る
+	// 45：問題のステップの言葉は、言葉をそろえるステップで出たか、そのステップで初めて出る。
+	// D-33 の形（言葉の一覧を並べず、初めて出た所で説明する）では、最初のステップの本文に出た言葉はそこで説明済みなので、
+	// 前の形のレッスン（INTRO_PENDING）だけに当てる
 	const s1 = l.steps[1];
-	if (s1)
+	if (s1 && INTRO_PENDING.includes(l.id))
 		for (const tx of s1.texts)
 			for (const p of markTerms(tx, l.terms))
 				if (p.term && !inIntro.has(p.term) && (firstAt.get(p.term) ?? 0) < 1)
@@ -381,4 +397,74 @@ export function checkPlain(r: RawLesson, o: PlainOptions, add: AddFile): void {
 					`「${l.slice(0, 15)}…」が ${[...l].length} 字。40 字以内にする`
 				);
 	}
+}
+
+/** 最低線の見本 learn13（D-37・U-64。learn-standard.md 第 26 章）の数の線 */
+export const BASE = {
+	aimMax: 50,
+	shortMax: 8,
+	objs: [2, 4],
+	notesMin: 2,
+	nowMin: 3,
+	sayMax: 70
+} as const;
+
+/** 検査 69（伝えること 1 つ）・70（図の中の説明）・71（1 つ動くたびに止まり、右は短い文だけ）・72（最後のまとめ）・73（PREP の順）：前の形のまま残すレッスン（INTRO_PENDING）には当てない */
+const PREP = ['結論', '理由', '具体例', '結論'];
+/** 「結論：…」の並びから、続く同じ役割を 1 つにまとめる。役割の無い文は「？」 */
+const prepOrder = (lines: string[]): string =>
+	lines
+		.map((x) => /^(結論|理由|具体例)：/.exec(x.replace(/<[^>]*>/g, ''))?.[1] ?? '？')
+		.filter((x, i, a) => x !== a[i - 1])
+		.join('→');
+
+export function checkBase(r: RawLesson, add: AddFile): void {
+	if (INTRO_PENDING.includes(r.id)) return;
+	const m = r.matome ?? [];
+	if (r.steps[r.steps.length - 1]?.kind !== 'sum')
+		add(72, r.id, "最後のステップを、まとめ（kind: 'sum'）にする（D-39・U-67）");
+	if (m.length < 3 || m.length > 6 || m.some(([a, b]) => !a || !b || [...b].length > 50))
+		add(72, r.id, `matome を 3〜6 個、1 つ 50 字以内で書く（今 ${m.length} 個）`);
+	if (!r.beat) add(71, r.id, 'beat: true にする（1 つ動くたびに止まる。D-38・U-66）');
+	r.steps.forEach((s, i) => {
+		const w = `${r.id} ステップ ${i + 1}`;
+		(s.now ?? []).forEach(([, line, say], j) => {
+			const n = [...(say ?? '')].length;
+			if (n < 1 || n > BASE.sayMax)
+				add(
+					71,
+					`${w} 動き ${j + 1}`,
+					`「${line}」の短い文を 1〜${BASE.sayMax} 字にする（今 ${n} 字）`
+				);
+			if ((say ?? '').split('。').length - 1 > 3)
+				add(71, `${w} 動き ${j + 1}`, '短い文は 3 文までにする');
+		});
+		// PREP：結論 → 理由 → 具体例 → 結論（B-28・D-41）。まとめのステップには当てない
+		if (s.kind !== 'sum') {
+			const want = PREP.join('→');
+			const now = prepOrder((s.now ?? []).map(([, line]) => line));
+			if (now !== want) add(73, w, `動き（now）を「${want}」の順にする（今「${now}」）`);
+			const para = prepOrder((s.paras ?? []).map((q) => q.h));
+			if (para !== want)
+				add(73, w, `くわしく読む（paras）を「${want}」の順にする（今「${para}」）`);
+			const fig = r.last?.(i) ?? '';
+			const lack = PREP.slice(0, 3).filter((x) => !fig.includes(`${x}　`));
+			if (lack.length) add(73, w, `図の札の題に「${lack.join('・')}」を書く`);
+		}
+		const aim = [...(s.aim ?? '')].length;
+		if (aim < 1 || aim > BASE.aimMax)
+			add(69, w, `aim（伝えること 1 文・${BASE.aimMax} 字以内）を書く（今 ${aim} 字）`);
+		const short = [...(s.short ?? '').replace(/ /g, '')].length;
+		if (short < 1 || short > BASE.shortMax)
+			add(69, w, `帯の題を中身の説明 ${BASE.shortMax} 字以内にする（今 ${short} 字）`);
+		if (!s.callout) add(69, w, '右の欄の囲み（callout）を 1 つ置く');
+		const objs = Object.keys(s.layout ?? {}).length;
+		if (objs < BASE.objs[0] || objs > BASE.objs[1])
+			add(70, w, `図の物を ${BASE.objs[0]}〜${BASE.objs[1]} 個にする（今 ${objs} 個）`);
+		if ((s.now ?? []).length < BASE.nowMin)
+			add(70, w, `動きを順に ${BASE.nowMin} つ以上に分ける（now。今 ${(s.now ?? []).length}）`);
+		const notes = (r.last?.(i) ?? '').split('data-note="1"').length - 1;
+		if (notes < BASE.notesMin)
+			add(70, w, `図の中の説明の札（note）を ${BASE.notesMin} 枚以上置く（今 ${notes} 枚。U-63）`);
+	});
 }

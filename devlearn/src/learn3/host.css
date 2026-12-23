@@ -97,3 +97,83 @@
 	color: var(--acc2);
 	font-weight: 700;
 }
+/* 命令の公式の説明が無いレッスン（その頁の中だけの命令）では、見出しだけの行を出さない */
+.dl-host .refs:not(:has(a)) {
+	display: none;
+}
+/* 1 つ動いたら止まる（D-38・U-66）：右の欄は、いまの動きの短い文だけ。長い本文は「くわしく読む」にたたむ */
+.dl-host .dl-beat {
+	margin: 12px 0;
+	min-height: 168px;
+}
+.dl-host .dl-beat-dots {
+	display: flex;
+	gap: 6px;
+	margin-bottom: 14px;
+}
+.dl-host .dl-beat-dots button {
+	width: 28px;
+	height: 28px;
+	border: 1.5px solid var(--ln);
+	border-radius: 50%;
+	background: var(--pn);
+	color: var(--mut);
+	font-weight: 700;
+	font-size: 13px;
+	cursor: pointer;
+}
+.dl-host .dl-beat-dots button.did {
+	border-color: var(--acc);
+	color: var(--acc);
+}
+.dl-host .dl-beat-dots button.on {
+	border-color: var(--acc);
+	background: var(--acc);
+	color: #fff;
+}
+.dl-host .dl-beat-text b {
+	display: block;
+	font-size: 16px;
+	margin-bottom: 6px;
+}
+.dl-host .dl-beat-text p {
+	margin: 0;
+	font-size: 16px;
+	line-height: 1.9;
+}
+.dl-host .dl-look {
+	color: var(--mut);
+	font-size: 15px;
+}
+.dl-host .dl-more {
+	margin-top: 14px;
+	border-top: 1px solid var(--ln);
+	padding-top: 10px;
+}
+.dl-host .dl-more summary {
+	cursor: pointer;
+	color: var(--mut);
+	font-size: 13px;
+}
+.dl-host .dl-more .para {
+	opacity: 1;
+	border-left-color: transparent;
+	background: none;
+}
+.dl-host .dl-host-moving .dl-more,
+.dl-host #nx.dl-wait {
+	opacity: 0.45;
+}
+/* レッスンの最後のまとめ（D-39・U-67） */
+.dl-host .dl-matome {
+	margin: 6px 0 0;
+	padding-left: 22px;
+}
+.dl-host .dl-matome li {
+	margin: 0 0 8px;
+	line-height: 1.7;
+}
+.dl-host .dl-matome li b {
+	display: block;
+	color: var(--ink);
+}

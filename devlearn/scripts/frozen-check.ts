@@ -7,7 +7,7 @@ import { join } from 'node:path';
 const root = process.cwd();
 const MANIFEST = 'docs/prototype/learn/FROZEN.sha256';
 // 一覧そのものの sha256。一覧を書き換えて通すことを防ぐ。CLAUDE.md 第 9 章と docs/decisions.md D-28 にも同じ値がある
-const MANIFEST_SHA256 = '9a98c433d81238a014f26fe61c87440c9cfc93abc32222246d8b1a0d7c3f544d';
+const MANIFEST_SHA256 = '4e27a149baf74a21404d211ebe6562672a77f1bc4ea699ab19f1668137100672';
 
 // 改行を LF にそろえてから数える（Windows で取り出しても同じ値になる）
 function sha256(path: string): string {
@@ -38,7 +38,11 @@ if (!existsSync(join(root, MANIFEST))) {
 
 if (errors.length > 0) {
 	for (const e of errors) console.error(`試作の凍結: ${e}`);
-	console.error('試作 learn11 と limits.json は変えない（D-28）。git で元に戻してからやり直す。');
+	console.error(
+		'試作と最低線の見本 learn13・limits.json は変えない（D-28・D-37）。git で元に戻してからやり直す。'
+	);
 	process.exit(1);
 }
-console.log('試作の凍結: 試作 learn11 と limits.json は変わっていない。');
+console.log(
+	'試作の凍結: 試作 learn11・learn12・最低線の見本 learn13 と limits.json は変わっていない。'
+);

@@ -1,6 +1,6 @@
 // レッスンのファイル（src/learn3/lessons/<id>.js）を node:vm で読み、LESSONS の中身を取り出す（plan.md 10-Q 手順 7・learn-standard.md 22.3）。
 // 頁と同じ順で、凍結した core.js（docs/prototype/learn/learn11-src/）→ ext.js → レッスンのファイルを読む。core.js は変えない。
-// document・window などは、読み込みの時に触られても何でも受け流す小さな代わりを渡す（描く関数は呼ばない）
+// document・window などは、読み込みの時に触られても何でも受け流す小さな代わりを渡す（検査 70 だけは、各ステップの最後の場面を描かせて、図の中の札を数える）
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import vm from 'node:vm';
@@ -46,11 +46,14 @@ export function loadLessonFile(id: string): RawLesson {
 		readFileSync(CORE, 'utf8'),
 		readFileSync(EXT, 'utf8'),
 		readFileSync(join(DIR, `${id}.js`), 'utf8'),
-		';globalThis.__L = LESSONS;'
+		';globalThis.__L = LESSONS;',
+		';globalThis.__last = (i) => { const s = LESSONS[0].steps[i]; S.step = i; sceneTo(s.layout, true); return String(s.draw(s.dur)); };'
 	].join('\n');
 	vm.runInContext(src, ctx, { filename: `${id}.js` });
 	const ls = ctx.__L as RawLesson[];
 	if (!Array.isArray(ls) || ls.length !== 1)
 		throw new Error(`${id}.js は LESSONS に 1 本のレッスンを入れる（${ls?.length ?? 0} 本）`);
-	return ls[0] as RawLesson;
+	const l = ls[0] as RawLesson;
+	l.last = ctx.__last as (i: number) => string;
+	return l;
 }

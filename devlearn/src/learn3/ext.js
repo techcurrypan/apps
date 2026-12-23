@@ -184,13 +184,15 @@ function seqDraw(seq, step, t, w, h) {
 	return s;
 }
 
-// ---- 初めの速さ（learn-standard.md 23.1）----
-// 見る人が残した速さ（devlearn.speed）が 0.5・1・2 のどれかならそれ、無ければ 0.5 倍（limits.json の playSpeedDefault）
-const SPEED_DEFAULT = 0.5;
+// ---- 速さ（learn-standard.md 23.1・U-49・U-68）----
+// 釦に出す 1× は、core.js の速さ（S.speed）の 0.5 倍（D-40）。1 つの動きが 3.6 秒ほどになる
+const SPEED_UNIT = 0.5;
+const SPEEDS = [0.25, 0.5, 1, 2, 3, 5]; // 釦に出す数。5 倍まで（U-52）
+// 見る人が残した釦の数（devlearn.speed2）がこの中にあればそれ、無ければ 1
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- host.js から呼ぶ
 function speedFrom(stored) {
 	const v = Number(stored);
-	return stored !== null && stored !== undefined && [0.5, 1, 2].includes(v) ? v : SPEED_DEFAULT;
+	return stored !== null && stored !== undefined && SPEEDS.includes(v) ? v : 1;
 }
 
 // ---- たとえと前提の橋（explanation-standard.md 13.2・13.3。詳しさ「はじめて」の本文に添える）----

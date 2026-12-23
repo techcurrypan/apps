@@ -41,7 +41,8 @@ type Fns = {
 	speedFrom: (s: string | null) => number;
 	analogyBox: (a: { text: string; limit: string } | undefined) => string;
 	bridgeBox: (b: { id: string; t?: string; lines: string[] }[] | undefined) => string;
-	SPEED_DEFAULT: number;
+	SPEED_UNIT: number;
+	SPEEDS: number[];
 };
 
 function load(): Fns {
@@ -62,7 +63,7 @@ function load(): Fns {
 		readFileSync('docs/prototype/learn/learn11-src/core.js', 'utf8') +
 			'\n' +
 			readFileSync('src/learn3/ext.js', 'utf8') +
-			'\n;globalThis.__f = { anatomy, anatomyFit, tw, nowAt, nowLine, withNow, seqDraw, S, speedFrom, SPEED_DEFAULT, analogyBox, bridgeBox };',
+			'\n;globalThis.__f = { anatomy, anatomyFit, tw, nowAt, nowLine, withNow, seqDraw, S, speedFrom, SPEED_UNIT, SPEEDS, analogyBox, bridgeBox };',
 		ctx
 	);
 	return ctx.__f as Fns;
@@ -403,21 +404,26 @@ describe('seqDraw（シーケンス図。learn-standard.md 23.4）', () => {
 	});
 });
 
-describe('speedFrom（初めの速さ。learn-standard.md 23.1）', () => {
+describe('速さ（learn-standard.md 23.1・U-49・U-68）', () => {
 	const f = load();
-	const lim = JSON.parse(readFileSync('docs/prototype/learn/limits.json', 'utf8')) as {
-		playSpeedDefault: number;
-	};
-	it('残した速さが無ければ limits.json の playSpeedDefault（0.5 倍）', () => {
-		expect(f.SPEED_DEFAULT).toBe(lim.playSpeedDefault);
-		expect(f.speedFrom(null)).toBe(0.5);
-		expect(f.speedFrom('abc')).toBe(0.5);
-		expect(f.speedFrom('3')).toBe(0.5);
+	it('釦の 1× は core.js の速さの 0.5 倍（D-40）', () => {
+		expect(f.SPEED_UNIT).toBe(0.5);
 	});
-	it('残した 0.5・1・2 はそのまま', () => {
-		expect(f.speedFrom('1')).toBe(1);
-		expect(f.speedFrom('2')).toBe(2);
-		expect(f.speedFrom('0.5')).toBe(0.5);
+	it('残した速さが無ければ 1×。釦に無い数も 1×', () => {
+		expect(f.speedFrom(null)).toBe(1);
+		expect(f.speedFrom('abc')).toBe(1);
+		expect(f.speedFrom('4')).toBe(1);
+	});
+	it('残した 0.25・0.5・1・2・3・5 はそのまま（5 倍まで。U-52）', () => {
+		expect(f.SPEEDS.join()).toBe('0.25,0.5,1,2,3,5');
+		for (const v of f.SPEEDS) expect(f.speedFrom(String(v))).toBe(v);
+	});
+	it('host.js は、釦の数に SPEED_UNIT を掛けて core.js の速さにし、前の鍵を読まない', () => {
+		const host = readFileSync('src/learn3/host.js', 'utf8');
+		expect(host.includes('X0.S.speed = shown * SPEED_UNIT')).toBe(true);
+		expect(host.includes("const SPEED_KEY = 'devlearn.speed2'")).toBe(true);
+		// 「動きを減らす」設定の端末で 6 倍速になるのを打ち消す
+		expect(host.includes("X0.S.mode === 'watch' && reduced.matches ? rate / 6 : rate")).toBe(true);
 	});
 });
 

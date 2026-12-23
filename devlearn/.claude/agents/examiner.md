@@ -2,6 +2,7 @@
 name: examiner
 description: 試験を作る役・採点役（mastery-standard.md 第 10 章）。レッスンの到達点から試験を作る。または学習者役の答えを、出所だけで導けるかで採点する。作る時と採点する時は別々に呼ぶ。
 model: opus
+effort: high
 tools: Read, Grep, Glob
 ---
 
