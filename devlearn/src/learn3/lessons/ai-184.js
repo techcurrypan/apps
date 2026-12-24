@@ -141,10 +141,10 @@
   // 物から物へ渡る紙（資料の 1 枚）と、言葉の札
   const paper = (q, s, c = C.blue) => { const L = localProj(q[0], q[1], s); return rprism(rrectPts(-30, -3, 60, 6, 2), 0, 74, c, { topPct: 20, shadow: false }, L) + onFront(L, -30, 3, 74, s, `<rect x="4" y="4" width="52" height="66" rx="3" fill="#fffdf8"/><path d="M11 18h38M11 31h38M11 44h26" stroke="${c}" stroke-width="4"/>`); };
   const say = (q, s, c, op = 1) => (op <= .01 ? '' : tagS(q[0], q[1], s, { dot: c, size: 17, op }));
-  // 渡る物は、いつも実物で描く（B-15）：頼み・答えは紙、モデルは小さな頭、返品係は受付の台。札は、その物の名前
+  // 渡る物は、いつも実物で描く（B-15）：頼み・答えは紙、モデルは小さな頭、返品係は受付の台。札は、その物の名前なので、物と 1 つの組にする（札に指を置いても同じ説明が出る）
   const thingOf = { paper: (q, c) => paper(q, .62, c), head: (q, c) => drawHead({ x: q[0], y: q[1] - 4, s: .4, id: '' }, { bare: true, lit: true, c }), desk: (q) => drawDesk({ x: q[0], y: q[1] - 12, s: .42, id: '' }, { bare: true, lit: true }) };
   const TERM_OF = { paper: 'paper', head: 'model', desk: 'desk' };
-  const carry = (q, s, c, op = 1, k = 'paper') => (op <= .01 ? '' : `<g data-term="${TERM_OF[k]}" style="cursor:help;opacity:${op.toFixed(3)}">${thingOf[k]([q[0], q[1] - 18], c)}</g>` + say(q, s, c, op));
+  const carry = (q, s, c, op = 1, k = 'paper') => (op <= .01 ? '' : `<g data-term="${TERM_OF[k]}" style="cursor:help;opacity:${op.toFixed(3)}">${thingOf[k]([q[0], q[1] - 18], c)}${say(q, s, c)}</g>`);
   // from から to へ、物が弧をえがいて渡る（a から d ミリ秒。着いたら消える）
   const send = (t, a, d, from, to, s, c, h = 60, kind = 'paper') => { const k = P(t, a, d); return t < a || k >= 1 ? '' : carry(arc(from, to, h, k), s, c, 1, kind); };
 
@@ -265,8 +265,8 @@
       let s = link(b, g, 92, 96) + link(g, pe, 96, 76) + scene(t, { noName: ['board', 'gate', 'person'], of: { board: { n, x: t < B(4) ? tries : 0 }, gate: { open: .16 * hump(t, B(4) + 620, 300) }, person: { yes: P(t, B(5) + 650, 450) } } });
       s += tagS(b.x, 222, 'ハーネス：順番を回す', { dot: C.gray, size: 17, term: 'harness' }) + tagS(g.x, 222, '守り：危ない事を止める', { dot: C.gray, size: 17, term: 'guard' }) + tagS(pe.x, 222, '人：決めて責任を持つ', { dot: C.teal, size: 17, term: 'person' });
       // 結論：モデルの頭が、まわりの 3 つの間に入って来る。理由：その頭が、間違った答えを出す
-      if (t >= B(0) - 700 && t < B(1)) s += carry([334, lerp(120, 318, ease(P(t, B(0) - 700, 1100)))], 'モデル', C.orange, 1, 'head');
-      if (t >= B(1) && t < B(2)) s += carry([334, 318 - hop(t, B(1), 24)], t < B(1) + 600 ? 'モデル' : 'モデル「90 日以内」', C.orange, 1, 'head') + (t >= B(1) + 800 ? tagS(334, 354, '間違い。本当は 30 日', { dot: C.red, size: 17, op: P(t, B(1) + 800, 200) }) : '');
+      if (t >= B(0) - 700 && t < B(1)) s += carry([334, lerp(120, 318, ease(P(t, B(0) - 700, 1100)))], 'モデル：答えを出す', C.orange, 1, 'head');
+      if (t >= B(1) && t < B(2)) s += carry([334, 318 - hop(t, B(1), 24)], t < B(1) + 600 ? 'モデル：答えを出す' : 'モデル「90 日以内」', C.orange, 1, 'head') + (t >= B(1) + 800 ? tagS(334, 354, '間違い。本当は 30 日', { dot: C.red, size: 17, op: P(t, B(1) + 800, 200) }) : '');
       if (t >= B(2) && t < B(3)) s += say([334, 318], t < B(2) + 400 ? '調べる' : t < B(2) + 800 ? '見る' : '次は、登録', C.gray);
       if (tries && t < B(3) + 840) s += tagS(334, 318, `登録 ${tries} 回目：失敗`, { dot: C.red, size: 17 });
       if (t >= B(3) + 840 && t < B(4)) s += carry([lerp(334, 668, told), 318], '3 回失敗した', C.red); // 人へ知らせる
