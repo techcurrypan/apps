@@ -233,3 +233,4 @@ AI のレッスン（`src/learn3/lessons/ai-*.js`）を作る前に読み直し�
 | ai-184 | 総務省「AI ネットワーク社会推進会議」の版の一覧 | https://www.soumu.go.jp/main_sosiki/kenkyu/ai_network/02ryutsu20_04000019.html | 2026-12-24 | 版の日付（1.0 版 2024-04-19、1.1 版 2025-03-28、1.2 版 2026-03-31） |
 | ai-184 | Anthropic「Building effective agents」（2024-12-19） | https://www.anthropic.com/engineering/building-effective-agents | 2026-12-24 | 決めた手順の形とエージェントの違い（本文では「ワークフロー」の語は使わない）、人の確認、止める条件 |
 | ai-184 | Anthropic「Effective harnesses for long-running agents」（2025-11-26） | https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents | 2026-12-24 | ハーネスという言葉の使われ方。言葉の定義は書かれていないので、本文に「範囲は使う人によって幅がある」と書いた |
+| AI の目次 | JDLA「E資格 試験出題範囲（シラバス 2026）」第 1.0 版（2025-10-14。2026 年 8 月試験 E2026#2 から適用） | https://www.jdla.org/certificate/engineer/ （頁の中の PDF） | 2026-12-25 | 言葉の漏れが無いか、出題対象外（グレーの網掛け）はどれか。文は写さず、言葉の名前だけを目次に使う |

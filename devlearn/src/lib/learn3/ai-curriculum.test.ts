@@ -16,12 +16,15 @@ type Lesson = {
 	terms: string[];
 	extra: string[];
 	biz: boolean;
+	exam: string[];
 	/** 本文での書き方が違う言葉（全てが出てくること） */
 	as?: Record<string, string[]>;
 };
 type Plan = {
 	survey: { date: string; topics: Record<string, string[]> };
 	syllabus: Record<'G' | 'E', Record<string, string[]>>;
+	/** E資格の公式 PDF の言葉（「公式=目次」。同じなら 1 つ）。optional は公式の「出題対象外」 */
+	officialE: { part: string; optional: boolean; words: string[] }[];
 	lessons: Lesson[];
 };
 
@@ -51,6 +54,15 @@ describe('AI の分野の目次（docs/ai-curriculum.json）', () => {
 		const all = Object.values(plan.syllabus).flatMap((s) => Object.values(s).flat());
 		expect(all.length).toBeGreaterThanOrEqual(600);
 		expect(all.filter((t) => !taught.has(t))).toEqual([]);
+	});
+	it('E資格の公式 PDF（E2026#2〜 第 1.0 版）の言葉は、どれも、目次のどこかの回にある（10-AI 手順 0）', () => {
+		const taught = new Set(plan.lessons.flatMap((l) => [...l.terms, ...l.extra]));
+		const all = plan.officialE.flatMap((o) => o.words);
+		expect(all.length).toBeGreaterThanOrEqual(280);
+		expect(all.filter((w) => !taught.has(w.split('=').pop() ?? ''))).toEqual([]);
+		const words = new Set(all.map((w) => w.split('=').pop()));
+		const marked = plan.lessons.filter((l) => [...l.terms, ...l.extra].some((t) => words.has(t)));
+		expect(marked.filter((l) => !l.exam.includes('E')).map((l) => l.id)).toEqual([]);
 	});
 	it('いまの AI の調査で要ると決めた言葉も、どれも、どこかの回で教える（D-47・B-33）', () => {
 		const taught = new Set(plan.lessons.flatMap((l) => [...l.terms, ...l.extra]));
