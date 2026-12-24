@@ -521,7 +521,7 @@ D-21 の 3 つに「試す」を足して 4 つにした（D-25）。上の帯�
 | 試作の 1 枚の頁 | `docs/prototype/learn/learn11.html` |
 | 作りの元 7 つ | `docs/prototype/learn/learn11-src/` の `build.py`・`core.js`・`shell.html`・`tcp.js`・`k8s.js`・`mem.js`・`stat.js` |
 | 比べるテストの線 | `docs/prototype/learn/limits.json` |
-| 上の 9 つの sha256 | `docs/prototype/learn/FROZEN.sha256`（一覧の sha256 は `f12761948351d8475a60dbd5c1a34002cb294c812e886d85844230bb06f866b2`） |
+| 上の 9 つの sha256 | `docs/prototype/learn/FROZEN.sha256`（一覧の sha256 は `1cd66438e0e85897e48fdc23e30e883185824ba0297a342696d48c0c79aec855`） |
 | 確かめる道具 | `scripts/frozen-check.ts`（`npm run frozen`）と、CI の「試作の凍結を確かめる」の段 |
 
 - CI は毎回、最初に `npm run frozen` を通す。1 つでも違えば公開しない

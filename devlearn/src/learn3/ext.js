@@ -186,6 +186,7 @@ function seqDraw(seq, step, t, w, h) {
 
 // ---- 速さ（learn-standard.md 23.1・U-49・U-68）----
 // 釦に出す 1× は、core.js の速さ（S.speed）の 0.5 倍（D-40）。1 つの動きが 3.6 秒ほどになる
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- host.js から使う
 const SPEED_UNIT = 0.5;
 const SPEEDS = [0.25, 0.5, 1, 2, 3, 5]; // 釦に出す数。5 倍まで（U-52）
 // 見る人が残した釦の数（devlearn.speed2）がこの中にあればそれ、無ければ 1

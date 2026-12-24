@@ -336,7 +336,7 @@
   4. ループは 11-29 2:23 から止まっていた
   利用者の答え：「B（ループに任せる）」「絶対にずれないように指示書を完璧に仕上げること」。街を試作と同じ見た目にできた D-16（試作のコードをそのまま載せる）を、学習画面にも当てる
 - 決めたこと（細目は `learn-standard.md` 第 22 章。第 20 章を置き換える）
-  1. **試作を凍結する**：`docs/prototype/learn/learn11.html`・`learn11-src/` の 7 ファイル・試作と比べるテストの線 `docs/prototype/learn/limits.json` を `docs/prototype/learn/FROZEN.sha256` に記録し、CI の「試作の凍結を確かめる」（`npm run frozen`・`scripts/frozen-check.ts`）で毎回確かめる。違えば公開しない。一覧の sha256 は `f12761948351d8475a60dbd5c1a34002cb294c812e886d85844230bb06f866b2`。**ループはこれらのファイルと `frozen-check.ts`・CI のその段を変えない**。変える必要が出たら `DECISIONNEEDED`
+  1. **試作を凍結する**：`docs/prototype/learn/learn11.html`・`learn11-src/` の 7 ファイル・試作と比べるテストの線 `docs/prototype/learn/limits.json` を `docs/prototype/learn/FROZEN.sha256` に記録し、CI の「試作の凍結を確かめる」（`npm run frozen`・`scripts/frozen-check.ts`）で毎回確かめる。違えば公開しない。一覧の sha256 は `1cd66438e0e85897e48fdc23e30e883185824ba0297a342696d48c0c79aec855`。**ループはこれらのファイルと `frozen-check.ts`・CI のその段を変えない**。変える必要が出たら `DECISIONNEEDED`
   2. **試作のファイルそのものを動かす**：学習画面は、試作の `build.py` と同じ組み立て（`shell.html` の `/*JS*/` に `core.js` ＋ 足す物 ＋ レッスンのファイル ＋ `start();`）で作った頁。`core.js`・`shell.html` の中身は 1 文字も変えずに使う（組み立てた頁の中の `core.js` の部分が凍結の値と同じかを CI で確かめる）。足してよいのは `ext.js`（新しい形の関数）・`host.js`（本番とのつなぎ）・`host.css`（`.dl-host` で始まる物だけ）・レッスンのファイル（試作の `tcp.js` と同じ形）の 4 つだけ
   3. **比べるテスト Q-1〜Q-8 で公開を止める**：組み立てた後、配信の前に、CI で本番の頁と試作を同じブラウザ・同じ時刻・同じ窓の大きさで描き、物の大きさ・図の広さ・字・重なり・動き・角の丸み・吹き出し・画素を数で比べる。1 つでも下回れば CI が落ち、公開しない。線は `limits.json`（凍結）
   4. **見せる物**：トップの見本・地図の見本は、Q-1〜Q-7 を通った新しい画面のレッスンだけ。古い画面のレッスンは地図で「旧版」と示す
@@ -512,6 +512,15 @@
 - 調べた範囲（2026-12-24）：FDE と AI の仕事の役・サブエージェントと組み方・ハーネス・MCP の 2026-07-28 版・A2A とスキルと AGENTS.md・検索の新しい方法・推論と事後学習・推論の速さ・公開モデル・AI での開発・OWASP の 2 つの一覧・エージェントの身分と出入口・観測と費用・日本と EU の決まり・ISO/IEC 42001・デジタルスキル標準 ver.2.0・フィジカル AI・世界モデル・音声と画面操作
 - 決めたこと：(1) 69 回を足し、19 部に組み直した。第 6 部 LLM の中身・第 9 部 エージェントとハーネス・第 10 部 MCP とつなぐ約束・第 11 部 AI で開発する・第 12 部 AI を守る・第 15 部 FDE・第 17 部 最先端を追う、を独立させた。(2) 社の道は 169 回。作る順は、入口 → LLM を使う → RAG → エージェント → MCP → 守る → 提案 → 導入 → FDE → 法律 → 開発 → 中身 → 最先端 → セミナー。(3) 区切りごとに、できるようになる事を決めた。(4) B-33（いまに合わせる）。(5) 調べた言葉は json の `survey` に残し、漏れ 0 をテストが確かめる
 - 気をつける事：MCP は 2026-07-28 版で大きく変わり、つながりを覚えない作りになった。`initialize` と `Mcp-Session-Id` を前提に書かない。Roots・Sampling・Logging は廃止予定。OWASP の LLM の一覧は 2026 年版で順位が変わった。EU AI Act の適用日は資料で食い違うので、作る時に官報か欧州委員会の頁で確かめる
+
+### D-48　push の前に lint も通す・`.env` を読めなくする・レッスン作成の手順を Skill に移す（利用者の指示、2026-12-24）
+
+- 経緯：`user-instructions.md` U-76。Actions #271・#272 が「書式と lint」で落ちた。作った側が lint を動かさずに「push できる」と伝えたのが原因で、12-23 の push から公開が止まっている
+- 決めたこと (1)：`.claude/hooks/guard.mjs` が、`git push` の前に `npm run secrets` と `npm run lint` を動かし、落ちたら止める（見張りの制限時間は 420 秒）。**落ちた push は利用者が手で打った物で、見張りは通らない**ので、同じ検査をする `.githooks/pre-push` も置いた。使うには、リポジトリの根で 1 回だけ `git config core.hooksPath devlearn/.githooks`。`devlearn/` を変えていない push（`blog/` だけなど）では動かない
+- 決めたこと (2)：`.claude/settings.json` の `permissions.deny` で `.env`・`.env.*`・`.dev.vars`・`.dev.vars.*` の読み取りを、シェルからの読み取りは `guard.mjs` で止める。`.dev.vars` は Cloudflare の手元用の秘密のファイルなので、同じ扱いにした。シェルの中で動くプログラムが自分で開くことまでは止められない
+- 決めたこと (3)：レッスンを作る手順を Skill `build-lesson` にした。`CLAUDE.md` 第 9 章の全文は `docs/lesson-rules.md`、`PROMPT.txt` の段の表は `docs/stage-reading.md` へ、一字も変えずに移した。`CLAUDE.md` は 12,749 → 7,073 字、`PROMPT.txt` は 6,483 → 4,331 字。基準（第 25・26 章など）は変えていない
+- まだ：減るトークンの量は測っていない。`loop.ps1` を回した後に `/usage` で比べる。Windows では動かしていない
+- 参考（2026-12-24 に確認）：https://code.claude.com/docs/en/skills ・ https://code.claude.com/docs/en/permissions
 
 ## 利用者の指摘
 

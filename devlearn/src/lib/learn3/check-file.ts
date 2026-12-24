@@ -448,7 +448,7 @@ export function checkBase(r: RawLesson, add: AddFile): void {
 			if (para !== want)
 				add(73, w, `くわしく読む（paras）を「${want}」の順にする（今「${para}」）`);
 			const fig = r.last?.(i) ?? '';
-			const lack = PREP.slice(0, 3).filter((x) => !fig.includes(`${x}　`));
+			const lack = PREP.slice(0, 3).filter((x) => !fig.includes(`${x}\u3000`));
 			if (lack.length) add(73, w, `図の札の題に「${lack.join('・')}」を書く`);
 		}
 		const aim = [...(s.aim ?? '')].length;

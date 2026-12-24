@@ -174,7 +174,7 @@ docs/mastery-standard.md 第9章とU-42を読み返すこと。執筆前と完�
 
 - 同じ時に 2 つ以上の物を動かす。「いま何が起きているか」の実況（`now`）の無いステップを作る。ネットワークのレッスンをシーケンス図なしで作る（D-29。`docs/learn-standard.md` 第 23 章）
 
-- **`docs/prototype/learn/` の凍結した物（`learn11.html`・`learn11-src/`・`limits.json`・`FROZEN.sha256`）と `scripts/frozen-check.ts`・CI の「試作の凍結を確かめる」「試作と比べる（Q-1〜Q-8）」の段を変える・消す・弱める（D-28。一覧の sha256 は `f12761948351d8475a60dbd5c1a34002cb294c812e886d85844230bb06f866b2`。変える必要が出たら `DECISIONNEEDED`）**
+- **`docs/prototype/learn/` の凍結した物（`learn11.html`・`learn11-src/`・`limits.json`・`FROZEN.sha256`）と `scripts/frozen-check.ts`・CI の「試作の凍結を確かめる」「試作と比べる（Q-1〜Q-8）」の段を変える・消す・弱める（D-28。一覧の sha256 は `1cd66438e0e85897e48fdc23e30e883185824ba0297a342696d48c0c79aec855`。変える必要が出たら `DECISIONNEEDED`）**
 - **試作の `core.js`・`shell.html` を写して直す、部品ごとに作り直す（D-28。学習画面は試作のファイルそのものを動かす）**
 - **試作と比べるテスト Q-1〜Q-8 を通らないレッスンを、新しい画面で出す・見本にする（D-28）**
 - 判定者に、数で測れる物（大きさ・間・字・重なり・動き）を判定させる。判定者の好みの指摘だけの同じ項目を 4 回以上直す（D-28。数で測れる物は Q-1〜Q-8。**未実装・勝手な判断・指示に反する物は回数で打ち切らず、0 になるまで直す**。D-42）
@@ -205,7 +205,8 @@ docs/mastery-standard.md 第9章とU-42を読み返すこと。執筆前と完�
 編集前に .claude/hooks/guard.mjs の対象を確認する。Codex ループでは .codex/hooks.json から ../.codex/loop/guard.cjs を介して既存の見張りを呼ぶ。フックの適用範囲外も含め、編集・コマンド実行前に以下を照合し、違反する操作は実行しない。拒否されたときは理由に従い、見張りを外す・書き換える・別の手で回り込むことをしない。
 
 - 手元からの `wrangler deploy`・`wrangler secret`、force push
-- `npm run secrets` が通らない時の `git push`
+- `npm run secrets` か `npm run lint` が通らない時の `git push`（D-48）
+- 秘密のファイル（`.env`・`.dev.vars`）を開くこと（D-48）
 - 凍結した物（`FROZEN.sha256` の一覧・一覧そのもの・`scripts/frozen-check.ts`）、`blog/`、`deploy-blog.yml` の書き換え
 - CI の「試作の凍結を確かめる」「試作と比べる」の段を消すこと
 - `docs/user-instructions.md` の既存の文を変える・消すこと（足すのはよい）

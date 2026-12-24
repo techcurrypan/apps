@@ -1,5 +1,18 @@
 # 段 10　本文
 
+## 2026-12-24 U-76　push の前の lint・`.env` の禁止・Skill build-lesson（D-48）
+
+- 次の実行が読む所：Skill `build-lesson`（`.claude/skills/build-lesson/SKILL.md`）とそこに書いてある文書、`docs/lesson-rules.md`、`decisions.md` D-48
+- した事：Actions #271・#272 を落とした lint の誤り 5 件を直した（`host.js`・`ext.js`・`check-file.ts`・`check-file.test.ts`・`ai-curriculum.test.ts`）。D-48 の 3 つを入れた
+- まだ：直した後の Actions の結果。Windows での `loop.ps1 -Check` と `.githooks/pre-push`。減るトークンの量
+
+| # | 指示 | 結果 | 根拠 |
+|---|---|---|---|
+| 1 | push の前に lint も通す | 実装した | 見張りに 19 通りの命令を渡し、全て狙いどおり（npm は偽物）。`.githooks/pre-push` は仮のリポジトリで 5 通り |
+| 2 | `.env` を読めないようにする | 実装した（Claude Code の中では未確認） | 同じ 19 通りのうち 11 通り。`settings.json` の deny は公式の書き方に合わせた |
+| 3 | 手順を Skill に移す | 実装した | 移す前の行が全て残っている（1 行は lint を足して強めた） |
+| 4 | 別のエージェントの点検（26.8 の 4） | **未実装** | 作った本人の点検だけ。次の実行で judge に渡す |
+
 ## 2026-12-23 U-68〜U-70　1× の速さ・PREP・作った後の点検（D-40〜D-43）
 
 - 次の実行が読む所：`learn-standard.md` 第 26 章（全て。B-9・B-12・B-13 が変わり、B-28〜B-30 と 26.8 が増えた）と `learn13/step1〜6.jpg`（画像として開く）・第 25 章。`decisions.md` D-40〜D-43。`plan.md` 10-AI

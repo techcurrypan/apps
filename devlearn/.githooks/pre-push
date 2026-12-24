@@ -1,0 +1,25 @@
+#!/bin/sh
+# git push の前に、CI と同じ「秘密情報の検査」と「書式と lint」を通す（D-48・U-76）。
+# 手で打つ push のための物。初めに 1 回だけ、リポジトリの根で：git config core.hooksPath devlearn/.githooks
+# Claude Code の push は .claude/hooks/guard.mjs が同じ検査をするので、ここでは重ねない。
+[ "$CLAUDECODE" = "1" ] && exit 0
+
+changed=0
+while read -r _ local_sha _ remote_sha; do
+	case "$local_sha" in *[!0]*) ;; *) continue ;; esac
+	case "$remote_sha" in *[!0]*) ;; *) changed=1; continue ;; esac
+	git diff --quiet "$remote_sha" "$local_sha" -- devlearn 2>/dev/null || changed=1
+done
+[ "$changed" = "1" ] || exit 0
+
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
+cd "$(git rev-parse --show-toplevel)/devlearn" || exit 1
+for name in secrets lint; do
+	echo "push の前の検査：npm run $name"
+	if ! npm run -s "$name"; then
+		echo ""
+		echo "push を止めました：npm run $name が通りません。上の誤りを直してから、もう一度 push してください。"
+		[ "$name" = "lint" ] && echo "書式だけの誤りなら npm run format で直ります。"
+		exit 1
+	fi
+done

@@ -483,7 +483,9 @@ describe('checkBase（最低線の見本 learn13。検査 69・70。D-37）', ()
 			paras: roles.map((x, i) => ({ h: `<b>${x}：</b>あ`, at: i * 1800 }))
 		};
 		r.last = () =>
-			['結論', '理由', '具体例'].map((x) => `<g data-note="1"><text>${x}　あ</text></g>`).join('');
+			['結論', '理由', '具体例']
+				.map((x) => `<g data-note="1"><text>${x}\u3000あ</text></g>`)
+				.join('');
 		return r;
 	};
 	it('73：結論 → 理由 → 具体例 → 結論の順なら落ちない（具体例は続けてよい）', () => {

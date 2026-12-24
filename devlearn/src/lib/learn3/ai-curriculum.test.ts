@@ -26,7 +26,7 @@ type Plan = {
 };
 
 const plan = JSON.parse(readFileSync('docs/ai-curriculum.json', 'utf8')) as Plan;
-const flat = (s: string): string => s.replace(/<[^>]*>/g, '').replace(/[\s　]/g, '');
+const flat = (s: string): string => s.replace(/<[^>]*>/g, '').replace(/\s/g, '');
 
 /** 言葉が文の中にあるか。「A・B」は両方、「A (B)」はどちらかの書き方があればよい */
 export function has(text: string, term: string, as?: string[]): boolean {

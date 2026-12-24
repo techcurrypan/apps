@@ -62,7 +62,9 @@
 		let rate = X0.S.speed;
 		Object.defineProperty(X0.S, 'speed', {
 			get: () => (X0.S.mode === 'watch' && reduced.matches ? rate / 6 : rate),
-			set: (v) => (rate = v)
+			set: (v) => {
+				rate = v;
+			}
 		});
 		let shown = speedFrom(read(SPEED_KEY));
 		const setSpeed = () => {

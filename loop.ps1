@@ -61,7 +61,10 @@ $needed = @(
     ".claude\settings.json",
     ".claude\hooks\guard.mjs",
     ".claude\agents\judge.md",
-    ".claude\agents\reviewer.md"
+    ".claude\agents\reviewer.md",
+    ".claude\skills\build-lesson\SKILL.md",
+    "docs\lesson-rules.md",
+    "docs\stage-reading.md"
 )
 foreach ($n in $needed) {
     if (-not (Test-Path -LiteralPath (Join-Path $Repo $n))) {
@@ -79,6 +82,17 @@ foreach ($a in @("judge", "reviewer", "examiner")) {
         Write-Host ("No 'effort: high' in {0}. Put the new version of this file there first." -f $agentFile) -ForegroundColor Red
         exit 1
     }
+}
+# The new guard: lint before every push, and no reading of .env files.
+$guardFile = Join-Path $Repo ".claude\hooks\guard.mjs"
+if (-not (Select-String -LiteralPath $guardFile -SimpleMatch '["lint", 300_000' -Quiet)) {
+    Write-Host ("No lint check before push in {0}. Put the new version of this file there first." -f $guardFile) -ForegroundColor Red
+    exit 1
+}
+$settingsFile = Join-Path $Repo ".claude\settings.json"
+if (-not (Select-String -LiteralPath $settingsFile -SimpleMatch 'Read(.env)' -Quiet)) {
+    Write-Host ("No .env read block in {0}. Put the new version of this file there first." -f $settingsFile) -ForegroundColor Red
+    exit 1
 }
 # This variable would override the effort of every run and every agent, so it is not used here.
 if ($env:CLAUDE_CODE_EFFORT_LEVEL) {
