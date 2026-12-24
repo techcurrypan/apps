@@ -109,12 +109,28 @@ if (tool === "Bash" || tool === "PowerShell") {
 	if (/\bgit\s+push\b[^;&|]*(\s--force(-with-lease)?\b|\s-[a-zA-Z]*f\b|\s\+\S)/.test(c))
 		deny("force push はしない。");
 
-	if (/\bgit\s+push\b/.test(c)) {
-		try {
-			execSync("npm run -s secrets", { cwd: app, stdio: "pipe", timeout: 90_000 });
-		} catch (e) {
-			const out = `${e.stdout ?? ""}${e.stderr ?? ""}`.trim().split(/\r?\n/).slice(-5).join("\n");
-			deny(`npm run secrets が通らないので push しない（CLAUDE.md 第 5 章）。\n${out}`);
+	// 秘密のファイル（.env・.dev.vars）を、シェルから開かない（D-48・U-76）。Read などの道具は settings.json の deny が止める
+	// コミットの説明文と、ファイルに書く本文（ヒアドキュメント）に名前が出るだけなら止めない
+	const run = c
+		.replace(/<<-?\s*(['"]?)(\w+)\1[\s\S]*?\n\s*\2(?=\s|$)/g, " ")
+		.replace(/(?:-m|--message)[\s=]+(?:"(?:[^"\\]|\\.)*"|'[^']*')/g, " ");
+	if (/(?:^|[\s"'`=:/\\<>(,])\.(?:env|dev\.vars)(?:\.(?!example\b|sample\b|template\b)[\w-]+)*(?=$|[\s"'`;|&)<>,])/.test(run))
+		deny("秘密のファイル（.env・.dev.vars）は読まない・触らない（CLAUDE.md 第 5 章・D-48）。値が要る時は、利用者に設定してもらう。");
+
+	if (/\bgit\s+(?:-\S+\s+(?:\S+\s+)?)*push\b/.test(c)) {
+		// CI と同じ「書式と lint」を、push の前に通す（D-48・U-76）。合計が settings.json の timeout（420 秒）を超えないこと
+		const checks = [
+			["secrets", 90_000, "npm run secrets が通らないので push しない（CLAUDE.md 第 5 章）。"],
+			["lint", 300_000, "npm run lint が通らないので push しない（CI の「書式と lint」で落ちる。D-48）。書式だけなら npm run format で直る。"],
+		];
+		for (const [name, timeout, why] of checks) {
+			try {
+				execSync(`npm run -s ${name}`, { cwd: app, stdio: "pipe", timeout, maxBuffer: 64 * 1024 * 1024 });
+			} catch (e) {
+				const out = `${e.stdout ?? ""}${e.stderr ?? ""}`.trim().split(/\r?\n/).slice(-30).join("\n");
+				const late = e.code === "ETIMEDOUT" ? `（${timeout / 1000} 秒で終わらなかった）` : "";
+				deny(`${why}${late}\n${out}`);
+			}
 		}
 	}
 }

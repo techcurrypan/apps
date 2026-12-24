@@ -15,6 +15,18 @@
     "svelte@svelte": true,
     "taste-skill@taste-skill": false
   },
+  "permissions": {
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(.dev.vars)",
+      "Read(.dev.vars.*)",
+      "Read(//**/.env)",
+      "Read(//**/.env.*)",
+      "Read(//**/.dev.vars)",
+      "Read(//**/.dev.vars.*)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {
@@ -23,7 +35,7 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.mjs\"",
-            "timeout": 120
+            "timeout": 420
           }
         ]
       }
