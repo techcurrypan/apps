@@ -27,7 +27,9 @@ export const DONE: DoneLesson[] = [
 /** 試し：CI の「試作と比べる」で測り、結果を注記（誰でも読める）に出すだけのレッスン。落ちても公開を止めない。
  * 頁は /trial/<id> に組み立て、/lesson/<id> は古い画面のまま。CI の Linux で Q-1〜Q-7 を全て通ったら DONE へ移す
  * （手元の Windows と CI の Linux で字の形が違い、手元で通っても CI で落ちることがあるため。decisions.md 2026-12-03） */
-export const TRIAL: DoneLesson[] = [];
+export const TRIAL: DoneLesson[] = [
+	{ id: 'ai-184', type: 'other', title: 'いまの AI の全体図', steps: 8 }
+];
 
 /** 新しい画面のレッスンのうち、第 23 章（実況 now・1 つずつ動く・シーケンス図）にまだ直していない物（plan.md 10-S 手順 6・8）。
  * 検査 64〜67 はこれを除く新しい画面のレッスン（DONE と TRIAL）に当てる。直したら外す。10-S の完成で空になる */

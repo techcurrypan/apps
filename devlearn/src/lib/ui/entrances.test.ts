@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import Top from '../../routes/+page.svelte';
 import MapPage from '../../routes/map/+page.svelte';
+import { load as loadMap } from '../../routes/map/+page.server.ts';
 import { readFileSync } from 'node:fs';
 import { keyToCommand } from '../player/keys.ts';
 
@@ -14,8 +15,16 @@ describe('街への入口', () => {
 		expect(body).toMatch(/<a[^>]*href="\/town"[^>]*>[^<]*街で遊ぶ/);
 	});
 	it('地図に「街で遊ぶ」があり、/town へ行く', () => {
-		const { body } = render(MapPage);
+		const { body } = render(MapPage, { props: { data: loadMap() } });
 		expect(body).toMatch(/<a[^>]*href="\/town"[^>]*>[^<]*街で遊ぶ/);
+	});
+	it('地図の AI の一覧は「回」の番号の順で、新しい画面の回に番号とステップ数が付く', () => {
+		const { body } = render(MapPage, { props: { data: loadMap() } });
+		const list = body.slice(body.indexOf('id="f-ai"'));
+		const at = loadMap().ai.map((l) => list.indexOf(`href="/lesson/${l.id}"`));
+		expect(at.every((x) => x > 0)).toBe(true);
+		expect(at).toEqual([...at].sort((a, b) => a - b));
+		expect(list.slice(at[0], at[1])).toContain('第 1 回 ・ 初級 ・ 6 ステップ');
 	});
 	it('G は街へ（学習 ⇄ 街）', () => {
 		expect(keyToCommand({ ...base, key: 'g' })).toEqual({ type: 'work' });

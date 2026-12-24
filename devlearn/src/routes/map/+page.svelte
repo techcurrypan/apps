@@ -6,10 +6,31 @@
 	import { isDone, mapSamples } from '#lib/learn3/done.ts';
 
 	const levels = ['初級', '中級', '上級'];
-	const byField = FIELDS.map((f) => ({
-		...f,
-		lessons: lessons.filter((l) => l.field === f.id)
-	}));
+	let { data } = $props();
+
+	const stepsOf = (id: string) => mapSamples().find((entry) => entry.id === id)?.steps;
+	const old = new Map(lessons.map((l) => [l.id, l]));
+	const row = (id: string, title: string, no?: number) => {
+		const l = old.get(id);
+		const steps = stepsOf(id) ?? l?.explain.length;
+		// 新しい画面だけの物は、旧版の段（初級・中級・上級）を持たない
+		const meta = [
+			no === undefined ? '' : `第 ${no} 回`,
+			l ? levels[l.level - 1] : '',
+			steps ? `${steps} ステップ` : ''
+		];
+		return { id, title, meta: meta.filter(Boolean).join(' ・ ') };
+	};
+	const byField = $derived(
+		FIELDS.map((f) => ({
+			...f,
+			// AI は、目次の「回」の番号の順（ai-map.ts）。旧版には回の番号を出さない
+			lessons:
+				f.id === 'ai'
+					? data.ai.map((l) => row(l.id, l.title, l.done ? l.n : undefined))
+					: lessons.filter((l) => l.field === f.id).map((l) => row(l.id, l.title))
+		}))
+	);
 </script>
 
 <svelte:head>
@@ -45,10 +66,7 @@
 							<a href={resolve('/lesson/[id]', { id: l.id })}>{l.title}</a>
 							{#if !isDone(l.id)}<span class="old" title="新しい画面で書き直すまでの画面">旧版</span
 								>{/if}
-							<span class="meta"
-								>{levels[l.level - 1]} ・ {mapSamples().find((entry) => entry.id === l.id)?.steps ??
-									l.explain.length} ステップ</span
-							>
+							<span class="meta">{l.meta}</span>
 						</li>
 					{/each}
 				</ul>

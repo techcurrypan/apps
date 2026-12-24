@@ -1,0 +1,113 @@
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { expect, it } from 'vitest';
+
+// ai-184（AI 分野の第 2 回：いまの AI の全体図。D-47）の並びと、試す・やってみるの答え、頁の中の計算を確かめる。
+// core.js の描く関数は中身に関わらないので、空の文字列を返す物で置き換えて読み込む（ai-001.test.ts と同じ）。
+
+type State = { f: Record<string, boolean>; last: string };
+type Lesson = {
+	id: string;
+	steps: {
+		short: string;
+		title: string;
+		kind: string;
+		paras: { h: string }[];
+		now: [number, string, string][];
+	}[];
+	calc: { past: number[]; next: number };
+	lab: { results: (p: Record<string, number>) => [string, string][] };
+	tr: {
+		init: () => State;
+		run: (cmd: string, s: State) => { out: { o: string }[] };
+		tasks: { ok: (s: State) => boolean }[];
+	};
+	quiz: { k: string; role?: string; ans?: number; opts?: string[] }[];
+};
+
+const stub: () => string = new Proxy(() => '', { get: () => '' });
+const lessons: Lesson[] = [];
+const base: Record<string, unknown> = {
+	LESSONS: lessons,
+	Math,
+	JSON,
+	Object,
+	Array,
+	String,
+	Number
+};
+const ctx = new Proxy(base, {
+	has: () => true,
+	get: (t, k) => (k in t ? t[k as string] : k === Symbol.unscopables ? undefined : stub)
+});
+runInNewContext(`with (ctx) {\n${readFileSync('src/learn3/lessons/ai-184.js', 'utf8')}\n}`, {
+	ctx
+});
+const lesson = lessons[0] as Lesson;
+const out = (cmd: string, s: State) =>
+	lesson.tr
+		.run(cmd, s)
+		.out.map((o) => o.o)
+		.join(' | ');
+
+it('とは → 部品 → 種類 → エージェント → 役割 → 変わる所 → まとめ、の順', () => {
+	expect(lesson.id).toBe('ai-184');
+	expect(lesson.steps.map((s) => s.short)).toEqual([
+		'6 つの部品',
+		'中の 3 つの層',
+		'まわりの 3 つ',
+		'作ると当てる',
+		'エージェント',
+		'3 つの立場',
+		'変わる・残る',
+		'まとめ'
+	]);
+	expect(lesson.steps[0]?.paras[0]?.h).toMatch(/とは/);
+});
+
+it('予測の AI の数は、過去 3 か月の増え方から計算した数と同じ', () => {
+	const { past, next } = lesson.calc;
+	const [a = 0, b = 0, c = 0] = past;
+	// 3 点を通る直線（最小二乗）の次の点
+	expect(next).toBe((a + b + c) / 3 + 2 * ((c - a) / 2));
+	const say = lesson.steps[3]?.now.map((n) => n[2]).join('') ?? '';
+	expect(say).toContain(`${past.join('・')} 件`);
+	expect(say).toContain(`${next} 件`);
+});
+
+it('試す：部品を足すと答えが変わる。同じつまみなら、いつも同じ結果', () => {
+	const ask = (ask: number, data = 0, tool = 0, harness = 0, guard = 0, human = 0) =>
+		Object.fromEntries(lesson.lab.results({ ask, data, tool, harness, guard, human }));
+	expect(ask(0)['答え']).toContain('店による');
+	expect(ask(0, 1)['答え']).toContain('30 日');
+	expect(ask(1, 1)['答え']).toContain('文で');
+	expect(ask(1, 0, 1)['困り事']).toContain('決まり');
+	expect(ask(1, 1, 1)['困り事']).toContain('途中');
+	expect(ask(1, 1, 1, 1)['困り事']).toContain('人');
+	expect(ask(1, 1, 1, 1, 0, 1)['困り事']).toBe('—');
+	expect(ask(2, 1, 1, 1, 0, 1)['困り事']).not.toBe('—');
+	expect(ask(2, 1, 1, 1, 1, 1)['困り事']).toBe('—');
+	expect(ask(2, 1, 1, 1, 1, 1)).toEqual(ask(2, 1, 1, 1, 1, 1));
+});
+
+it('やってみる：6 つの相談を正しい部品に置くと課題が済み、仕分け表が残る', () => {
+	const s = lesson.tr.init();
+	const right = ['モデル', 'データ', '道具', 'ハーネス', '守り', '人'];
+	expect(out('table', s)).toContain('まだ');
+	right.forEach((_, i) => expect(out(`put ${i + 1} ${right[(i + 1) % 6]}`, s)).toContain('違う'));
+	expect(lesson.tr.tasks.some((t) => t.ok(s))).toBe(false);
+	right.forEach((p, i) => expect(out(`put ${i + 1} ${p}`, s)).toContain('正しい'));
+	const t = out('table', s);
+	for (const p of right) expect(t).toContain(p);
+	expect(lesson.tr.tasks.every((x) => x.ok(s))).toBe(true);
+});
+
+it('思い出す：5 問以上。答えの番号は選択肢の中にあり、同じ位置に片寄らない（B-25・B-32）', () => {
+	const picks = lesson.quiz.filter((x) => x.k === 'pick');
+	expect(lesson.quiz.length).toBeGreaterThanOrEqual(5);
+	for (const q of picks) expect((q.opts?.[q.ans ?? -1] ?? '').length > 0).toBe(true);
+	for (const i of [0, 1, 2])
+		expect(picks.filter((q) => q.ans === i).length).toBeLessThanOrEqual(picks.length / 2);
+	expect(lesson.quiz.some((q) => q.role === 'talk')).toBe(true);
+	expect(lesson.quiz.some((q) => q.role === 'qa')).toBe(true);
+});

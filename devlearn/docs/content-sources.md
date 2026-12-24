@@ -222,3 +222,14 @@ ACM Queue の頁は自動の取得を断る（403）ため、BBR は Google の�
 | k8s-101 | linux-memcontrol | source | Linux v6.12 mm/memcontrol.c | https://github.com/torvalds/linux/blob/v6.12/mm/memcontrol.c | 2026-11-19 |
 | k8s-101 | linux-oom | source | Linux v6.12 mm/oom_kill.c | https://github.com/torvalds/linux/blob/v6.12/mm/oom_kill.c | 2026-11-19 |
 | k8s-101 | containerd-events | source | containerd v1.7.22 pkg/cri/server/events.go | https://github.com/containerd/containerd/blob/v1.7.22/pkg/cri/server/events.go | 2026-11-19 |
+
+## 7. AI の分野（新しい画面）の一次資料（B-33）
+
+AI のレッスン（`src/learn3/lessons/ai-*.js`）を作る前に読み直した資料。1 行 1 資料で、確かめた日と、どこに使ったかを書く。
+
+| レッスン | 資料 | URL | 確かめた日 | 使った所 |
+|---|---|---|---|---|
+| ai-184 | 総務省・経済産業省「AI 事業者ガイドライン（第 1.2 版）」本編（2026-03-31） | https://www.soumu.go.jp/main_content/001064279.pdf | 2026-12-24 | AI 開発者・AI 提供者・AI 利用者・業務外利用者、生成 AI、AI エージェントの意味。1 つの事業者が兼ねる場合があること |
+| ai-184 | 総務省「AI ネットワーク社会推進会議」の版の一覧 | https://www.soumu.go.jp/main_sosiki/kenkyu/ai_network/02ryutsu20_04000019.html | 2026-12-24 | 版の日付（1.0 版 2024-04-19、1.1 版 2025-03-28、1.2 版 2026-03-31） |
+| ai-184 | Anthropic「Building effective agents」（2024-12-19） | https://www.anthropic.com/engineering/building-effective-agents | 2026-12-24 | ワークフローとエージェントの違い、人の確認、止める条件 |
+| ai-184 | Anthropic「Effective harnesses for long-running agents」（2025-11-26） | https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents | 2026-12-24 | ハーネスという言葉の使われ方。言葉の定義は書かれていないので、本文に「範囲は使う人によって幅がある」と書いた |
