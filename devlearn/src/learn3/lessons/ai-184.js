@@ -31,13 +31,14 @@
     board: { k: 'board', c: C.gray, f: 'ハーネス', term: 'harness' },
     gate: { k: 'gate', c: C.red, f: '守り', term: 'guard' },
     person: { k: 'person', c: C.teal, f: '人', term: 'person' },
-    chart: { k: 'chart', c: C.green, f: '予測の AI', term: 'predict' },
-    dev: { k: 'role', w: 'head', c: C.orange, term: 'dev' },
-    prov: { k: 'role', w: 'phone', c: C.green, term: 'prov' },
+    gen: { k: 'gen', c: C.orange, f: '生成 AI', term: 'genai' },
+    chart: { k: 'chart', c: C.orange, f: '予測の AI', term: 'predict' },
+    dev: { k: 'role', w: 'head', c: C.teal, term: 'dev' },
+    prov: { k: 'role', w: 'desk', c: C.teal, term: 'prov' },
     user: { k: 'role', w: 'files', c: C.teal, term: 'user' },
     guide: { k: 'guide', c: C.gray, f: '国の指針', term: 'guide' }
   };
-  const FOOT = { person: [120, 120], phone: [150, 110], head: [150, 130], files: [150, 130], tools: [160, 130], board: [170, 110], gate: [180, 110], chart: [190, 120], guide: [140, 110] };
+  const FOOT = { person: [120, 120], phone: [150, 110], head: [150, 130], files: [150, 130], tools: [160, 130], board: [170, 110], gate: [180, 110], chart: [200, 120], gen: [200, 120], guide: [140, 110] };
   const at = (id) => { const q = scnPos(id); return q && q.op > .01 ? { ...OB[id], ...q, id } : null; };
   const nameTag = (ob, o = {}) => { const [fw, fd] = FOOT[ob.k] || [120, 90]; const yb = ob.y + ((fw + fd) / 2 * ISO.ay + 6) * ob.s; return tagS(ob.x, yb + 16 * K(), o.f || ob.f, { dot: o.c || ob.c, size: 17, op: ob.op, term: ob.term }); };
 
@@ -50,7 +51,8 @@
       rprism(rrectPts(-35, -8, 13, 16, 6), 40, 44, c, { topPct: 30, ...o }, L) + rprism(rrectPts(-22, -12, 44, 24, 10), 32, 58, c, { topPct: 26, ...o }, L) + rprism(rrectPts(22, -8, 13, 16, 6), 40, 44, c, { topPct: 30, ...o }, L) + // 腕と胴
       `<circle cx="${x}" cy="${hy}" r="${r}" fill="${skin}" stroke="${INKC}" stroke-width="${1.5 * s}"/>` +
       `<path d="M${x - r} ${hy + r * .1}C${x - r * 1.15} ${hy - r * 1.35} ${x + r * 1.15} ${hy - r * 1.35} ${x + r} ${hy + r * .1}C${x + r * .7} ${hy - r * .45} ${x + r * .1} ${hy - r * .3} ${x - r * .3} ${hy - r * .55}C${x - r * .55} ${hy - r * .3} ${x - r * .8} ${hy - r * .2} ${x - r} ${hy + r * .1}Z" fill="#4b3a2f" stroke="${INKC}" stroke-width="${1.4 * s}" stroke-linejoin="round"/>` +
-      `<circle cx="${x - r * .3}" cy="${hy + r * .15}" r="${r * .1}" fill="${INKC}"/><circle cx="${x + r * .42}" cy="${hy + r * .15}" r="${r * .1}" fill="${INKC}"/><path d="M${x - r * .15} ${hy + r * .5}q${r * .22} ${r * .2} ${r * .45} 0" fill="none" stroke="${INKC}" stroke-width="${1.5 * s}" stroke-linecap="round"/>`; }
+      `<circle cx="${x - r * .3}" cy="${hy + r * .15}" r="${r * .1}" fill="${INKC}"/><circle cx="${x + r * .42}" cy="${hy + r * .15}" r="${r * .1}" fill="${INKC}"/><path d="M${x - r * .15} ${hy + r * .5}q${r * .22} ${r * .2} ${r * .45} 0" fill="none" stroke="${INKC}" stroke-width="${1.5 * s}" stroke-linecap="round"/>` +
+      (oo.yes > .02 ? `<path d="M${x + 28 * s} ${y - 74 * s}V${y - (74 + 50 * oo.yes) * s}" stroke="${INKC}" stroke-width="${4 * s}" stroke-linecap="round"/><circle cx="${x + 28 * s}" cy="${y - (80 + 58 * oo.yes) * s}" r="${20 * s}" fill="${C.grn2}" stroke="${INKC}" stroke-width="${1.6 * s}"/><path d="M${x + 18 * s} ${y - (80 + 58 * oo.yes) * s}l${7 * s} ${8 * s}l${13 * s} ${-15 * s}" fill="none" stroke="${C.green}" stroke-width="${4 * s}" stroke-linecap="round"/>` : ''); } // yes：「よし」の札を上げる
   function drawPhone(ob, scr, oo = {}) { const { x, y, s } = ob; const L = localProj(x, y, s);
     return base(ob, 150, 110, oo) + rprism(rrectPts(-34, -30, 68, 60, 10), 0, 10, C.gray, { topPct: 12 }, L) + rprism(rrectPts(-44, -7, 88, 14, 7), 10, 180, C.gray, { topPct: 26, shadow: false }, L) +
       onFront(L, -38, 7, 184, s, scr); }
@@ -74,7 +76,7 @@
       rprism(rrectPts(-32, 20, 8, 8, 2), 56, 16, C.gray, { topPct: 30, shadow: false }, L) + rprism(rrectPts(24, 20, 8, 8, 2), 56, 16, C.gray, { topPct: 30, shadow: false }, L) + rprism(rrectPts(-36, 18, 72, 12, 5), 72, 9, C.gray, { topPct: 30, shadow: false }, L); }
   // ハーネス：順番の表（調べる・見る・登録）と、くり返しの矢印。o.n：印の付いた数
   function drawBoard(ob, o = {}) { const { x, y, s } = ob; const L = localProj(x, y, s); const n = o.n ?? 0; const small = s < .6;
-    const rows = ['調べる', '見る', '登録'].map((w, i) => `<rect x="8" y="${14 + i * 32}" width="18" height="18" rx="4" fill="${i < n ? C.grn2 : '#fff'}" ${SK}/>` + (i < n ? `<path d="M${12} ${23 + i * 32}l4 5l7 -10" fill="none" stroke="${C.green}" stroke-width="3" stroke-linecap="round"/>` : '') + (small ? `<path d="M36 ${23 + i * 32}h44" stroke="${INKC}" stroke-width="5" stroke-linecap="round"/>` : `<text x="28" y="${30 + i * 32}" style="font-size:${Math.max(18.6, fz(s))}px;font-weight:800;fill:${INKC}">${w}</text>`)).join('');
+    const rows = (o.rows || ['調べる', '見る', '登録']).map((w, i) => `<rect x="8" y="${14 + i * 32}" width="18" height="18" rx="4" fill="${i < n ? C.grn2 : '#fff'}" ${SK}/>` + (i < n ? `<path d="M${12} ${23 + i * 32}l4 5l7 -10" fill="none" stroke="${C.green}" stroke-width="3" stroke-linecap="round"/>` : '') + (i === 2 && o.x ? `<path d="M${11} ${17 + i * 32}l12 12m0 -12l-12 12" stroke="${C.red}" stroke-width="3.4" stroke-linecap="round"/>` : '') + (small ? `<path d="M36 ${23 + i * 32}h44" stroke="${INKC}" stroke-width="5" stroke-linecap="round"/>` : `<text x="28" y="${30 + i * 32}" style="font-size:${Math.max(18.6, fz(s))}px;font-weight:800;fill:${INKC}">${w}</text>`)).join('');
     return base(ob, 170, 110, o) + rprism(rrectPts(-62, -24, 124, 48, 12), 0, 8, C.gray, { topPct: 10 }, L) + rprism(rrectPts(-58, -6, 116, 12, 5), 8, 130, C.gray, { topPct: 28, shadow: false }, L) +
       onFront(L, -52, 6, 132, s, `<rect x="0" y="0" width="104" height="118" rx="6" fill="#fffdf8" stroke="${INKC}" stroke-width="1.2"/>${rows}<path d="M97 100V20" stroke="${C.orange}" stroke-width="3" fill="none"/><path d="M92 26L97 16L102 26" fill="${C.orange}" stroke="${C.orange}"/>`); }
   // 守り：盾の付いた門と、上がり下がりする棒（o.open：0 閉じる〜1 開く）
@@ -82,31 +84,40 @@
     return base(ob, 180, 110, o) + rprism(rrectPts(-66, -10, 18, 20, 5), 0, 92, C.gray, { topPct: 30 }, L) + rprism(rrectPts(48, -10, 18, 20, 5), 0, 92, C.gray, { topPct: 30 }, L) + rprism(rrectPts(-70, -11, 140, 22, 6), 92, 44, C.red, { topPct: 22, shadow: false }, L) +
       onFront(L, -70, 11, 136, s, `<path d="M70 5C77 10 84 11 90 11V22C90 31 80 37 70 41C60 37 50 31 50 22V11C56 11 63 10 70 5Z" fill="#fffdf8" ${SK}/><path d="M61 22l7 7l12 -13" fill="none" stroke="${C.green}" stroke-width="4" stroke-linecap="round"/>`) +
       onFront(L, -50, 12, 56, s, `<g transform="rotate(${a.toFixed(1)} 0 6)">${bar}<rect x="0" y="0" width="100" height="13" rx="2" fill="none" ${SK}/></g>`); }
-  // 予測の AI：過去 3 か月の棒と、当てた来月の棒（高さは CALC の数から）
+  // 生成 AI：モデルの頭と、その横で書かれていく 1 枚の文（o.n：書けた行の数）
+  function drawGen(ob, o = {}) { const { x, y, s } = ob; const L = localProj(x + 56 * s, y + 24 * s, s); const w = [44, 50, 30];
+    return base(ob, 200, 120, o) + drawHead({ x: x - 42 * s, y: y - 14 * s, s: .8 * s, id: '' }, { bare: true, lit: o.lit }) + rprism(rrectPts(-36, -4, 72, 8, 3), 0, 92, C.gray, { topPct: 24 }, L) +
+      onFront(L, -36, 4, 92, s, `<rect x="4" y="4" width="64" height="84" rx="3" fill="#fffdf8"/>` + w.map((k, i) => (i < (o.n || 0) ? `<path d="M12 ${22 + i * 22}h${k}" stroke="${C.green}" stroke-width="6" stroke-linecap="round"/>` : '')).join('')); }
+  // 返品係のサービス：受付の台と、中に組み込んだモデルの頭（前の板は、返す矢印）
+  function drawDesk(ob, o = {}) { const { x, y, s } = ob; const L = localProj(x, y, s);
+    return base(ob, 170, 120, o) + drawHead({ x, y: y - 40 * s, s: .62 * s, id: '' }, { bare: true, lit: o.lit }) + rprism(rrectPts(-62, -8, 124, 40, 10), 0, 58, C.green, { topPct: 24 }, L) +
+      onFront(L, -62, 32, 58, s, `<rect x="30" y="9" width="64" height="40" rx="8" fill="#fffdf8" ${SK}/><path d="M78 38V30Q78 22 68 22H46M54 14L45 22L54 30" fill="none" stroke="${C.green}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`); }
+  // 予測の AI：モデルの頭と、過去 3 か月の棒と、当てた来月の棒（高さは CALC の数から）
   const CALC = { past: [90, 100, 110], next: 0 };
   CALC.next = CALC.past.reduce((a, b) => a + b, 0) / 3 + 2 * ((CALC.past[2] - CALC.past[0]) / 2); // 3 点を通る直線の、次の点
-  function drawChart(ob, o = {}) { const { x, y, s } = ob; const L = localProj(x, y, s); const k = o.k ?? 0; let g = base(ob, 190, 120, o) + rprism(rrectPts(-78, -26, 156, 52, 12), 0, 10, C.gray, { topPct: 12 }, L);
-    [...CALC.past, CALC.next].forEach((v, i) => { const h = i < 3 ? v * .85 : v * .85 * k; if (h > 1) g += rprism(rrectPts(-68 + i * 36, -13, 26, 26, 5), 10, h, i < 3 ? C.blue : C.green, { topPct: 30, shadow: false }, L); });
+  function drawChart(ob, o = {}) { const { x, y, s } = ob; const L = localProj(x + 48 * s, y + 24 * s, s); const k = o.k ?? 0; let g = base(ob, 200, 120, o) + drawHead({ x: x - 50 * s, y: y - 14 * s, s: .74 * s, id: '' }, { bare: true, lit: o.lit }) + rprism(rrectPts(-54, -18, 108, 36, 10), 0, 8, C.gray, { topPct: 12 }, L);
+    [...CALC.past, CALC.next].forEach((v, i) => { const h = i < 3 ? v * .8 : v * .8 * k; if (h > 1) g += rprism(rrectPts(-47 + i * 25, -9, 18, 18, 4), 8, h, i < 3 ? C.blue : C.green, { topPct: 30, shadow: false }, L); });
     return g; }
   // 国の指針：立てた冊子。表紙に版の数字
   function drawGuide(ob, o = {}) { const { x, y, s } = ob; const L = localProj(x, y, s);
     return base(ob, 140, 110, o) + rprism(rrectPts(-46, -22, 92, 44, 10), 0, 8, C.gray, { topPct: 12 }, L) + rprism(rrectPts(-42, -10, 84, 20, 4), 8, 116, C.gray, { topPct: 40, shadow: false }, L) +
       onFront(L, -42, 10, 124, s, `<rect x="6" y="6" width="72" height="104" rx="4" fill="#fffdf8" stroke="${INKC}" stroke-width="1.2"/><text x="42" y="38" text-anchor="middle" style="font-size:20px;font-weight:800;fill:${INKC}">指針</text><rect x="12" y="52" width="60" height="32" rx="6" fill="${C.blue2}"/><text x="42" y="75" text-anchor="middle" style="font-size:20px;font-weight:800;fill:${INKC}">${o.ver || '1.0'}</text>`); }
   // 台に 3 つ並べた物（全体図）。o.up[i]：浮く量、o.have[i]：載っているか
-  const DRAW = { head: drawHead, files: drawFiles, tools: drawTools, board: drawBoard, gate: drawGate, person: drawPerson, phone: (ob, o) => drawPhone(ob, o.scr || screen('home', 0), o) };
+  const DRAW = { desk: drawDesk, head: drawHead, files: drawFiles, tools: drawTools, board: drawBoard, gate: drawGate, person: drawPerson, phone: (ob, o) => drawPhone(ob, o.scr || screen('home', 0), o) };
   const seat = (ob, i) => localProj(ob.x, ob.y, ob.s)(-112 + i * 112, -6, 14);
   function drawGroup(ob, o = {}) { const { x, y, s } = ob; const L = localProj(x, y, s); let g = base(ob, 372, 132, o) + rprism(rrectPts(-172, -52, 344, 104, 26), 0, 14, C.gray, { topPct: 8 }, L), tags = '';
     ob.set.forEach((id, i) => { const have = (o.have || [1, 1, 1])[i], q = seat(ob, i), u = (o.up || [0, 0, 0])[i]; if (have) g += `<g data-term="${OB[id].term}" style="cursor:help">${DRAW[id]({ x: q[0], y: q[1] - u, s: .52 * s, id: '' }, { bare: true, ...((o.of || {})[id] || {}) })}</g>`;
       tags += tagS(q[0] - 24 * s, q[1] + 62 * s, have ? OB[id].f : `${OB[id].f}：なし`, { dot: have ? OB[id].c : C.gray, size: 17, op: ob.op, term: OB[id].term }); });
     return [g, tags]; }
   // 立場：人と、その人が受け持つ物
-  function drawRole(ob, o = {}) { const { x, y, s } = ob; return padR(x, y, 206 * s, 112 * s, C.gray, { f: 7, r: 28 * s, id: ob.id }) + drawPerson({ x: x - 50 * s, y: y - 14 * s, s: .84 * s, id: '', c: ob.c }, { bare: true }) + DRAW[ob.w]({ x: x + 48 * s, y: y + 22 * s, s: (ob.w === 'phone' ? .56 : .66) * s, id: '' }, { bare: true, ...o }); }
+  function drawRole(ob, o = {}) { const { x, y, s } = ob; return padR(x, y, 206 * s, 112 * s, C.gray, { f: 7, r: 28 * s, id: ob.id }) + drawPerson({ x: x - 50 * s, y: y - 14 * s, s: .84 * s, id: '', c: ob.c }, { bare: true }) + DRAW[ob.w]({ x: x + 48 * s, y: y + 22 * s, s: .66 * s, id: '' }, { bare: true, ...o }); }
 
   // 場面を描く：layout にある物を、滑って移る位置（scnPos）に描き、名前の札を物の下に出す
   function scene(t, o = {}) { let s = '', tags = ''; const ids = Object.keys(OB).filter((id) => at(id)).sort((a, b) => at(a).y - at(b).y);
     for (const id of ids) { const q = at(id), w = (o.of || {})[id] || {}; let body = '';
       if (q.k === 'group') { const [g, tg] = drawGroup(q, w); body = g + tg; } // 台の上の物の名前の札は、台と 1 まとまり
       else if (q.k === 'role') body = drawRole(q, w);
+      else if (q.k === 'gen') body = drawGen(q, w);
       else if (q.k === 'chart') body = drawChart(q, w);
       else if (q.k === 'guide') body = drawGuide(q, w);
       else if (q.k === 'phone') body = drawPhone(q, w.scr || screen('chat', t, { n: w.n || 0 }));
@@ -114,13 +125,19 @@
       s += `<g data-term="${q.term}" style="cursor:help;opacity:${q.op.toFixed(3)}">${body}</g>`;
       if (q.f && !(o.noName || []).includes(id)) tags += nameTag(q, (o.names || {})[id] || {}); }
     return s + tags; }
+  const hump = (t, a, d) => (t < a || t > a + d ? 0 : Math.sin(((t - a) / d) * Math.PI)); // 0 → 1 → 0
+  // 台の上の 6 つが、自分の役目を演じる（考える・資料が上がる・道具が出る・印が付く・棒が下りる・「よし」を上げる）。w[i] = [始まり, 長さ]
+  const roles = (t, w) => { const h = (i) => (w[i] ? hump(t, ...w[i]) : 0), b = w[3]; return { core: { of: { head: { lit: h(0) > 0 }, files: { up: 40 * h(1) }, tools: { up: 40 * h(2) } } }, around: { of: { board: { n: b && t >= b[0] ? Math.min(3, 1 + Math.floor((t - b[0]) / (b[1] / 3))) : 0 }, gate: { open: h(4) }, person: { yes: h(5) } } } }; };
   const hop = (t, a, h = 26) => (t < a || t > a + 600 ? 0 : h * Math.sin(((t - a) / 600) * Math.PI)); // その場で 1 回はねる
   const arc = (a, b, h, k) => { const c = [(a[0] + b[0]) / 2, Math.min(a[1], b[1]) - h]; return [0, 1].map((n) => (1 - k) ** 2 * a[n] + 2 * k * (1 - k) * c[n] + k * k * b[n]); };
   // 物から物へ渡る紙（資料の 1 枚）と、言葉の札
-  const paper = (q, s) => { const L = localProj(q[0], q[1], s); return rprism(rrectPts(-30, -3, 60, 6, 2), 0, 74, C.blue, { topPct: 20, shadow: false }, L) + onFront(L, -30, 3, 74, s, `<rect x="4" y="4" width="52" height="66" rx="3" fill="#fffdf8"/><path d="M11 18h38M11 31h38M11 44h26" stroke="${C.blue}" stroke-width="4"/>`); };
+  const paper = (q, s, c = C.blue) => { const L = localProj(q[0], q[1], s); return rprism(rrectPts(-30, -3, 60, 6, 2), 0, 74, c, { topPct: 20, shadow: false }, L) + onFront(L, -30, 3, 74, s, `<rect x="4" y="4" width="52" height="66" rx="3" fill="#fffdf8"/><path d="M11 18h38M11 31h38M11 44h26" stroke="${c}" stroke-width="4"/>`); };
   const say = (q, s, c, op = 1) => (op <= .01 ? '' : tagS(q[0], q[1], s, { dot: c, size: 17, op }));
-  // from から to へ、言葉の札が弧をえがいて渡る（a から d ミリ秒。着いたら消える）
-  const send = (t, a, d, from, to, s, c, h = 60) => { const k = P(t, a, d); return t < a || k >= 1 ? '' : say(arc(from, to, h, k), s, c); };
+  // 渡る物は、いつも実物で描く（B-15）：頼み・答えは紙、モデルは小さな頭、返品係は小さなスマホ。札は、その物の名前
+  const thingOf = { paper: (q, c) => paper(q, .62, c), head: (q) => drawHead({ x: q[0], y: q[1] - 4, s: .4, id: '', c: C.orange }, { bare: true, lit: true }), desk: (q) => drawDesk({ x: q[0], y: q[1] - 12, s: .42, id: '' }, { bare: true, lit: true }) };
+  const carry = (q, s, c, op = 1, k = 'paper') => (op <= .01 ? '' : `<g style="opacity:${op.toFixed(3)}">${thingOf[k]([q[0], q[1] - 18], c)}</g>` + say(q, s, c, op));
+  // from から to へ、物が弧をえがいて渡る（a から d ミリ秒。着いたら消える）
+  const send = (t, a, d, from, to, s, c, h = 60, kind = 'paper') => { const k = P(t, a, d); return t < a || k >= 1 ? '' : carry(arc(from, to, h, k), s, c, 1, kind); };
 
   // ======================= ステップ =======================
   // ---- 図の中の説明：図と一緒に伸び縮みする札（窓の大きさが変わっても重ならない） ----
@@ -140,29 +157,32 @@
   // 1：全体図（6 つの部品）
   const S_MAP = { kind: 'intro', short: '6 つの部品', title: 'いまの AI とは：6 つの部品が組み合わさって働く物', cam: CAM, terms: [], dur: B(4) + 1800,
     aim: 'いまの AI は、モデル・データ・道具・ハーネス・守り・人の 6 つが組み合わさって働く',
-    layout: { phone: [100, 462, .82], core: [386, 442, .82], around: [756, 442, .82] },
+    layout: { phone: [88, 442, .76], core: [378, 442, .76], around: [764, 442, .76] },
     metrics: { part: '全体', job: '返品の質問に答える' },
-    now: [[0, '結論：いまの AI は、6 つの部品の組み合わせ', 'いまの AI は、6 つの部品が組み合わさって働きます。これが分かると、会社の相談が、どの部品の話かを言えます。'],
+    now: [[0, '結論：いまの AI は、6 つの部品の組み合わせ', 'いまの AI（2026 年 12 月の時点）は、6 つの部品で働きます。分かると、会社の相談が、どの部品の話かを言えます。'],
       [B(1), '理由：モデルだけでは、仕事が終わらないから', 'モデルは、答えを作る頭です。頭だけでは、店の決まりを知らず、受付もできません。だから、ほかの部品が要ります。'],
       [B(2), '具体例：中の 3 つで、答えを作る', '靴の店の返品係で見ます。モデルが考え、データ（店の資料）を読み、道具（受付の画面など）で手を動かします。'],
       [B(3), '具体例：まわりの 3 つで、仕事にする', 'ハーネス（順番を回す仕組み）が進め、守りが危ない頼みを止め、人が大事な所を決めます。'],
       [B(4), '結論：だから、6 つの組み合わせで見る', '6 つがそろって、仕事ができます。うまくいかない時は「AI が悪い」で止めず、どの部品の話かを見ます。']],
-    paras: [p('<b>結論：</b><b>いまの AI とは</b>、<b>モデル</b>（答えを作る頭）・<b>データ</b>（読ませる資料）・<b>道具</b>（手を動かす物）・<b>ハーネス</b>（順番を回す仕組み）・<b>守り</b>（危ない事を止める仕組み）・<b>人</b>（決める役）の 6 つが組み合わさって働く物です。この回を終えると、会社の相談を聞いて「それはデータの話です」のように、どの部品の話かを言えるようになります。', 0),
+    paras: [p('<b>結論：</b><b>いまの AI とは</b>、<b>モデル</b>（答えを作る頭）・<b>データ</b>（読ませる資料）・<b>道具</b>（手を動かす物）・<b>ハーネス</b>（順番を回す仕組み）・<b>守り</b>（危ない事を止める仕組み）・<b>人</b>（決める役）の 6 つが組み合わさって働く物です（2026 年 12 月の時点の話です）。この回を終えると、会社の相談を聞いて「それはデータの話です」のように、どの部品の話かを言えるようになります。', 0),
       p('<b>理由：</b>モデルだけでは、仕事が終わらないからです。モデルは、あなたの会社の決まりを知りません。受付の画面に登録することもできません。', B(1)),
       p('<b>具体例：</b>靴の店に「返品できる？」と聞かれました。モデルが考え、データから店の決まりを読み、道具で受付をします。ハーネスがその順番を回し、守りが危ない頼みを止め、人が返金を決めます。', B(2)),
       p('<b>結論：</b>だから、いまの AI は 6 つの組み合わせで見ます。この 6 つの分け方は、この教材で全体をつかむための物です。世の中には、別の分け方もあります。', B(4))],
-    callout: ['似た言葉との区別', '「AI ＝ モデル」ではありません。モデルは 6 つの部品の 1 つです。同じモデルでも、まわりの部品で仕事の出来が変わります。'],
+    callout: ['似た言葉との区別', '「AI ＝ モデル」ではありません。モデルは 6 つの部品の 1 つです。6 つの分け方は、全体をつかむための、この教材の物です。別の分け方もあります。'],
     changes: [['+', 'いまの AI を、6 つの部品で見る全体図']],
     draw: fixed((t) => { const ph = at('phone'), co = at('core'), ar = at('around'); if (!ph || !co || !ar) return scene(t);
-      const u = (g, i) => (t < B(1) ? hop(t, B(0) - 500 + (g * 3 + i) * 260) : t < B(2) ? (g + i ? 0 : hop(t, B(1) + 500)) : t < B(3) ? (g ? 0 : hop(t, B(2) + 100 + i * 420)) : t < B(4) ? (g ? hop(t, B(3) + 100 + i * 420) : 0) : 0);
-      let s = scene(t, { of: { phone: { n: t >= B(4) ? 2 : 0 }, core: { up: [0, 1, 2].map((i) => u(0, i)), of: { head: { lit: t >= B(1) } } }, around: { up: [0, 1, 2].map((i) => u(1, i)), of: { board: { n: t >= B(3) ? 3 : 0 }, gate: { open: 0 } } } } });
+      const w = t < B(1) ? [0, 1, 2, 3, 4, 5].map((i) => [150 + i * 300, 280]) : t < B(2) ? [[B(1) + 600, 400]] : t < B(3) ? [[B(2), 180], null, [B(2) + 620, 380]] : t < B(4) ? [null, null, null, [B(3), 330], [B(3) + 380, 330], [B(3) + 760, 330]] : [];
+      const a = roles(t, w); if (t >= B(4)) a.around.of.board.n = 3;
+      let s = link(ph, co, 104, 214) + link(co, ar, 214, 214) + scene(t, { of: { phone: { n: t >= B(4) ? 2 : t >= B(2) + 1000 ? 1 : 0 }, ...a } });
+      if (t >= B(2) && t < B(2) + 600) s += paper(arc([co.x, 420], [co.x - 84, 376], 50, P(t, B(2) + 180, 420)), .5);
       s += tagS(co.x + 40, 254, '中の 3 つ', { dot: C.orange, size: 17, op: P(t, 100, 300), term: 'layer' }) + tagS(ar.x + 40, 254, 'まわりの 3 つ', { dot: C.teal, size: 17, op: P(t, 100, 300), term: 'around' });
       const top = [ph.x, 262];
       if (t >= B(1)) s += t < B(1) + 600 ? send(t, B(1), 600, top, [co.x - 80, 330], '返品できる？', C.blue, 20) : '';
-      if (t >= B(1) + 1000 && t < B(4)) s += say(top, '「店による」', C.red, P(t, B(1) + 1000, 200));
+      if (t >= B(2) + 1000 && t < B(4)) s += say(top, '「30 日以内」', C.green, P(t, B(2) + 1000, 200));
+      if (t >= B(1) + 1000 && t < B(2)) s += say(top, '「店による」', C.red, P(t, B(1) + 1000, 200));
       if (t >= B(4)) s += say(top, '受付できた', C.green, P(t, B(4) + 300, 400));
-      s += concl(t, B(4), 'いまの AI ＝ 6 つの部品の組み合わせ', 'モデル・データ・道具・ハーネス・守り・人', 420, '「AI が悪い」ではなく、どの部品の話かを見る');
-      s += note(20, 130, 300, '理由　頭だけでは足りない', ['モデルは、店の決まりを', '知らず、受付もできない'], C.teal, ap(t, B(1) + 1200, 400));
+      s += concl(t, B(4), 'いまの AI ＝ 6 つの部品の組み合わせ', '考えるモデル・読むデータ・動かす道具・回すハーネス・止める守り・決める人', 676, '「AI が悪い」で終わらせない');
+      s += note(20, 130, 300, '理由　頭だけでは足りない', ['モデルだけの返事は', '「店による」。受付も無い'], C.teal, ap(t, B(1) + 1200, 400));
       s += note(350, 130, 300, '具体例　答えを作る 3 つ', ['モデルが考え、データを', '読み、道具で手を動かす'], C.orange, ap(t, B(2) + 1300, 400));
       s += note(680, 130, 300, '具体例　仕事にする 3 つ', ['ハーネスが順番を回し、', '守りが止め、人が決める'], C.teal, ap(t, B(3) + 1300, 400));
       return s; }) };
@@ -177,7 +197,7 @@
       [B(2), '具体例：モデルだけだと、一般の話になる', '「返品できる？」と聞くと、「店による」と答えます。この店の決まりを、知らないからです。'],
       [B(3), '具体例：データを読むと、店の答えになる', '店の決まりを 1 枚渡します。すると「30 日以内なら可」と、この店の答えに変わります。'],
       [B(4), '具体例：道具を使うと、仕事が進む', '「受け付けて」と道具に頼むと、受付の画面に登録されます。文で答えるだけでなく、仕事が進みます。'],
-      [B(5), '結論：だから、足りない層を足す', '一般の話しか言わないならデータの層、答えるだけで進まないなら道具の層を足します。モデルを替える前に見ます。']],
+      [B(5), '結論：だから、足りない層を足す', '考えるモデル、知るデータ、動く道具の 3 つの層です。だから、困った時は、どの層が足りないかを先に見ます。']],
     paras: [p('<b>結論：</b>中の 3 つは、役目で 3 つの<b>層</b>に分かれます。<b>モデル</b>は考えて答えを作る層、<b>データ</b>は店の決まりなどを知るための層、<b>道具</b>は調べたり登録したりして動く層です。', 0),
       p('<b>理由：</b>役目が違うので、1 つずつ替えられるからです。店の決まりが変わったら、データだけを新しくすれば済みます。モデルを作り直す必要はありません。', B(1)),
       p('<b>具体例：</b>同じ「返品できる？」でも、モデルだけなら「店による」という一般の話です。店の決まりを渡すと「30 日以内なら可」に変わります。道具を使えば、受付の登録まで進みます。', B(2)),
@@ -208,93 +228,101 @@
     layout: { board: [168, Y3 + 4, .92], gate: [500, Y3 + 4, .92], person: [834, Y3 + 4, 1] },
     metrics: { part: 'まわりの 3 つ', job: '返品を受け付ける' },
     now: [[0, '結論：まわりの 3 つが、仕事で使える形にする', 'ハーネスは順番を回す仕組み、守りは危ない事を止める仕組み、人は決めて責任を持つ役です。'],
-      [B(1), '理由：モデルは、間違えることがあるから', 'モデルは、もっともらしく間違えることがあります。だから、順番を回す物・止める物・確かめる人が要ります。'],
-      [B(2), '具体例：ハーネスは、順番を回して止める', '「調べる → 見る → 登録」を順に進めます。終わらない時は、決めた回数で止めます。'],
+      [B(1), '理由：モデルは、答えを出すだけだから', 'モデルは、次へ進めることも、責任を持つこともできません。間違えもします。進める物・止める物・決める人が要ります。'],
+      [B(2), '具体例：ハーネスは、順番を回して止める', '「調べる → 見る → 登録」を順に進めます。登録に失敗したら、3 回でやめて、人に知らせます。'],
       [B(3), '具体例：守りは、危ない頼みを止める', '「ほかの客の住所は？」という頼みを、入口で止めます。答えを出す前にも確かめます。'],
       [B(4), '具体例：人は、返金の前に決める', '返金は、お金が動きます。人が中身を見て「よし」と決めてから、進めます。'],
-      [B(5), '結論：だから、まわりの 3 つも先に決める', 'モデルを選ぶだけでは、仕事に使えません。どう回し、何を止め、だれが決めるかを、始める前に決めます。']],
+      [B(5), '結論：だから、まわりの 3 つも先に決める', 'ハーネス・守り・人が、AI を仕事で使える形にします。だから、モデルを選ぶ時に、この 3 つも先に決めます。']],
     paras: [p('<b>結論：</b>まわりの 3 つが、AI を仕事で使える形にします。<b>ハーネス</b>は、モデルに渡す物をそろえ、道具につなぎ、順番を回して止める仕組みです。<b>守り</b>は、危ない頼みや答えを止める仕組みです。<b>人</b>は、大事な所を決めて責任を持ちます。', 0),
-      p('<b>理由：</b>モデルは、もっともらしく間違えることがあるからです。間違えたまま進まないように、止める所と確かめる所を、モデルの外に置きます。', B(1)),
-      p('<b>具体例：</b>ハーネスは「調べる → 見る → 登録」を順に回し、終わらなければ決めた回数で止めます。守りは、ほかの客の住所を聞く頼みを入口で止めます。返金のようにお金が動く所は、人が見てから決めます。', B(2)),
+      p('<b>理由：</b>モデルは、答えを出すだけだからです。次の仕事へ進めることも、責任を持つこともできません。もっともらしく間違えることもあります。だから、進める物・止める物・決める人を、モデルの外に置きます。', B(1)),
+      p('<b>具体例：</b>ハーネスは「調べる → 見る → 登録」を順に回し、登録に 3 回失敗したら、止めて人に知らせます。守りは、ほかの客の住所を聞く頼みを入口で止めます。返金のようにお金が動く所は、人が見てから決めます。', B(2)),
       p('<b>結論：</b>だから、AI を入れる時は、まわりの 3 つも先に決めます。ハーネスという言葉の範囲は、使う人によって幅があります。モデルの外側の全てを指す人もいます。', B(5))],
-    callout: ['似た言葉との区別', '試験をまとめて回す仕組みも「評価用のハーネス」と呼びます。この回のハーネスは、AI に仕事をさせる時に順番を回す方です。'],
+    callout: ['似た言葉との区別', 'ハーネスは順番を進め、守りは危ない事を止めます。登録を 3 回でやめるのはハーネス、住所の頼みを断るのは守りです。ハーネスという言葉の範囲は、使う人により幅があります。'],
     changes: [['+', 'ハーネス・守り・人の役目']],
     draw: fixed((t) => { const b = at('board'), g = at('gate'), pe = at('person'); if (!b || !g || !pe) return scene(t);
-      const n = t < B(1) ? 0 : t < B(2) ? 0 : Math.min(3, Math.floor((t - B(2)) / 350) + 1);
-      let s = link(b, g, 92, 96) + link(g, pe, 96, 76) + scene(t, { noName: ['board', 'gate', 'person'], of: { board: { n }, gate: { open: t < B(1) ? Math.sin(P(t, B(0) - 100, 900) * Math.PI) : 0 } } });
+      const n = t < B(2) ? 0 : t < B(2) + 200 ? 1 : 2, tries = t < B(2) + 400 ? 0 : Math.min(3, 1 + Math.floor((t - B(2) - 400) / 230));
+      let s = link(b, g, 92, 96) + link(g, pe, 96, 76) + scene(t, { noName: ['board', 'gate', 'person'], of: { board: { n, x: tries }, gate: { open: t < B(1) ? Math.sin(P(t, B(0) - 100, 900) * Math.PI) : 0 } } });
       s += tagS(b.x, 222, 'ハーネス：順番を回す', { dot: C.gray, size: 17, term: 'harness' }) + tagS(g.x, 222, '守り：危ない事を止める', { dot: C.red, size: 17, term: 'guard' }) + tagS(pe.x, 222, '人：決めて責任を持つ', { dot: C.teal, size: 17, term: 'person' });
-      if (t >= B(1) && t < B(2)) { const k = P(t, B(1), 1000); s += say([lerp(150, 334, k), 318], '「90 日以内」', C.red) + (k >= 1 ? tagS(334, 354, '間違い', { dot: C.red, size: 17 }) : ''); }
-      if (t >= B(3)) { const k = P(t, B(3), 700); s += say([lerp(290, 334, k), 318], 'ほかの客の住所は？', C.red) + (t >= B(3) + 800 ? tagS(334, 354, '通さない', { dot: C.green, size: 17, op: P(t, B(3) + 800, 200) }) : ''); }
-      if (t >= B(4)) { const k = P(t, B(4), 700); s += say([lerp(600, 668, k), 318], '返金してよい？', C.orange) + (t >= B(4) + 800 ? tagS(668, 354, '人が「よし」', { dot: C.teal, size: 17, op: P(t, B(4) + 800, 200) }) : ''); }
+      if (t >= B(1) && t < B(2)) { const k = P(t, B(1), 700); s += carry([334, lerp(290, 318, k)], 'モデル「90 日以内」', C.orange, P(t, B(1), 200), 'head') + (t >= B(1) + 800 ? tagS(334, 354, '間違い。本当は 30 日', { dot: C.red, size: 17, op: P(t, B(1) + 800, 200) }) : ''); }
+      if (tries && t < B(3)) s += tagS(334, 318, `登録 ${tries} 回目：失敗`, { dot: C.red, size: 17 }) + (t >= B(2) + 1090 ? tagS(334, 354, '止めて、人へ', { dot: C.gray, size: 17 }) : '');
+      if (t >= B(3)) { const k = P(t, B(3), 700); s += carry([lerp(250, 334, k), 318], 'ほかの客の住所は？', C.red) + (t >= B(3) + 800 ? tagS(334, 354, '通さない', { dot: C.green, size: 17, op: P(t, B(3) + 800, 200) }) : ''); }
+      if (t >= B(4)) { const k = P(t, B(4), 700); s += carry([lerp(590, 668, k), 318], '返金してよい？', C.orange) + (t >= B(4) + 800 ? tagS(668, 354, '人が「よし」', { dot: C.teal, size: 17, op: P(t, B(4) + 800, 200) }) : ''); }
       s += concl(t, B(5), 'ハーネス・守り・人が、仕事で使える形にする', 'モデルの外側に置く 3 つ', 420, 'モデルを選ぶだけでは、仕事に使えない');
-      s += reason(t, 'モデルは、もっともらしく間違えることがあるから', '本当は 30 日なのに「90 日」と答えることもある。止める所と、確かめる所が要る');
-      s += note(20, 460, 296, '具体例　順番を回す', ['調べる → 見る → 登録', '終わらなければ、回数で止める'], C.gray, ap(t, B(2) + 1200, 400));
+      s += reason(t, 'モデルは答えを出すだけで、間違えることもあるから', '進める物・止める物・決める人が無いと、仕事は止まり、間違いがそのまま客に届く');
+      s += note(20, 460, 296, '具体例　順番を回す', ['登録に失敗。やり直しは', '3 回でやめ、人に知らせる'], C.gray, ap(t, B(2) + 1200, 400));
       s += note(352, 460, 296, '具体例　入口で止める', ['ほかの客の住所を聞く', '頼みには、答えない'], C.red, ap(t, B(3) + 1200, 400));
       s += note(684, 460, 296, '具体例　返金を決める', ['お金が動く所は、', '人が見てから進める'], C.teal, ap(t, B(4) + 1200, 400));
       return s; }) };
 
   // 4：生成 AI と予測の AI
-  const S_KIND = { kind: 'inside', short: '作ると当てる', title: '生成 AI と予測の AI：新しく作るか、当てるか', cam: CAM, dur: B(4) + 1500,
+  const S_KIND = { kind: 'inside', short: '作ると当てる', title: '生成 AI と予測の AI：新しく作るか、当てるか', cam: CAM, dur: B(5) + 1500,
     aim: '生成 AI は新しい文や絵を作り、予測の AI は数や種類を当てる',
-    layout: { phone: [170, 470, .94], files: [500, 470, 1], chart: [826, 470, .98] },
+    layout: { gen: [168, Y3, .92], files: [500, Y3, .92], chart: [832, Y3, .92] },
     metrics: { part: 'モデルの種類', job: '返事と、来月の件数' },
     now: [[0, '結論：生成 AI は作り、予測の AI は当てる', '生成 AI は、新しい文や絵を作る AI です。予測の AI は、数や種類を当てる AI です。どちらもモデルの種類です。'],
       [B(1), '理由：出す物が違うと、確かめ方も違うから', '作った文は、正解が 1 つに決まりません。当てた数は、後で本当の数と比べられます。だから、分けて考えます。'],
-      [B(2), '具体例：生成 AI が、返事の文を書く', '返品の資料をもとに、客への返事の文を新しく書きます。読みやすいか、誤りが無いかを、読んで確かめます。'],
-      [B(3), '具体例：予測の AI が、来月の件数を当てる', `返品は、3 か月で ${CALC.past.join('・')} 件と増えました。同じ増え方なら、来月は ${CALC.next} 件と当てます。`],
-      [B(4), '結論：だから、欲しい物で選ぶ', '文や絵が欲しいなら生成 AI、数や種類を知りたいなら予測の AI を選びます。1 つの仕事に、両方を使ってもかまいません。']],
+      [B(2), '具体例：もとは、同じ返品の資料', '店には、返品の決まりと、毎月の件数の資料があります。同じ資料でも、頼む AI で、出る物が変わります。'],
+      [B(3), '具体例：生成 AI が、返事の文を書く', '返品の資料をもとに、客への返事の文を新しく書きます。読みやすいか、誤りが無いかを、読んで確かめます。'],
+      [B(4), '具体例：予測の AI が、来月の件数を当てる', `返品は、3 か月で ${CALC.past.join('・')} 件と増えました。同じ増え方なら、来月は ${CALC.next} 件と当てます。`],
+      [B(5), '結論：だから、欲しい物で選ぶ', '生成 AI は作り、予測の AI は当てます。だから、欲しいのが文や絵か、数や種類かで選びます。']],
     paras: [p('<b>結論：</b><b>生成 AI</b> は、文・絵・プログラムなどを新しく作る AI です。<b>予測の AI</b> は、来月の件数や、迷惑メールかどうかのように、数や種類を当てる AI です。', 0),
       p('<b>理由：</b>出す物が違うと、確かめ方が変わるからです。文には正解がいくつもあるので、読んで確かめます。数や種類は、本当の答えと比べて、どれだけ当たったかを数えられます。', B(1)),
       p(`<b>具体例：</b>同じ返品の資料から、生成 AI は客への返事を書きます。予測の AI は、${CALC.past.join('・')} 件という増え方から、来月を ${CALC.next} 件と当てます。`, B(2)),
-      p('<b>結論：</b>だから、欲しい物で選びます。来月の人手を決めたいだけなら、文を作る AI は要りません。どちらも外れることがあるので、確かめ方を先に決めます。', B(4))],
+      p('<b>結論：</b>だから、欲しい物で選びます。来月の人手を決めたいだけなら、文を作る AI は要りません。どちらも外れることがあるので、確かめ方を先に決めます。1 つの仕事に、両方を使ってもかまいません。', B(5))],
     callout: ['似た言葉との区別', '「いまの AI は、全部が生成 AI」ではありません。売れる数を当てる、不良品を見分けるなど、予測の AI も今の仕事で使われています。'],
     changes: [['+', '生成 AI と予測の AI の違いと、選び方']],
-    draw: fixed((t) => { const ph = at('phone'), f = at('files'), ch = at('chart'); if (!ph || !f || !ch) return scene(t);
-      const n = t < B(1) ? (t < B(0) ? 0 : 1) : t < B(2) + 700 ? 0 : Math.min(3, 1 + Math.floor((t - B(2) - 700) / 250));
-      const k = t < B(1) ? P(t, B(0) + 500, 500) : P(t, B(3) + 700, 500);
-      let s = link(ph, f, 92, 88) + link(f, ch, 88, 108) + scene(t, { names: { phone: { f: '生成 AI', c: C.orange }, files: { f: '返品の資料' } }, of: { phone: { n }, chart: { k } } });
-      if (t >= B(1) && t < B(2)) s += say([ph.x, 262], '正解は 1 つでない', C.orange, P(t, B(1), 300)) + say([ch.x, 262], '後で答え合わせ', C.green, P(t, B(1) + 700, 300));
-      if (t >= B(2) && t < B(2) + 800) s += paper(arc([f.x, 420], [ph.x + 20, 420], 90, P(t, B(2), 700)), .7);
-      if (t >= B(3) && t < B(3) + 800) s += paper(arc([f.x, 420], [ch.x - 20, 420], 90, P(t, B(3), 700)), .7);
-      if (t >= B(2) + 1000) s += say([ph.x, 262], '返事の文', C.green, P(t, B(2) + 1000, 200));
-      if (t >= B(3) + 1000) s += say([ch.x, 262], `来月：${CALC.next} 件`, C.green, P(t, B(3) + 1000, 200));
-      s += concl(t, B(4), '生成 AI は新しく作り、予測の AI は当てる', '作る：文・絵　／　当てる：数・種類', 420, '「いまの AI は全部、生成 AI」は誤り');
-      s += note(350, 130, 300, '理由　確かめ方が違うから', ['作った文は、読んで確かめる', '当てた数は、後で比べる'], C.teal, ap(t, B(1) + 1200, 400));
-      s += note(20, 130, 300, '具体例　返事を書く', ['資料をもとに、客への', '返事を新しく作る'], C.orange, ap(t, B(2) + 1300, 400));
-      s += note(680, 130, 300, '具体例　来月を当てる', [`${CALC.past.join(' → ')} 件`, `同じ増え方なら ${CALC.next} 件`], C.green, ap(t, B(3) + 1300, 400));
+    draw: fixed((t) => { const g = at('gen'), f = at('files'), ch = at('chart'); if (!g || !f || !ch) return scene(t);
+      const n = t < B(3) ? Math.max(0, Math.min(3, Math.floor((t - 200) / 200))) : t < B(3) + 600 ? 0 : Math.min(3, 1 + Math.floor((t - B(3) - 600) / 180));
+      const k = t < B(4) ? P(t, B(0) + 200, 600) : P(t, B(4) + 600, 450);
+      let s = link(g, f, 116, 96) + link(f, ch, 96, 110) + scene(t, { noName: ['gen', 'files', 'chart'], of: { gen: { n, lit: (t < B(1) && n < 3) || (t >= B(3) && t < B(4)) }, files: { up: 40 * hump(t, B(2), 900) }, chart: { k, lit: (t >= B(0) - 700 && t < B(1)) || t >= B(4) } } });
+      s += tagS(g.x, 222, '生成 AI：作る', { dot: C.orange, size: 17, term: 'genai' }) + tagS(f.x, 222, '返品の資料：もと', { dot: C.blue, size: 17, term: 'data' }) + tagS(ch.x, 222, '予測の AI：当てる', { dot: C.orange, size: 17, term: 'predict' });
+      if (t >= B(1) && t < B(2)) s += say([g.x, 488], '読んで確かめる', C.orange, P(t, B(1), 300)) + say([ch.x, 488], '本当の数と比べる', C.green, P(t, B(1) + 600, 300));
+      s += send(t, B(3), 600, [f.x - 60, 330], [g.x + 90, 340], '返品の決まり', C.blue, 20) + send(t, B(4), 600, [f.x + 60, 330], [ch.x - 90, 340], '毎月の件数', C.blue, 20);
+      if (t >= B(3) + 1100) s += say([334, 318], '返事の文', C.green, P(t, B(3) + 1100, 100));
+      if (t >= B(4) + 1050) s += say([668, 318], `来月：${CALC.next} 件`, C.green, P(t, B(4) + 1050, 150));
+      s += concl(t, B(5), '生成 AI は新しく作り、予測の AI は当てる', '作る：文・絵　／　当てる：数・種類', 420, '「いまの AI は全部、生成 AI」は誤り');
+      s += reason(t, '出す物が違うと、確かめ方も違うから', '作った文は、読んで確かめる。当てた数は、後で本当の数と比べる');
+      s += note(352, 460, 296, '具体例　同じ資料', ['返品の決まりと、', '毎月の件数が入っている'], C.blue, ap(t, B(2) + 1100, 400));
+      s += note(20, 460, 296, '具体例　返事を書く', ['決まりを読み、客への', '返事を新しく作る'], C.orange, ap(t, B(3) + 1250, 400));
+      s += note(684, 460, 296, '具体例　来月を当てる', [`${CALC.past.join(' → ')} 件`, `同じ増え方なら ${CALC.next} 件`], C.green, ap(t, B(4) + 1250, 400));
       return s; }) };
 
   // 5：AI エージェントの位置
-  const S_AGENT = { kind: 'inside', short: 'エージェント', title: 'AI エージェントの位置：モデルが道具を選び、続ける輪', cam: CAM, dur: B(4) + 1500,
+  const S_AGENT = { kind: 'inside', short: 'エージェント', title: 'AI エージェントの位置：モデルが道具を選び、続ける輪', cam: CAM, dur: B(5) + 1500,
     aim: 'AI エージェントは、モデルが道具を自分で選び、目標まで続ける組み方',
-    layout: { board: [166, 470, .92], head: [500, 470, 1], tools: [830, 470, 1] },
+    layout: { board: [168, Y3, .92], head: [500, Y3, .92], tools: [832, Y3, .92] },
     metrics: { part: 'モデル ⇄ 道具', job: '返品を最後まで進める' },
     now: [[0, '結論：道具を自分で選び、続ける AI', 'AI エージェントは、目標に向けて、モデルが次の一手と道具を自分で選び、続ける AI です。7 つ目の部品ではありません。'],
       [B(1), '理由：手順を書き切れない仕事があるから', '返品のわけは、客ごとに違います。先に手順を書き切れない仕事では、結果を見て次を選ぶ形が役に立ちます。'],
       [B(2), '具体例：答えるだけの AI は、1 回で終わる', '「返品したい」に「30 日以内なら可」と答えて、終わりです。その先の受付は、人がします。'],
-      [B(3), '具体例：エージェントは、結果を見て次を選ぶ', 'まず注文を調べ、買った日を見て、受付に登録します。モデルが、結果を見るたびに次の道具を選びます。'],
-      [B(4), '結論：だから、位置はモデルと道具の輪', 'AI エージェントの位置は、ハーネスが回す、モデルと道具の輪です。手順が決まった仕事なら、決めた通りに動かす方が確かです。']],
+      [B(3), '具体例：エージェントは、まず調べる', 'モデルが「注文を調べる」を選び、道具に頼みます。「3 日前に買った」と分かりました。これで 1 周です。'],
+      [B(4), '具体例：結果を見て、次を選ぶ', '3 日前なら 30 日以内です。だから、モデルが次に「受け付ける」を選びます。登録が済んだので、ハーネスが輪を止めます。'],
+      [B(5), '結論：だから、位置はモデルと道具の輪', 'AI エージェントの位置は、ハーネスが回す、モデルと道具の輪です。手順が決まった仕事なら、決めた通りに動かす方が確かです。']],
     paras: [p('<b>結論：</b><b>AI エージェント</b>とは、目標に向けて、モデルが次の一手と使う道具を自分で選び、終わるまで続ける AI です。前の回の「感じ取り、判断し、行動する物」を、いまの部品で作った形です。', 0),
       p('<b>理由：</b>先に手順を書き切れない仕事があるからです。客の話も、注文の中身も、毎回違います。結果を見て次を選べると、違いに合わせて進められます。', B(1)),
       p('<b>具体例：</b>答えるだけの AI は、文を 1 回返して終わります。エージェントは、注文を調べ、買った日を見て、受付に登録するまで続けます。', B(2)),
-      p('<b>結論：</b>だから、全体図での位置は、ハーネスが回す「モデルと道具の輪」です。国の指針（第 1.2 版。2026 年 3 月）は、目標のために環境を感知し、自律的に行動する AI システムと定めています。<b>自律的</b>とは、細かく指示されなくても自分で進むことです。', B(4))],
-    callout: ['似た言葉との区別', '決めた手順の通りに AI を呼ぶ形は、ワークフローと呼びます。次の一手を、人が先に決めるのがワークフロー、モデルが決めるのがエージェントです。'],
-    changes: [['+', 'AI エージェントの位置と、ワークフローとの違い']],
+      p('<b>結論：</b>だから、全体図での位置は、ハーネスが回す「モデルと道具の輪」です。国の指針（第 1.2 版。2026 年 3 月）は、目標のために環境を感知し、自律的に行動する AI システムと定めています。<b>自律的</b>とは、細かく指示されなくても自分で進むことです。', B(5))],
+    callout: ['似た言葉との区別', '毎晩、決めた順に同じ集計をするような形は、エージェントではありません。次の一手を、人が先に決めておくか、モデルがその場で決めるかの違いです。'],
+    changes: [['+', 'AI エージェントの位置と、手順が決まった形との違い']],
     draw: fixed((t) => { const b = at('board'), h = at('head'), k = at('tools'); if (!b || !h || !k) return scene(t);
-      const A = [h.x + 40, 372], Z = [k.x - 40, 384];
-      // 具体例：注文を調べる → 買った日 → 受付に登録（1 つずつ、行って返る）
-      const loop = (a) => { const R = [['調べて', C.orange, 1], ['3 日前の注文', C.blue, -1], ['受け付けて', C.orange, 1], ['登録ずみ', C.green, -1]]; const i = Math.floor((t - a) / 330); if (i < 0 || i > 3) return ''; const [w, c, d] = R[i], q = clamp((t - a - i * 330) / 330); return say(d > 0 ? arc(A, Z, 70, q) : arc(Z, A, -90, q), w, c); };
-      const ring = (op) => { const up = Array.from({ length: 21 }, (_, i) => arc([h.x + 62, 352], [k.x - 62, 352], 70, i / 20)), dn = Array.from({ length: 21 }, (_, i) => arc([k.x - 86, 484], [h.x + 80, 484], -70, i / 20)); return line(up, { c: C.orange, w: 3, op }) + line(dn, { c: C.orange, w: 3, op }); };
-      const rk = t < B(1) ? P(t, B(0), 600) : t >= B(3) + 1320 ? P(t, B(3) + 1320, 200) : 0;
-      let s = link(b, h, 94, 86) + scene(t, { of: { board: { n: t >= B(3) ? Math.min(3, 1 + Math.floor((t - B(3)) / 440)) : 0 }, head: { lit: t >= B(2) }, tools: { up: t >= B(3) && t < B(4) ? hop(t, B(3) + 330, 14) : 0 } } }) + (rk > .01 ? ring(rk) : '');
-      if (t >= B(1) && t < B(2)) s += say([lerp(330, h.x, P(t, B(1), 500)), 262], 'サイズ違い', C.blue, 1 - P(t, B(1) + 550, 100)) + (t >= B(1) + 600 ? say([lerp(330, h.x, P(t, B(1) + 600, 500)), 262], '色が違う', C.blue) : '');
-      if (t >= B(2) && t < B(3)) s += send(t, B(2), 500, [330, 262], [h.x, 320], '返品したい', C.blue, 10) + (t >= B(2) + 600 ? say([h.x, 262], '「30 日以内なら可」', C.green, P(t, B(2) + 600, 200)) : '');
-      s += loop(B(3));
-      if (t >= B(3) + 1320) s += say([(h.x + k.x) / 2, 262], '次を自分で選ぶ輪', C.orange, P(t, B(3) + 1320, 200));
-      s += concl(t, B(4), 'AI エージェント ＝ 道具を自分で選び、続ける AI', '位置は、モデルと道具の輪', 420, '手順が決まった仕事には、無くてもよい');
-      s += note(20, 130, 300, '理由　書き切れないから', ['客のわけは、毎回違う。', '結果を見て、次を選びたい'], C.teal, ap(t, B(1) + 1200, 400));
-      s += note(350, 130, 300, '具体例　答えるだけの AI', ['文を 1 回返して終わる', '受付は、人がする'], C.gray, ap(t, B(2) + 1000, 400));
-      s += note(680, 130, 300, '具体例　エージェント', ['調べる → 見る → 登録', '終わるまで、続ける'], C.orange, ap(t, B(3) + 1330, 300));
+      const A = [h.x + 88, 318], Z = [k.x - 88, 318], M = [(h.x + k.x) / 2, 318];
+      // 道具から返る紙。着いた所（モデルの横）に、次の動きまで残る
+      const back = (a, d, w, c, till) => (t < a || t >= till ? '' : carry(arc(Z, M, 10, P(t, a, d)), w, c));
+      const rk = t < B(1) ? P(t, 200, 900) : P(t, B(5), 600);
+      const ring = (op) => { const up = Array.from({ length: 21 }, (_, i) => arc([h.x + 82, 326], [k.x - 84, 326], 50, i / 20)), dn = Array.from({ length: 21 }, (_, i) => [lerp(k.x - 92, h.x + 92, i / 20), 396 + 26 * Math.sin((i / 20) * Math.PI)]); return line(up, { c: C.orange, w: 3, op }) + line(dn, { c: C.orange, w: 3, op }); };
+      const n = t < B(3) + 1120 ? 0 : t < B(4) + 1100 ? 1 : 3;
+      let s = link(b, h, 94, 96) + scene(t, { noName: ['board', 'head', 'tools'], of: { board: { n, rows: ['1 周目', '2 周目', '止める'] }, head: { lit: t >= B(2) }, tools: { up: 36 * hump(t, B(3) + 560, 150) + 36 * hump(t, B(4) + 560, 150) } } }) + (rk > .01 ? ring(rk) : '');
+      s += tagS(b.x, 222, 'ハーネス：輪を回す', { dot: C.gray, size: 17, term: 'harness' }) + tagS(h.x, 222, 'モデル：次を選ぶ', { dot: C.orange, size: 17, term: 'model' }) + tagS(k.x, 222, '道具：手を動かす', { dot: C.green, size: 17, term: 'tool' });
+      if (t >= B(1) && t < B(2)) s += t < B(1) + 550 ? send(t, B(1), 550, [250, 318], [430, 330], 'サイズ違い', C.blue, 10) : carry([lerp(250, 334, P(t, B(1) + 600, 500)), 318], '色が違う', C.blue);
+      if (t >= B(2) && t < B(3)) s += send(t, B(2), 550, [250, 318], [430, 330], '返品したい', C.blue, 10) + (t >= B(2) + 700 ? say([h.x, 488], '「30 日以内なら可」', C.green, P(t, B(2) + 700, 200) * (1 - P(t, B(2) + 1200, 100))) : '');
+      if (t >= B(3) && t < B(5)) s += say([h.x, 262], t < B(4) ? '次は「調べる」' : '次は「受け付ける」', C.orange, t < B(4) ? P(t, B(3), 100) : P(t, B(4), 100)); // モデルが自分で選ぶ
+      s += send(t, B(3) + 120, 440, A, Z, '調べて', C.orange, 20) + back(B(3) + 710, 400, '3 日前の注文', C.blue, B(4));
+      s += send(t, B(4) + 120, 440, A, Z, '受け付けて', C.orange, 20) + back(B(4) + 710, 400, '登録ずみ', C.green, B(5));
+      s += concl(t, B(5), 'AI エージェント ＝ 道具を自分で選び、続ける AI', '位置は、モデルと道具の輪', 420, '手順が決まった仕事には、無くてもよい');
+      s += reason(t, '先に手順を書き切れない仕事があるから', '返品のわけは、客ごとに違う。結果を見て、次を選ぶ形が要る');
+      s += note(352, 460, 296, '具体例　答えるだけの AI', ['文を 1 回返して終わる', '受付は、人がする'], C.orange, ap(t, B(2) + 1300, 400));
+      s += note(684, 460, 296, '具体例　調べる', ['注文を調べる', '→ 3 日前に買ったと分かる'], C.green, ap(t, B(3) + 1250, 400));
+      s += note(20, 460, 296, '具体例　終わりまで回す', ['1 周ごとに結果を見る', '用が済んだら、止める'], C.gray, ap(t, B(4) + 1250, 400));
       return s; }) };
 
   // 6：使う側と作る側の役割
@@ -302,64 +330,68 @@
     aim: '作る側は AI を作って届け、使う側は仕事で正しく使う',
     layout: { dev: [168, 394, .88], prov: [500, 394, .88], user: [832, 394, .88] },
     metrics: { part: '人の立場', job: '作る・届ける・使う' },
-    now: [[0, '結論：作る側と使う側で、持ち場が違う', '作る側は AI 開発者と AI 提供者、使う側は AI 利用者です。国の指針（第 1.2 版。2026 年 3 月）の分け方です。'],
+    now: [[0, '結論：作る側と使う側で、持ち場が違う', '国の指針（第 1.2 版）は、AI 開発者・AI 提供者・AI 利用者に分けます。この回では、前の 2 つを作る側と呼びます。'],
       [B(1), '理由：困った時に、直す人が違うから', '答えがおかしい時、モデル・サービス・使い方のどこを直すかで、動く人が変わります。先に決めると、早く直せます。'],
       [B(2), '具体例：AI 開発者は、モデルを作る', 'AI 開発者は、データを集めてモデルに学ばせ、AI の仕組みを作る会社です。'],
       [B(3), '具体例：AI 提供者は、サービスにして届ける', 'AI 提供者は、AI を返品係のようなサービスに組み込んで届け、動き続けるように支える会社です。'],
       [B(4), '具体例：AI 利用者は、仕事で使う', 'AI 利用者は、仕事で AI を使う会社です。決められた使い方を守り、おかしい時は提供者に知らせます。'],
-      [B(5), '結論：だから、自分の会社の立場を先に言う', '相談を受けたら、うちはどの立場かを先に言います。1 つの会社が、2 つ以上を兼ねることもあります。']],
-    paras: [p('<b>結論：</b>作る側には <b>AI 開発者</b>と <b>AI 提供者</b>、使う側には <b>AI 利用者</b>がいます。国の「AI 事業者ガイドライン」（この回では<b>指針</b>と呼びます。第 1.2 版。2026 年 3 月 31 日）の分け方です。', 0),
+      [B(5), '結論：だから、自分の会社の立場を先に言う', '作る側と使う側で、持ち場が違います。だから、うちの会社の立場を先に言います。2 つ以上を兼ねることもあります。']],
+    paras: [p('<b>結論：</b>国の「AI 事業者ガイドライン」（この回では<b>指針</b>と呼びます。第 1.2 版。2026 年 3 月 31 日）は、会社を <b>AI 開発者</b>・<b>AI 提供者</b>・<b>AI 利用者</b>の 3 つに分けます。この回では、前の 2 つを「作る側」、AI 利用者を「使う側」と呼びます。この呼び方は、指針には無い、この教材の言い方です。', 0),
       p('<b>理由：</b>困った時に、直す人が違うからです。モデルの誤りなら開発者、つなぎ方の誤りなら提供者、使い方の誤りなら利用者が動きます。', B(1)),
       p('<b>具体例：</b>モデルを作る会社が開発者です。それを返品係のサービスにして、店に届ける会社が提供者です。返品係を仕事で使う靴の店が、利用者です。', B(2)),
       p('<b>結論：</b>だから、相談を受けたら、自分の会社の立場を先に言います。店が自分で返品係を作って、自分で使うなら、提供者と利用者を兼ねます。', B(5))],
-    callout: ['似た言葉との区別', 'この指針の AI 利用者は、仕事で使う会社などのことです。店の AI に質問する客は「業務外利用者」と呼び、別に分けます。'],
+    callout: ['似た言葉との区別', 'この指針の AI 利用者は、靴の店のように、仕事で使う会社などのことです。店の AI に質問する客は、AI 利用者には数えず、別に分けます。'],
     changes: [['+', 'AI 開発者・AI 提供者・AI 利用者の持ち場']],
     draw: fixed((t) => { const d = at('dev'), v = at('prov'), u = at('user'); if (!d || !v || !u) return scene(t);
-      let s = link(d, v, 112, 112) + link(v, u, 112, 112) + scene(t, { of: { dev: { lit: t >= B(2) }, prov: { scr: screen('chat', t, { n: t >= B(3) ? 2 : 0 }) }, user: { up: t >= B(4) ? hop(t, B(4) + 700, 20) : 0 } } });
-      s += tagS(d.x, 222, '作る側：AI 開発者', { dot: C.orange, size: 17, term: 'dev' }) + tagS(v.x, 222, '作る側：AI 提供者', { dot: C.green, size: 17, term: 'prov' }) + tagS(u.x, 222, '使う側：AI 利用者', { dot: C.teal, size: 17, term: 'user' });
-      if (t < B(1) && t >= B(0)) { const k = P(t, B(0), 900); s += line([[d.x - 110, 254], [lerp(d.x - 110, v.x + 110, k), 254]], { c: C.orange, w: 4, head: false }) + (k >= 1 ? line([[u.x - 110, 254], [u.x + 110, 254]], { c: C.teal, w: 4, head: false }) : ''); }
-      if (t >= B(1) && t < B(2)) { const k = P(t, B(1), 1000); s += say([lerp(668, 334, k), 318], k < .5 ? '答えが変' : 'だれが直す？', C.red); }
-      if (t >= B(2) + 200) s += say([334, 318], 'モデルを渡す', C.orange, P(t, B(2) + 700, 200)) + send(t, B(2), 700, [d.x + 40, 330], [334, 318], 'モデル', C.orange, 20);
-      if (t >= B(3)) s += t < B(3) + 700 ? send(t, B(3), 700, [v.x + 40, 330], [668, 318], '返品係', C.green, 20) : say([668, 318], '返品係を届ける', C.green);
-      if (t >= B(4)) s += t < B(4) + 700 ? send(t, B(4), 700, [u.x - 30, 354], [668, 354], '答えが変', C.red, 0) : say([668, 354], '変なら知らせる', C.red);
+      let s = link(d, v, 112, 112) + link(v, u, 112, 112) + scene(t, { of: { dev: { lit: t >= B(2) }, prov: { lit: t >= B(3) }, user: { up: t >= B(4) ? hop(t, B(4) + 700, 20) : 0 } } });
+      s += tagS(d.x, 222, '作る側：AI 開発者', { dot: C.teal, size: 17, term: 'dev' }) + tagS(v.x, 222, '作る側：AI 提供者', { dot: C.teal, size: 17, term: 'prov' }) + tagS(u.x, 222, '使う側：AI 利用者', { dot: C.teal, size: 17, term: 'user' });
+      if (t < B(1) && t >= B(0)) { const k = P(t, B(0), 900); s += line([[d.x - 110, 254], [lerp(d.x - 110, v.x + 110, k), 254]], { c: 'var(--ink)', w: 4, head: false }) + (k >= 1 ? line([[u.x - 110, 254], [u.x + 110, 254]], { c: 'var(--ink)', w: 4, head: false }) : ''); }
+      if (t >= B(1) && t < B(2)) { const k = P(t, B(1), 1000); s += carry([lerp(668, 334, k), 318], k < .5 ? '答えが変' : 'だれが直す？', C.red); }
+      if (t >= B(2) + 200) s += carry([334, 318], 'モデルを渡す', C.orange, t >= B(2) + 700 ? 1 : 0, 'head') + send(t, B(2), 700, [d.x + 40, 330], [334, 318], 'モデル', C.orange, 20, 'head');
+      if (t >= B(3)) s += t < B(3) + 700 ? send(t, B(3), 700, [v.x + 40, 330], [668, 318], '返品係', C.green, 20, 'desk') : carry([668, 318], '返品係を届ける', C.green, 1, 'desk');
+      if (t >= B(4)) s += t < B(4) + 700 ? send(t, B(4), 700, [u.x - 60, 414], [690, 414], '答えが変', C.red, 0) : say([668, 354], '変なら知らせる', C.red);
       s += concl(t, B(5), '作る側と使う側で、持ち場が違う', '作る側：開発者・提供者　／　使う側：利用者', 450, '1 つの会社が、2 つ以上を兼ねることもある');
       s += reason(t, '困った時に、直す人が違うから', 'モデルの誤り → 開発者　つなぎ方の誤り → 提供者　使い方の誤り → 利用者');
-      s += note(20, 460, 296, '具体例　AI 開発者', ['データを集めて学ばせ、', 'モデルを作る会社'], C.orange, ap(t, B(2) + 1200, 400));
-      s += note(352, 460, 296, '具体例　AI 提供者', ['サービスに組み込んで届け、', '動き続けるように支える'], C.green, ap(t, B(3) + 1200, 400));
+      s += note(20, 460, 296, '具体例　AI 開発者', ['データを集めて学ばせ、', 'モデルを作る会社'], C.teal, ap(t, B(2) + 1200, 400));
+      s += note(352, 460, 296, '具体例　AI 提供者', ['サービスに組み込んで届け、', '動き続けるように支える'], C.teal, ap(t, B(3) + 1200, 400));
       s += note(684, 460, 296, '具体例　AI 利用者', ['仕事で使う、靴の店', '使い方を守り、変なら知らせる'], C.teal, ap(t, B(4) + 1200, 400));
       return s; }) };
 
   // 7：変わりやすい所と変わらない所
-  const S_CHANGE = { kind: 'cost', short: '変わる・残る', title: '変わりやすい所と変わらない所：替える物と、残す物', cam: CAM, dur: B(4) + 1500,
+  const S_CHANGE = { kind: 'cost', short: '変わる・残る', title: '変わりやすい所と変わらない所：替える物と、残す物', cam: CAM, dur: B(5) + 1500,
     aim: 'モデルや決まりの版は変わりやすい。仕事の目的と、人の責任は変わらない',
-    layout: { head: [140, 470, .9], guide: [380, 470, .95], files: [620, 470, .92], person: [860, 470, .98] },
+    layout: { head: [140, Y3, .9], files: [380, Y3, .9], guide: [620, Y3, .95], person: [860, Y3, .98] },
     metrics: { part: '6 つの部品', job: '長く使い続ける' },
     now: [[0, '結論：版は変わる。目的と責任は変わらない', 'モデルや決まりの版は、変わりやすい所です。仕事の目的と、人の責任は、変わらない所です。'],
-      [B(1), '理由：技術は、次々に新しくなるから', '新しいモデルが出ると、料金もできる事も変わります。でも「客に正しく答える」という目的は、同じままです。'],
-      [B(2), '具体例：モデルは、入れ替えられる', '古いモデルを外し、新しいモデルを入れます。店の資料と、確かめる問いは、そのまま使えます。'],
-      [B(3), '具体例：決まりにも、版がある', '国の指針は、2024 年 4 月の 1.0 版から、2026 年 3 月の 1.2 版へ変わりました。読む時は、版と日付を見ます。'],
-      [B(4), '結論：だから、替えられる形にしておく', 'モデルは替えられる形で組みます。目的・資料・確かめる問いは、会社の物として残します。']],
+      [B(1), '理由：技術は変わるが、客の用は同じだから', '新しいモデルが出ると、料金もできる事も変わります。でも、客が知りたい事も、店が負う責任も、同じままです。'],
+      [B(2), '具体例：モデルは、入れ替えられる', '古いモデルを外し、新しいモデルを入れます。返品係の仕事は、そのまま続きます。'],
+      [B(3), '具体例：資料と問いは、残して使う', '店の資料と、確かめる問いは、モデルを替えてもそのまま使えます。同じ問いで、新旧を比べられます。'],
+      [B(4), '具体例：決まりにも、版がある', '国の指針は、2024 年 4 月の 1.0 版から、2026 年 3 月の 1.2 版へ変わりました。読む時は、版と日付を見ます。'],
+      [B(5), '結論：だから、替えられる形にしておく', 'モデルや決まりの版は変わり、目的と責任は変わりません。だから、モデルは替えられる形で組みます。']],
     paras: [p('<b>結論：</b><b>変わりやすい所</b>は、モデルの種類・料金・決まりの版です。<b>変わらない所</b>は、仕事の目的と、人が責任を持つことです。', 0),
-      p('<b>理由：</b>技術は次々に新しくなるからです。今日の一番よいモデルが、来年も一番とは限りません。でも、客に正しく答えるという目的は変わりません。', B(1)),
+      p('<b>理由：</b>技術は次々に新しくなるからです。今日の一番よいモデルが、来年も一番とは限りません。一方で、客が知りたいのは「返品できるか」で、どのモデルでも同じです。間違えた時に客へ責任を負うのも、店のままです。だから、目的と責任は変わりません。', B(1)),
       p('<b>具体例：</b>新しいモデルに替えても、店の資料と、確かめる問い（「返品できる？」に正しく答えるか）は、そのまま使えます。国の指針も、2024 年 4 月の 1.0 版から、2026 年 3 月の 1.2 版へ変わりました。', B(2)),
-      p('<b>結論：</b>だから、モデルは替えられる形で組み、目的・資料・確かめる問いを会社に残します。話す時は、いつの時点の事かを添えます。', B(4))],
+      p('<b>結論：</b>だから、モデルは替えられる形で組み、目的・資料・確かめる問いを会社に残します。話す時は、いつの時点の事かを添えます。', B(5))],
     callout: ['似た言葉との区別', '「変わらない所」は、手入れが要らない所ではありません。資料の中身は、店の決まりが変われば直します。残すのは、資料を自分で持つという形です。'],
     changes: [['+', '替える物と、会社に残す物の見分け方']],
     draw: fixed((t) => { const h = at('head'), g = at('guide'), f = at('files'), pe = at('person'); if (!h || !g || !f || !pe) return scene(t);
       const out = P(t, B(2), 550), inn = P(t, B(2) + 600, 550), nw = t >= B(2) + 600;
-      const dy = t < B(2) ? 0 : nw ? -60 * (1 - inn) : -60 * out, op = t < B(2) ? 1 : nw ? inn : 1 - out;
-      let s = link(h, g, 80, 74) + link(g, f, 74, 80) + link(f, pe, 80, 76);
-      const body = scene(t, { names: { head: { f: nw ? '新しいモデル' : 'モデル', c: nw ? C.purple : C.orange }, files: { f: '資料と問い' }, person: { f: '目的と責任' } }, of: { head: { c: nw ? C.purple : C.orange }, guide: { ver: t >= B(3) + 500 ? '1.2' : '1.0' } } });
+      const dy = t < B(2) ? 0 : nw ? -34 * (1 - inn) : -34 * out, op = t < B(2) ? 1 : nw ? inn : 1 - out;
+      let s = link(h, f, 88, 88) + link(f, g, 88, 80) + link(g, pe, 80, 76);
+      const body = scene(t, { noName: ['head', 'files', 'guide', 'person'], of: { head: { c: nw ? C.purple : C.orange }, files: { up: 40 * hump(t, B(3), 900) }, person: { yes: t >= B(5) ? P(t, B(5), 400) : 0 }, guide: { ver: t >= B(4) + 500 ? '1.2' : '1.0' } } });
       // モデルだけを、上へ外して、新しい物を上から入れる
       s += t >= B(2) && t < B(3) ? body.replace(/<g data-term="model" style="cursor:help;opacity:[\d.]+">/, `<g data-term="model" transform="translate(0 ${dy.toFixed(1)})" style="cursor:help;opacity:${op.toFixed(3)}">`) : body;
-      const up = (x, w, c, a) => say([x, 262], w, c, P(t, a, 300));
-      if (t < B(1)) s += up(h.x, '変わる', C.red, B(0) - 500) + up(g.x, '変わる', C.red, B(0) - 100) + up(f.x, '残す', C.green, B(0) + 300) + up(pe.x, '変わらない', C.green, B(0) + 700);
-      else if (t < B(2)) s += up(h.x, '料金が変わった', C.red, B(1)) + up(pe.x, '目的は同じ', C.green, B(1) + 700);
-      else s += (t >= B(2) + 1200 ? up(f.x, 'そのまま使える', C.green, B(2) + 1200) : '') + (t >= B(3) + 600 ? up(g.x, '2026 年 3 月の版', C.blue, B(3) + 600) : '');
-      s += concl(t, B(4), 'モデルと決まりの版は変わる。目的と責任は変わらない', '替える物と、残す物を分ける', 420, '話す時は、いつの時点の事かを添える', C.green);
-      s += note(20, 130, 300, '理由　次々に新しくなるから', ['料金も、できる事も変わる', '仕事の目的は、同じまま'], C.teal, ap(t, B(1) + 1200, 400));
-      s += note(350, 130, 300, '具体例　モデルを替える', ['資料と、確かめる問いは', 'そのまま使える'], C.orange, ap(t, B(2) + 1300, 300));
-      s += note(680, 130, 300, '具体例　指針の版', ['2024 年 4 月：1.0 版', '2026 年 3 月：1.2 版'], C.blue, ap(t, B(3) + 1000, 400));
+      const nm = (x, w, c, term) => tagS(x, 222, w, { dot: c, size: 17, term });
+      s += nm(h.x, nw ? '新しいモデル' : 'モデル', nw ? C.purple : C.orange, 'model') + nm(f.x, '資料と問い', C.blue, 'data') + nm(g.x, '国の指針', C.gray, 'guide') + nm(pe.x, '目的と責任', C.teal, 'person');
+      const st = (x, w, c, a) => say([x, 488], w, c, P(t, a, 300));
+      if (t < B(1)) s += st(h.x, '変わる', C.purple, 200) + st(f.x, '残す', C.teal, 600) + st(g.x, '変わる', C.purple, 1000) + st(pe.x, '変わらない', C.teal, 1400);
+      else if (t < B(2)) s += st(h.x, '料金が変わった', C.purple, B(1)) + st(pe.x, '客の用は同じ', C.teal, B(1) + 600);
+      s += concl(t, B(5), 'モデルと決まりの版は変わる。目的と責任は変わらない', '替える物と、残す物を分ける', 420, '話す時は、いつの時点の事かを添える');
+      s += reason(t, '技術は次々に新しくなるが、客の用は同じだから', 'モデルの料金もできる事も変わる。客が知りたい事と、店が負う責任は、どのモデルでも同じ');
+      s += note(24, 460, 232, '具体例　モデル', ['新しい物に、', '入れ替えられる'], C.purple, ap(t, B(2) + 1250, 400));
+      s += note(264, 460, 232, '具体例　資料と問い', ['モデルを替えても', 'そのまま使える'], C.blue, ap(t, B(3) + 1100, 400));
+      s += note(504, 460, 232, '具体例　国の指針', ['2024 年 4 月：1.0 版', '2026 年 3 月：1.2 版'], C.gray, ap(t, B(4) + 1000, 400));
+      s += note(744, 460, 232, '変わらない所', ['仕事の目的と、', '決める人の責任'], C.teal, ap(t, B(5) + 600, 400));
       return s; }) };
 
   // 8：まとめ
@@ -383,15 +415,15 @@
     callout: ['この回のまとめ', `<ol class="dl-matome">${MATOME.map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('')}</ol>`],
     changes: [['+', 'いまの AI の全体図を、5 つの要点で説明できる']],
     draw: fixed((t) => { const co = at('core'), ar = at('around'); if (!co || !ar) return scene(t);
-      const one = (g, i, a) => hop(t, a, 24);
-      const upC = [0, 1, 2].map((i) => (t < B(1) ? one(0, i, 200 + i * 300) : i === 0 ? hop(t, B(1) + 200) + hop(t, B(4) + 200) : i === 2 ? hop(t, B(2) + 200) : 0));
-      const upA = [0, 1, 2].map((i) => (t < B(1) ? one(1, i, 1100 + i * 300) : i === 0 ? hop(t, B(2) + 700) : i === 2 ? hop(t, B(3) + 200) : 0));
-      let s = line([[co.x + 170, 494], [ar.x - 170, 494]], { c: 'var(--ink)', w: 1.8, head: false, op: .7 }) + scene(t, { of: { core: { up: upC, of: { head: { lit: true } } }, around: { up: upA, of: { board: { n: t >= B(2) ? 3 : 0 } } } } });
+      const w = t < B(1) ? [0, 1, 2, 3, 4, 5].map((i) => [150 + i * 300, 280]) : t < B(2) ? [[B(1), 800]] : t < B(3) ? [[B(2), 250], null, [B(2) + 350, 350], [B(2) + 750, 300]] : t < B(4) ? [null, null, null, null, null, [B(3), 800]] : [];
+      const a = roles(t, w); if (t >= B(3)) a.around.of.board.n = 3; if (t >= B(4) + 200) a.core.of.head.c = C.purple; // 要点 5：モデルが新しい物に替わる
+      let s = link(co, ar, 214, 214) + scene(t, { of: a });
+      if (t >= B(1) && t < B(2)) s += paper([co.x - 40, 330 - 30 * P(t, B(1), 800)], .6 * P(t, B(1), 200) + .01, C.green); // 要点 2：モデルが文を作る
       s += note(20, 56, 304, '① 6 つの部品', ['考える・知る・動く', '回す・止める・決める'], C.orange, ap(t, 2150, 400));
-      s += note(348, 56, 304, '② 作る AI・当てる AI', ['生成 AI：文や絵を作る', '予測の AI：数や種類'], C.green, ap(t, B(1) + 900, 400));
+      s += note(348, 56, 304, '② 作る AI・当てる AI', ['生成 AI：文や絵を作る', '予測の AI：数や種類'], C.orange, ap(t, B(1) + 900, 400));
       s += note(676, 56, 304, '③ エージェントの位置', ['モデルが道具を選び、', '目標まで続ける輪'], C.orange, ap(t, B(2) + 1300, 300));
       s += note(184, 158, 304, '④ 使う側と作る側', ['開発者が作り、提供者が', '届け、利用者が使う'], C.teal, ap(t, B(3) + 900, 400));
-      s += note(512, 158, 304, '⑤ 変わる所・変わらない所', ['版は変わる', '目的と責任は変わらない'], C.blue, ap(t, B(4) + 900, 400));
+      s += note(512, 158, 304, '⑤ 変わる所・変わらない所', ['版は変わる', '目的と責任は変わらない'], C.purple, ap(t, B(4) + 900, 400));
       return s; }) };
 
   const STEPS = [S_MAP, S_LAYER, S_AROUND, S_KIND, S_AGENT, S_ROLE, S_CHANGE, S_SUM];
@@ -404,12 +436,13 @@
   // ---- 試す：部品を付け外しして、同じ頼みの結果がどう変わるか ----
   const ASK = ['返品できる？', '返品して', 'ほかの客の住所は？'];
   // [答え, 困り事]。モデルはいつもある。決まった規則なので、同じつまみなら同じ結果
-  const answerOf = (q) => {
-    if (q.ask === 2) return q.guard ? ['お答えできません', '—'] : q.tool ? ['名簿を調べて、住所を話してしまう', '情報がもれる。「守り」が要る'] : ['知らないのに、住所を作って答えることがある', 'うその答え。「守り」が要る'];
+  // 道具は、ハーネスがつないで初めて使える（TERMS のハーネスと同じ）
+  const answerOf = (q) => { const hand = q.tool && q.harness, cut = q.tool && !q.harness;
+    if (q.ask === 2) return q.guard ? ['お答えできません', '—'] : hand ? ['名簿を調べて、住所を話してしまう', '情報がもれる。「守り」が要る'] : ['知らないのに、住所を作って答えることがある', 'うその答え。「守り」が要る'];
     if (q.ask === 0) return q.data ? ['30 日以内なら返品できます', '—'] : ['店によると思います', '店の決まりを知らない。「データ」が要る'];
-    if (!q.tool) return ['受付のしかたを、文で教えるだけ', '受付が進まない。「道具」が要る'];
+    if (cut) return ['受付のしかたを、文で教えるだけ', '道具につながらない。「ハーネス」が要る'];
+    if (!hand) return ['受付のしかたを、文で教えるだけ', '受付が進まない。「道具」が要る'];
     if (!q.data) return ['すぐに受け付けてしまう', '決まりを見ていない。「データ」が要る'];
-    if (!q.harness) return ['決まりは読んだが、登録まで進まない', '途中で止まる。「ハーネス」が要る'];
     if (!q.human) return ['受け付けて、返金まで進めてしまう', 'お金を動かす前に、決める「人」が要る'];
     return ['受け付けた。返金は、人が決めてから', '—']; };
   const PARTS = [['data', 'データ'], ['tool', '道具'], ['harness', 'ハーネス'], ['guard', '守り'], ['human', '人']];
@@ -419,7 +452,7 @@
     params: [{ k: 'ask', label: '頼み', min: 0, max: 2, step: 1, v: 0, unit: '', show: (v) => ASK[v] }, ...PARTS.map(([k, label]) => ({ k, label, min: 0, max: 1, step: 1, v: 0, unit: '', show: yn }))],
     results(q) { const [a, w] = answerOf(q); return [['頼み', ASK[q.ask]], ['ある部品', ['モデル', ...PARTS.filter(([k]) => q[k]).map(([, n]) => n)].join('・')], ['答え', a], ['困り事', w]]; },
     preds: [{ q: '「返品できる？」に、この店の答えを返すには、どの部品を足す？', opts: ['データ', '道具', 'ハーネス'], ans: 0, why: '店の決まりが書いてあるのは、データ。道具を足しても、決まりは分からない。', tryit: '頼みを「返品できる？」にして、データだけを「あり」にする' },
-      { q: '「ほかの客の住所は？」の頼みで、道具だけを「あり」にすると？', opts: ['何も変わらない', '断ってくれる', '住所を話してしまう'], ans: 2, why: '動ける事が増えると、危ない事もできる。道具を足す時は、守りも一緒に決める。', tryit: '道具だけを「あり」にしてから、守りも「あり」にして比べる' }],
+      { q: '「ほかの客の住所は？」の頼みで、道具とハーネスだけを「あり」にすると？', opts: ['何も変わらない', '断ってくれる', '住所を話してしまう'], ans: 2, why: '動ける事が増えると、危ない事もできる。道具を足す時は、守りも一緒に決める。', tryit: '道具とハーネスを「あり」にしてから、守りも「あり」にして比べる' }],
     draw: inked((q, t) => { const [a, w] = answerOf(q), ok = w === '—'; const co = { ...OB.core, x: 262, y: 440, s: .8, op: 1, id: '' }, ar = { ...OB.around, x: 738, y: 440, s: .8, op: 1, id: '' };
       const [g1, t1] = drawGroup(co, { have: [1, q.data, q.tool], of: { head: { lit: true } } }), [g2, t2] = drawGroup(ar, { have: [q.harness, q.guard, q.human], of: { board: { n: q.harness ? 3 : 0 } } });
       return line([[438, 472], [562, 472]], { c: 'var(--ink)', w: 1.8, head: false, op: .7 }) + g1 + g2 + t1 + t2 + note(40, 40, 440, `頼み　${ASK[q.ask]}`, [`答え：${a}`], C.blue) + note(520, 40, 440, ok ? '困り事　なし' : '困り事', [[ok ? 'この頼みには、これで足りる' : w, ok ? C.green : C.red]], ok ? C.green : C.red); }) };
@@ -428,12 +461,12 @@
   const PN = ['モデル', 'データ', '道具', 'ハーネス', '守り', '人'], PID = ['head', 'files', 'tools', 'board', 'gate', 'person'];
   const PW = ['考える頭そのもの', '読ませる資料', '調べる・登録する手', '順番を回して止める', '危ない事を止める', '決めて責任を持つ'];
   const CASES = [null,
-    { t: ['今の AI は、長い相談を読ませると', '考え違いが多い。頭を替えたい。'], a: 0, why: '「頭を替えたい」は、考える部品の話', next: '同じ問いを両方に解かせて比べる' },
-    { t: ['返品の決まりが 4 月に変わった。', 'AI は、まだ古い決まりで答える。'], a: 1, why: '読ませる資料が古い。頭を替えても直らない', next: '資料を直す人と、直す日を決める' },
-    { t: ['答えるだけでなく、受付の画面に', '登録する所までしてほしい。'], a: 2, why: '画面に登録するには、手になる物が要る', next: '登録してよい画面と、権限を決める' },
-    { t: ['同じ調べ物をくり返して終わらない。', '10 回で打ち切る形にしたい。'], a: 3, why: '回数を数えて止めるのは、順番を回す仕組み', next: '打ち切る回数と、その後を決める' },
-    { t: ['社員の電話番号を聞かれたら、', '答える前に、機械で止めたい。'], a: 4, why: '危ない答えを、出る前に止める仕組みの話', next: '止める頼みの例を 10 個集める' },
-    { t: ['10 万円をこえる返金は、', 'だれが「よし」と言うのか。'], a: 5, why: 'お金を動かす責任は、AI に持たせない', next: '決める人と、代わりの人を決める' }];
+    { t: ['今の AI は、長い相談を読ませると', '考え違いが多い。頭を替えたい。'], s: '長い相談で考え違い', a: 0, why: '「頭を替えたい」は、考える部品の話', next: '同じ問いを両方に解かせて比べる' },
+    { t: ['返品の決まりが 4 月に変わった。', 'AI は、まだ古い決まりで答える。'], s: '決まりが古いまま', a: 1, why: '読ませる資料が古い。頭を替えても直らない', next: '資料を直す人と、直す日を決める' },
+    { t: ['答えるだけでなく、受付の画面に', '登録する所までしてほしい。'], s: '登録までしてほしい', a: 2, why: '画面に登録するには、手になる物が要る', next: '登録してよい画面と、してよい事を決める' },
+    { t: ['同じ調べ物をくり返して終わらない。', '10 回で打ち切る形にしたい。'], s: '終わらず、くり返す', a: 3, why: '回数を数えて止めるのは、順番を回す仕組み', next: '打ち切る回数と、その後を決める' },
+    { t: ['社員の電話番号を聞かれたら、', '答える前に、機械で止めたい。'], s: '社員の番号を守りたい', a: 4, why: '危ない答えを、出る前に止める仕組みの話', next: '止める頼みの例を 10 個集める' },
+    { t: ['10 万円をこえる返金は、', 'だれが「よし」と言うのか。'], s: '10 万円超の返金', a: 5, why: 'お金を動かす責任は、AI に持たせない', next: '決める人と、代わりの人を決める' }];
   const tr = { cam: [0, 0, 820, 600], layout: {}, ps: 'you@pc:~/ai$', who: '上司', req: '社内から、AI の相談が 6 つ来た。全体図のどこの話かに置いて、会議に出す仕分け表にして。置き場所は、モデル・データ・道具・ハーネス・守り・人の 6 つ。',
     cards: ['show 1', 'put 1 守り', 'show 2', 'show 3', 'show 4', 'show 5', 'show 6', 'table'], refs: [],
     tasks: [...[1, 2, 3, 4, 5, 6].map((i) => ({ t: `相談 ${i} を置く（show ${i} で読み、わけも予想してから put ${i} 場所）`, ok: (s) => !!s.f['c' + i] })), { t: '仕分け表を出す（6 つとも置いてから table）', ok: (s) => !!s.f.table }],
@@ -447,14 +480,14 @@
         if (v === g.a) { s.f['c' + m[1]] = true; return { out: [o(`正しい：${PN[v]}（${PW[v]}）`), o(`理由：${g.why}`, 'h'), o(`次に決める事：${g.next}`, 'h')] }; }
         return { out: [o(`違う：${PN[v]} は「${PW[v]}」部品`, 'e'), o('ヒント：何を替えれば、この困り事が無くなるかを考える', 'd')] }; }
       if (c === 'table') { const left = [1, 2, 3, 4, 5, 6].filter((i) => !s.f['c' + i]); if (left.length) return { out: [o(`まだ置いていない相談：${left.join('・')}`, 'e')] }; s.f.table = true;
-        return { out: [o('相談の仕分け表（会議に出せる形）'), ...[1, 2, 3, 4, 5, 6].map((i) => o(`${i} ${PN[CASES[i].a]}：${CASES[i].next}`, 'h')), o('# 自分の会社の相談も、同じ表に書き足せる', 'd')] }; }
+        return { out: [o('相談の仕分け表（会議に出せる形）'), ...[1, 2, 3, 4, 5, 6].flatMap((i) => [o(`${i} ${CASES[i].s} → ${PN[CASES[i].a]}`, 'h'), o(`   理由：${CASES[i].why}`), o(`   次に決める事：${CASES[i].next}`)]), o('# 自分の会社の相談も、同じ表に書き足せる', 'd')] }; }
       if (c === 'help') return { out: [o(`show 番号（1〜6） ／ put 番号 場所（${PN.join('・')}） ／ table。例：put 1 守り`)] };
       return { out: [o('使えるのは show 番号・put 番号 場所・table（help で例が出る）', 'e')] }; },
     draw: inked((s) => { const i = s.last || 1, g = CASES[i], done = s.f['c' + i];
       let out = (done ? thing(PID[g.a], 200, 440, 1) : thing('person', 200, 440, 1.1)) + tagS(200, 540, done ? PN[g.a] : '相談した人', { dot: done ? OB[PID[g.a]].c : C.teal, size: 18 });
       out += note(30, 60, 350, `相談 ${i}`, g.t, C.blue) + tagS(200, 200, done ? `置いた所：${PN[g.a]}` : '置く所：？', { dot: done ? C.green : C.gray, size: 18 });
       out += note(430, 60, 360, '6 つの部品', PN.map((n, k) => `${n}：${PW[k]}`), C.orange);
-      out += note(430, 290, 360, '仕分け表', [1, 2, 3, 4, 5, 6].map((k) => [`相談 ${k}：${s.f['c' + k] ? PN[CASES[k].a] : '？'}`, s.f['c' + k] ? C.green : 'var(--mut)']), C.green);
+      out += note(430, 290, 360, '仕分け表', [1, 2, 3, 4, 5, 6].map((k) => [`${k} ${CASES[k].s} → ${s.f['c' + k] ? PN[CASES[k].a] : '？'}`, s.f['c' + k] ? C.green : 'var(--mut)']), C.green);
       return out; }) };
 
   const quiz = [{ k: 'pick', q: 'いまの AI の全体図として、正しいのは？', opts: ['モデル 1 つだけで、仕事が全部終わる', 'モデル・データ・道具・ハーネス・守り・人が組み合わさって働く', '人は要らず、モデルと道具だけで働く'], ans: 1, why: 'モデルは 6 つの部品の 1 つ。まわりの部品と人がそろって、仕事になる。' },
@@ -466,9 +499,10 @@
     { k: 'pick', q: '使う側と作る側の役割で、買った返品係の AI を仕事で使う靴の店は、国の指針（第 1.2 版）のどれ？', opts: ['AI 開発者', 'AI 利用者', 'AI 提供者'], ans: 1, why: '仕事で AI を使う会社が AI 利用者。サービスにして届ける会社が提供者、モデルを作る会社が開発者。' },
     { k: 'pick', q: '変わりやすい所と変わらない所の組み合わせで、正しいのは？', opts: ['変わりやすい：仕事の目的　変わらない：モデル', '変わりやすい：モデルと料金　変わらない：仕事の目的と人の責任', 'どちらも、一度決めたら変わらない'], ans: 1, why: 'モデルは替えられる形で組み、目的・資料・確かめる問いを会社に残す。' },
     // 発表できる所まで（B-32・U-73）：1 分の説明を PREP で組み立てる・聞き手の質問に答える
-    { k: 'order', role: 'talk', q: 'セミナーで「いまの AI の全体図」を 1 分で説明する。結論 → 理由 → 具体例 → 結論 の順に並べる', items: ['いまの AI は、6 つの部品が組み合わさって働きます', '答えを作るモデルだけでは、会社の決まりを知らず、受付もできないからです', '例えば返品係は、資料を読み、道具で登録し、返金は人が決めます', 'だから、困った時は「AI が悪い」ではなく、どの部品の話かを見ましょう'], shuffled: ['例えば返品係は、資料を読み、道具で登録し、返金は人が決めます', 'いまの AI は、6 つの部品が組み合わさって働きます', 'だから、困った時は「AI が悪い」ではなく、どの部品の話かを見ましょう', '答えを作るモデルだけでは、会社の決まりを知らず、受付もできないからです'], why: '結論を先に言うと、聞き手は全体図を頭に置いてから、例を聞ける。' },
+    { k: 'order', role: 'talk', q: 'セミナーで「いまの AI の全体図」を 1 分で説明する。結論 → 理由 → 具体例 → 結論 の順に並べる', items: ['いまの AI は、モデル・データ・道具・ハーネス・守り・人の、6 つの部品が組み合わさって働きます。今日は、この全体図を 1 つだけ持ち帰ってください', 'なぜ 6 つも要るのか。答えを作るモデルだけでは、会社の決まりを知らず、受付もできず、もっともらしく間違えることもあるからです', '例えば靴の店の返品係です。資料を読んで「30 日以内なら可」と答え、道具で受付をします。危ない頼みは守りが止め、返金は人が決めます', 'だから、うまくいかない時は「AI が悪い」で終わらせず、どの部品の話かを見ましょう。直す所と、次に決める事が、すぐ見つかります'], shuffled: ['例えば靴の店の返品係です。資料を読んで「30 日以内なら可」と答え、道具で受付をします。危ない頼みは守りが止め、返金は人が決めます', 'いまの AI は、モデル・データ・道具・ハーネス・守り・人の、6 つの部品が組み合わさって働きます。今日は、この全体図を 1 つだけ持ち帰ってください', 'だから、うまくいかない時は「AI が悪い」で終わらせず、どの部品の話かを見ましょう。直す所と、次に決める事が、すぐ見つかります', 'なぜ 6 つも要るのか。答えを作るモデルだけでは、会社の決まりを知らず、受付もできず、もっともらしく間違えることもあるからです'], why: '結論を先に言うと、聞き手は全体図を頭に置いてから、例を聞ける。' },
     { k: 'pick', role: 'qa', q: '経営の人の質問「一番よいモデルを買えば、すぐ仕事に使えますね」。一番よい答えは？', opts: ['いいえ。資料・道具・守りと、決める人も要ります。先に、どの仕事に使うかを決めましょう', 'はい。よいモデルなら、会社の決まりも最初から知っています', '分かりません。使ってみてから考えましょう'], ans: 0, why: '結論 → わけ → 次の一手の順で答える。モデルは会社の決まりを知らず、決める責任も持てない。' },
-    { k: 'pick', role: 'qa', q: '情報システムの人の質問「モデルは次々に新しくなる。今決めても、むだになりませんか」。一番よい答えは？', opts: ['むだになるので、何年か待ちましょう', '一度決めたら、もう替えません', 'モデルは替えられる形で組み、資料と確かめる問いを残します。残る物は、むだになりません'], ans: 2, why: '変わりやすい所と、残す所を分けて答える。確かめる問いがあれば、新しいモデルも同じ物差しで比べられる。' }];
+    { k: 'pick', role: 'qa', q: '情報システムの人の質問「モデルは次々に新しくなる。今決めても、むだになりませんか」。一番よい答えは？', opts: ['むだになるので、何年か待ちましょう', '一度決めたら、もう替えません', 'モデルは替えられる形で組み、資料と確かめる問いを残します。残る物は、むだになりません'], ans: 2, why: '変わりやすい所と、残す所を分けて答える。確かめる問いがあれば、新しいモデルも同じ物差しで比べられる。' },
+    { k: 'pick', role: 'qa', q: 'AI にくわしい人の質問「その 6 つは、だれが決めた分け方ですか」。一番よい答えは？', opts: ['国の指針が決めた、公の分け方です', 'この教材が、全体をつかむために分けた物です。国の指針が分けるのは、開発者・提供者・利用者の 3 つの立場です', 'どの会社も、必ずこの 6 つに分けています'], ans: 1, why: '出どころを分けて答えると、信用される。別の分け方で話す人には、相手の言葉のどこに当たるかを確かめる。' }];
   const drawQuiz = inked(() => { const co = { ...OB.core, x: 262, y: 420, s: .8, op: 1, id: '' }, ar = { ...OB.around, x: 738, y: 420, s: .8, op: 1, id: '' }; const [g1, t1] = drawGroup(co), [g2, t2] = drawGroup(ar); return g1 + g2 + t1 + t2 + note(270, 70, 460, 'いまの AI の全体図', ['まとめの 5 つの要点を思い出して答える'], C.orange); });
 
   const TERMS = {
@@ -487,7 +521,6 @@
     predict: { t: '予測の AI', m: ['予測の AI'], d: '来月の数や、迷惑メールかどうかのように、数や種類を当てる AI。' },
     agent: { t: 'AI エージェント', m: ['AI エージェント', 'エージェント'], d: '目標に向けて、モデルが次の一手と道具を自分で選び、続ける AI。' },
     auto: { t: '自律的', m: ['自律的'], d: '細かく指示されなくても、自分で次を決めて進むこと。' },
-    flow: { t: 'ワークフロー', m: ['ワークフロー'], d: '人が先に決めた手順の通りに、AI や道具を順に動かす形。' },
     guide: { t: '国の指針', m: ['指針'], d: '総務省と経済産業省の「AI 事業者ガイドライン」。法律ではなく、会社が自分で守るための手引き。' },
     dev: { t: 'AI 開発者', m: ['AI 開発者', '開発者'], d: 'データを集めて学ばせ、AI の仕組みを作る会社。' },
     prov: { t: 'AI 提供者', m: ['AI 提供者', '提供者'], d: 'AI をサービスに組み込んで届け、動き続けるように支える会社。' },

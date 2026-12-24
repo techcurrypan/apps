@@ -196,6 +196,14 @@ function speedFrom(stored) {
 	return stored !== null && stored !== undefined && SPEEDS.includes(v) ? v : 1;
 }
 
+// ---- 1 つ動いたら止まる（B-13・U-66）----
+// 動きの終わり end の手前で止めるか。core.js は 1 こまで最大 60 ミリ秒分進む（「動きを減らす」設定では 6 倍）ので、
+// 次の 1 こまで end を越えうる所に来たら止める。これより短い手前しか見ないと、遅い端末で次の動きへ流れる
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- host.js から呼ぶ
+function beatHalt(t, end, speed, reduced) {
+	return t + 60 * speed * (reduced ? 6 : 1) >= end;
+}
+
 // ---- たとえと前提の橋（explanation-standard.md 13.2・13.3。詳しさ「はじめて」の本文に添える）----
 // たとえ：ステップの analogy（text と、本物と違う所 limit）。host.js が本文の下に置く
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- host.js から呼ぶ

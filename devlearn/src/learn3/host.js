@@ -248,7 +248,7 @@
 		if (g) return beatGuide(X, g);
 		const s = beatStep(X),
 			i = beatNow(X);
-		if (X.S.playing && X.S.t + 40 * X.S.speed * (reduced.matches ? 6 : 1) >= beatEnd(s, i)) {
+		if (X.S.playing && beatHalt(X.S.t, beatEnd(s, i), X.S.speed, reduced.matches)) {
 			X.S.t = beatEnd(s, i);
 			X.S.playing = false;
 		}
@@ -307,11 +307,23 @@
 		body.querySelector('h2').after(box);
 	}
 
+	// 結果の画面の「次のレッスン」：1 枚の頁にレッスンは 1 本で、同じ回へ戻ってしまう。地図で選ぶ釦に替える
+	function nextTick(X) {
+		if (X.S.mode !== 'quiz' || X.S.q < X.L().quiz.length) return;
+		const nx = document.querySelector('#nx');
+		if (X.LESSONS.length === 1 && nx && !nx.dataset.dlNext) {
+			nx.dataset.dlNext = '1';
+			nx.innerHTML = '<span><small>次のレッスン</small>地図で選ぶ</span><span>→</span>';
+			nx.onclick = () => (location.href = '/map');
+		}
+	}
+
 	function tick() {
 		const X = window.__s;
 		if (X && X.LESSONS.length) {
 			beatTick(X);
 			matomeTick(X, X.L());
+			nextTick(X);
 			seqTick(X, X.L());
 			paraTick(X);
 			sideTick(X, X.L());

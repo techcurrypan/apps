@@ -14,6 +14,7 @@ type Lesson = {
 		kind: string;
 		paras: { h: string }[];
 		now: [number, string, string][];
+		callout?: [string, string];
 	}[];
 	calc: { past: number[]; next: number };
 	lab: { results: (p: Record<string, number>) => [string, string][] };
@@ -22,7 +23,7 @@ type Lesson = {
 		run: (cmd: string, s: State) => { out: { o: string }[] };
 		tasks: { ok: (s: State) => boolean }[];
 	};
-	quiz: { k: string; role?: string; ans?: number; opts?: string[] }[];
+	quiz: { q: string; k: string; role?: string; ans?: number; opts?: string[] }[];
 };
 
 const stub: () => string = new Proxy(() => '', { get: () => '' });
@@ -81,8 +82,11 @@ it('試す：部品を足すと答えが変わる。同じつまみなら、い�
 	expect(ask(0)['答え']).toContain('店による');
 	expect(ask(0, 1)['答え']).toContain('30 日');
 	expect(ask(1, 1)['答え']).toContain('文で');
-	expect(ask(1, 0, 1)['困り事']).toContain('決まり');
-	expect(ask(1, 1, 1)['困り事']).toContain('途中');
+	expect(ask(1, 0, 1, 1)['困り事']).toContain('決まり');
+	// 道具は、ハーネスがつないで初めて使える（本文と同じ）
+	expect(ask(1, 1, 1)['困り事']).toContain('ハーネス');
+	expect(ask(2, 0, 1)['答え']).not.toContain('名簿');
+	expect(ask(2, 0, 1, 1)['答え']).toContain('名簿');
 	expect(ask(1, 1, 1, 1)['困り事']).toContain('人');
 	expect(ask(1, 1, 1, 1, 0, 1)['困り事']).toBe('—');
 	expect(ask(2, 1, 1, 1, 0, 1)['困り事']).not.toBe('—');
@@ -98,7 +102,10 @@ it('やってみる：6 つの相談を正しい部品に置くと課題が済�
 	expect(lesson.tr.tasks.some((t) => t.ok(s))).toBe(false);
 	right.forEach((p, i) => expect(out(`put ${i + 1} ${p}`, s)).toContain('正しい'));
 	const t = out('table', s);
-	for (const p of right) expect(t).toContain(p);
+	for (const p of right) expect(t).toContain(`→ ${p}`);
+	// 会議で使えるよう、相談・部品・理由・次に決める事の 4 つがそろう（B-32）
+	expect(t.match(/理由：/g)).toHaveLength(6);
+	expect(t.match(/次に決める事：/g)).toHaveLength(6);
 	expect(lesson.tr.tasks.every((x) => x.ok(s))).toBe(true);
 });
 
@@ -110,4 +117,14 @@ it('思い出す：5 問以上。答えの番号は選択肢の中にあり、�
 		expect(picks.filter((q) => q.ans === i).length).toBeLessThanOrEqual(picks.length / 2);
 	expect(lesson.quiz.some((q) => q.role === 'talk')).toBe(true);
 	expect(lesson.quiz.some((q) => q.role === 'qa')).toBe(true);
+});
+
+it('具体例と使わせる問いの無い言葉を出さない（B-31）。6 つの分け方が教材の物だと、見える文で言う（B-23）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	for (const w of ['ワークフロー', '業務外利用者', '評価用のハーネス', '権限'])
+		expect(src).not.toContain(w);
+	expect(lesson.steps[0]?.callout?.[1]).toContain('この教材の');
+	const who = lesson.quiz.find((q) => q.q.includes('だれが決めた'));
+	expect(who?.role).toBe('qa');
+	expect(who?.opts?.[who.ans ?? -1]).toContain('この教材');
 });

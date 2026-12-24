@@ -41,6 +41,7 @@ type Fns = {
 	speedFrom: (s: string | null) => number;
 	analogyBox: (a: { text: string; limit: string } | undefined) => string;
 	bridgeBox: (b: { id: string; t?: string; lines: string[] }[] | undefined) => string;
+	beatHalt: (t: number, end: number, speed: number, reduced: boolean) => boolean;
 	SPEED_UNIT: number;
 	SPEEDS: number[];
 };
@@ -63,7 +64,7 @@ function load(): Fns {
 		readFileSync('docs/prototype/learn/learn11-src/core.js', 'utf8') +
 			'\n' +
 			readFileSync('src/learn3/ext.js', 'utf8') +
-			'\n;globalThis.__f = { anatomy, anatomyFit, tw, nowAt, nowLine, withNow, seqDraw, S, speedFrom, SPEED_UNIT, SPEEDS, analogyBox, bridgeBox };',
+			'\n;globalThis.__f = { anatomy, anatomyFit, tw, nowAt, nowLine, withNow, seqDraw, S, speedFrom, beatHalt, SPEED_UNIT, SPEEDS, analogyBox, bridgeBox };',
 		ctx
 	);
 	return ctx.__f as Fns;
@@ -446,5 +447,44 @@ describe('analogyBox・bridgeBox（たとえと前提の橋。explanation-standa
 		expect(h).toContain('&lt;b&gt;');
 		expect(f.bridgeBox([])).toBe('');
 		expect(f.bridgeBox(undefined)).toBe('');
+	});
+});
+
+describe('beatHalt（1 つ動いたら止まる。遅い端末でも、止まる所を飛び越さない。B-13・U-66）', () => {
+	const f = load();
+	const core = readFileSync('docs/prototype/learn/learn11-src/core.js', 'utf8');
+	// core.js が 1 こまで進める時刻の上限（ミリ秒）。「動きを減らす」設定では 6 倍で進む
+	const cap = Number(/last \? Math\.min\((\d+), now - last\)/.exec(core)?.[1]);
+	it('こまの間が 16〜500 ミリ秒のどれでも、動きの終わりの前で必ず止まる', () => {
+		expect(cap).toBe(60);
+		const start = 900,
+			next = 2700;
+		for (const gap of [16, 33, 41, 50, 60, 120, 500])
+			for (const shown of f.SPEEDS)
+				for (const reduced of [false, true]) {
+					// host.js は「動きを減らす」時に S.speed を 6 で割って返し、core.js が 6 倍で進める
+					const speed = (shown * f.SPEED_UNIT) / (reduced ? 6 : 1);
+					for (let first = 0; first < 60; first += 7) {
+						let t = start + first;
+						while (!f.beatHalt(t, next - 1, speed, reduced)) {
+							t += Math.min(cap, gap) * speed * (reduced ? 6 : 1);
+							expect(t).toBeLessThan(next);
+						}
+					}
+				}
+	});
+	it('早く止めすぎない（終わりまで 1 こま分より多く残っていれば動かす）', () => {
+		expect(f.beatHalt(2600, 2699, 0.5, false)).toBe(false);
+	});
+	it('host.js はこの関数で止める', () => {
+		expect(readFileSync('src/learn3/host.js', 'utf8')).toContain('beatHalt(X.S.t, beatEnd(s, i)');
+	});
+});
+
+describe('思い出すの結果の画面（1 枚の頁にレッスンは 1 本なので、次は地図で選ぶ）', () => {
+	it('host.js は、同じ回を指す「次のレッスン」の釦を、地図へ行く釦に替える', () => {
+		const host = readFileSync('src/learn3/host.js', 'utf8');
+		expect(host).toContain('X.LESSONS.length === 1');
+		expect(host).toContain("location.href = '/map'");
 	});
 });
