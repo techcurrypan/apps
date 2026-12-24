@@ -128,3 +128,19 @@ it('具体例と使わせる問いの無い言葉を出さない（B-31）。6 �
 	expect(who?.role).toBe('qa');
 	expect(who?.opts?.[who.ans ?? -1]).toContain('この教材');
 });
+
+it('判定 4 回目の直し：結論の札は aim を言い、具体例の札は「具体例」で始まる（B-9・B-28・B-21・B-32）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	// ステップ 3・6 の結論の札
+	expect(src).toContain("'ハーネスは回し、守りは止め、人は決める'");
+	expect(src).toContain("'作る側は作って届け、使う側は仕事で正しく使う'");
+	// 国の指針は、見える文で初めて出る所で、何かを言う
+	const role = lesson.steps[5]?.now[0]?.[2] ?? '';
+	expect(role).toContain('作って届け');
+	expect(role).toMatch(/手引き「AI 事業者ガイドライン」/);
+	expect(src).toContain("'具体例　変わらない所'");
+	// ステップ 4：理由を 2 つの動きに分け、資料は渡す所を見せる
+	expect(lesson.steps[3]?.now).toHaveLength(7);
+	// 仕分け表の 1 行だけを読んでも、何と何を比べるかが分かる
+	expect(src).toContain('今のモデルと別のモデルに、同じ問いを解かせて比べる');
+});
