@@ -259,8 +259,6 @@ it('判定 10 回目の直し：手引きは名前で言い、エージェント
 
 it('判定 11 回目の直し：動く所は 1 つずつで、文と同じ順。試すで使う事は、見るで教える（R-5・R-6・B-14・B-26）', () => {
 	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
-	// ステップ 1・動き 4：「調べる」と「登録」で道具、「見る」でモデルが動く。道具の山は 2 つ
-	expect(src).toContain('hump(t, B(3) + 300, 250) + hump(t, B(3) + 750, 250)');
 	expect(src).not.toContain('hump(t, B(3) + 550, 500)');
 	// 結果の紙と札は、道具が働き終わってから出る（ステップ 2・動き 5、ステップ 5・動き 4 と 6）
 	expect(src).toContain('t < a + 350 || t >= till');
@@ -269,4 +267,18 @@ it('判定 11 回目の直し：動く所は 1 つずつで、文と同じ順。
 	expect(lesson.steps[3]?.now[1]?.[2]).toContain('知らない事も、それらしく作って');
 	expect(lesson.steps[3]?.paras[1]?.h).toContain('それらしく作って');
 	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
+});
+
+it('判定 12 回目の直し：1 つの動きは 1 か所の出来事。渡る紙には、必ず札と説明が付く（B-13・R-6・U-05・U-11）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	// ステップ 1・動き 4：動くのはハーネスの表だけ。道具とモデルは動かさない（行き来はステップ 3 で見せる）
+	expect(src).toContain('const tick = [450, 700, 950]');
+	expect(src).not.toContain("'道具で登録', C.yellow");
+	// 紙を札なしで直に描かない。paper() を呼ぶのは、札つきで運ぶ部品（thingOf）だけ
+	const bare = src
+		.split('\n')
+		.filter((l) => /(?<![\w.])paper\(/.test(l) && !l.includes('const thingOf'));
+	expect(bare).toEqual([]);
+	// まとめの棒にも説明が付く
+	expect(src).toContain('<g data-term="predict"');
 });

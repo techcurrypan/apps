@@ -185,20 +185,21 @@
     draw: fixed((t) => { const ph = at('phone'), co = at('core'), ar = at('around'); if (!ph || !co || !ar) return scene(t);
       const join = P(t, B(0) - 500, 1100), sh = 90 * (1 - join), far = { ...co, x: co.x + sh }; // 結論：中の 3 つの台が寄って来て、1 本につながる。守りのある台は、スマホとモデルの間（頼みは、守りを通ってからモデルに届く）
       const g = seat(ar, 1), pe = seat(ar, 2), hd = [co.x - 84, 376], top = [ph.x, 262], by = [ph.x + 84, 306]; // by：スマホの横。紙はここから出て、ここへ戻る
+      const tick = [450, 700, 950], did = tick.filter((d) => t >= B(3) + d).length; // ハーネスの表に付いた印の数
       const hit = P(t, B(4), 700), bk = P(t, B(4) + 700, 350); // 守り：紙が棒に当たって、戻される
-      const a = { core: { of: { head: { lit: (t >= B(1) + 550 && t < B(1) + 1000) || (t >= B(2) + 400 && t < B(2) + 700) || (t >= B(3) + 550 && t < B(3) + 750) }, tools: { up: 40 * (hump(t, B(3) + 300, 250) + hump(t, B(3) + 750, 250)) } } }, around: { of: { board: { n: t < B(3) + 1000 ? 0 : 3 }, gate: { open: hump(t, B(1), 600) + hump(t, B(3), 300) + .16 * hump(t, B(4) + 680, 300) }, person: { yes: P(t, B(5) + 500, 300) } } } };
+      const a = { core: { of: { head: { lit: (t >= B(1) + 550 && t < B(1) + 1000) || (t >= B(2) + 400 && t < B(2) + 700) } } }, around: { of: { board: { n: did }, gate: { open: hump(t, B(1), 600) + hump(t, B(3), 400) + .16 * hump(t, B(4) + 680, 300) }, person: { yes: P(t, B(5) + 500, 300) } } } };
       let s = link(ph, ar, 104, 214) + (join > .6 ? link(ar, far, 214, 214) : '') + scene(t, { shift: { core: [sh, 0] }, of: { phone: { two: t >= B(3), n: t >= B(5) + 1000 ? 3 : t >= B(3) + 1200 ? 2 : t >= B(2) + 1100 ? 1 : 0 }, ...a } });
       s += tagS(far.x - 76, 552, '中の 3 つ', { dot: C.orange, size: 17, op: P(t, 100, 300), term: 'layer' }) + tagS(ar.x - 84, 552, 'まわりの 3 つ', { dot: C.teal, size: 17, op: P(t, 100, 300), term: 'around' });
       s += send(t, B(1), 600, by, [hd[0] + 20, 316], '返品できる？', C.blue, 0) + send(t, B(1) + 650, 450, [hd[0] + 20, 316], by, '「店による」', C.red, 0);
       if (t >= B(1) + 1100 && t < B(2)) s += say(top, '「店による」', C.red);
       // データの紙をモデルが読み、答えの紙が客へ返る
-      if (t >= B(2) && t < B(2) + 450) s += paper(arc([co.x, 420], hd, 50, P(t, B(2), 450)), .5);
+      if (t >= B(2) && t < B(2) + 450) s += carry(arc([co.x, 400], [hd[0] + 20, 330], 40, P(t, B(2), 450)), '返品の決まり', C.blue);
       s += send(t, B(2) + 600, 500, [hd[0] + 20, 316], by, '「30 日以内」', C.green, 0);
       if (t >= B(2) + 1100 && t < B(3)) s += say(top, '「30 日以内」', C.green);
-      s += send(t, B(3), 300, by, [hd[0] + 20, 316], '返品して', C.blue, 0); if (t >= B(3) + 1200 && t < B(5) + 1000) s += say(top, '受付ずみ', C.green);
-      // 見る所は 1 つずつ：道具で調べる → モデルが見る → 道具で登録 → ハーネスの表に 3 つの印 → 客へ「受付ずみ」。説明の札はその後
-      if (t >= B(3) + 300 && t < B(4)) s += t < B(3) + 550 ? say([co.x + 90, 340], '道具で調べる', C.yellow) : t < B(3) + 750 ? say([hd[0], 316], '結果を見る', C.orange) : t < B(3) + 1000 ? say([co.x + 90, 340], '道具で登録', C.yellow) : say([ar.x - 20, 300], '調べる → 見る → 登録', C.gray);
-      if (t >= B(4) && t < B(5)) s += hit < 1 ? (hit < .7 ? carry(arc(by, [g[0], 300], 0, hit / .7), 'ほかの客の住所は？', C.red) : paper([g[0] - 4, lerp(282, g[1] + 6, (hit - .7) / .3)], .5, C.red)) : bk < 1 ? paper(arc([g[0] - 4, g[1] + 6], [198, 312], 110, bk), .5, C.red) : carry([198, 330], '住所：通さない', C.red);
+      s += send(t, B(3), 400, by, [hd[0] + 20, 316], '返品して', C.blue, 0); if (t >= B(3) + 1200 && t < B(5) + 1000) s += say(top, '受付ずみ', C.green);
+      // 動くのはハーネスの表だけ：同じ所で、印が 1 つずつ付く。道具とモデルの行き来は、ステップ 3 で見せる
+      if (did && t < B(4)) s += say([ar.x - 20, 300], ['調べる', '調べる → 見る', '調べる → 見る → 登録'][did - 1], C.gray);
+      if (t >= B(4) && t < B(5)) s += hit < 1 ? (hit < .7 ? carry(arc(by, [g[0], 300], 0, hit / .7), 'ほかの客の住所は？', C.red) : carry([g[0] - 4, lerp(300, g[1] + 24, (hit - .7) / .3)], 'ほかの客の住所は？', C.red)) : bk < 1 ? carry(arc([g[0] - 4, g[1] + 24], [198, 330], 110, bk), 'ほかの客の住所は？', C.red) : carry([198, 330], '住所：通さない', C.red);
       if (t >= B(5) && t < B(6)) s += carry([lerp(g[0] - 60, pe[0], P(t, B(5), 450)), 312], t < B(5) + 850 ? '返金してよい？' : '返金は「よし」', t < B(5) + 850 ? C.orange : C.teal);
       if (t >= B(5) + 1000) s += say(top, '返金できた', C.green);
       s += concl(t, B(6), 'いまの AI ＝ 6 つの部品の組み合わせ', '考えるモデル・読むデータ・動かす道具・回すハーネス・止める守り・決める人', 676, '「AI が悪い」で終わらせない');
@@ -232,7 +233,7 @@
       const g1 = [334, 318], g2 = [668, 318], hd = [h.x, 300];
       s += send(t, B(2), 700, OUT, hd, '返品できる？', C.blue, 0);
       if (t >= B(2) + 800 && t < B(3)) s += say(g1, '「店による」', C.red, P(t, B(2) + 800, 200));
-      if (t >= B(3) && t < B(3) + 900) s += paper(arc([f.x, 380], [h.x + 40, 372], 60, P(t, B(3), 900)), .7);
+      if (t >= B(3) && t < B(3) + 900) s += carry(arc([f.x, 390], [h.x + 40, 390], 60, P(t, B(3), 900)), '返品の決まり', C.blue);
       if (t >= B(3) + 1000) s += say(g1, '「30 日以内」', C.green, P(t, B(3) + 1000, 200));
       s += send(t, B(4), 350, OUT, hd, '返品して', C.blue, 0) + send(t, B(4) + 350, 370, [h.x + 70, 300], [k.x - 30, 320], '受け付けて', C.orange, 50);
       if (t >= B(4) + 1080) s += say(g2, '受付：登録ずみ', C.green, P(t, B(4) + 1080, 150));
@@ -272,7 +273,7 @@
       // 理由：モデルの頭は「受け付けました」と書くだけで、登録はされない
       if (t >= B(1) + 300 && t < B(2)) s += carry([HX, lerp(350, 318, P(t, B(1) + 300, 400))], '「受け付けました」', C.red) + (t >= B(1) + 800 ? tagS(HX, 346, '画面に登録が無い', { dot: C.red, size: 17, op: P(t, B(1) + 800, 200) }) : '');
       // ハーネスがモデルの頼みを受け取り、道具を動かす。道具で調べる・登録はハーネスの横、見るはモデルの上に出す
-      if (t >= B(2) && t < B(2) + 450) s += paper(arc([HX, 350], [b.x, 350], 90, P(t, B(2), 450)), .5, C.orange);
+      if (t >= B(2) && t < B(2) + 450) s += carry(arc([HX, 350], [b.x, 360], 60, P(t, B(2), 450)), '返品の受付', C.orange);
       if (t >= B(2) + 450 && t < B(3)) s += t < B(2) + 800 ? say([TX, 318], '道具で調べる', C.gray) : t < B(2) + 1150 ? say([HX, 318], '結果を見る', C.gray) : say([TX, 318], '次は、道具で登録', C.gray);
       if (tries && t < B(3) + 840) s += tagS(TX, 318, `登録 ${tries} 回目：失敗`, { dot: C.red, size: 17 });
       if (t >= B(3) + 840 && t < B(4)) s += carry([lerp(640, PX, told), 318], '3 回失敗した', C.red); // ハーネスが、人へ知らせる
@@ -344,7 +345,7 @@
       const back = (a, w, c, till) => (t < a + 350 || t >= till ? '' : carry(arc(Z, M, 10, P(t, a + 350, 550)), w, c)); // 道具が働き終わってから、道具から返る紙。モデルの横に、次の動きまで残る
       const upA = (i) => arc([h.x + 82, 326], [k.x - 84, 326], 50, i), dnA = (i) => [lerp(k.x - 92, h.x + 92, i), 396 + 26 * Math.sin(i * Math.PI)];
       const ring = (op) => line(Array.from({ length: 21 }, (_, i) => upA(i / 20)), { c: C.orange, w: 3, op }) + line(Array.from({ length: 21 }, (_, i) => dnA(i / 20)), { c: C.orange, w: 3, op });
-      const spin = (a) => { const g = P(t, a, 1100); return t < a || g >= 1 ? '' : paper(g < .5 ? upA(g * 2) : dnA(g * 2 - 1), .42, C.orange); }; // 紙が輪を 1 周する
+      const spin = (a) => { const g = P(t, a, 1100); return t < a || g >= 1 ? '' : carry(g < .5 ? upA(g * 2) : dnA(g * 2 - 1), g < .5 ? '頼み' : '結果', C.orange); }; // 紙が輪を 1 周する：行きは頼み、帰りは結果
       const rk = t < B(1) ? P(t, 200, 300) : P(t, B(6), 200);
       const n = t < B(3) + 1000 ? 0 : t < B(5) + 950 ? 1 : t < B(5) + 1250 ? 2 : 3;
       // 表の行は、進むたびに 1 つ増える（何周するかは、先に決めていない）
@@ -437,7 +438,7 @@
       // 客の用は、いつも同じ：左の外から来た頼みに、店の人が責任を持つ
       if (t >= B(5) && t < B(6)) s += carry([lerp(OUT[0], 740, P(t, B(5), 800)), lerp(OUT[1], 318, P(t, B(5), 800))], '返品できる？', C.blue);
       // 替える前に：同じ問いの紙が、今のモデルと、横で待つ新しいモデルを順に通る
-      if (t >= B(2) && t < B(3)) { const k = P(t, B(2) + 150, 950); s += carry([256, 318], k < 1 ? '新しいモデル' : '新：正しい', k < 1 ? C.purple : C.green, 1, 'newhead') + (k >= .5 ? say([h.x - 10, 262], '今：正しい', C.green) : '') + (k < 1 ? paper(k < .5 ? arc([f.x, 380], [h.x + 20, 380], 70, k * 2) : arc([h.x + 20, 380], [272, 300], 50, k * 2 - 1), .5, C.blue) : ''); }
+      if (t >= B(2) && t < B(3)) { const k = P(t, B(2) + 150, 950); s += carry([256, 318], k < 1 ? '新しいモデル' : '新：正しい', k < 1 ? C.purple : C.green, 1, 'newhead') + (k >= .5 ? say([h.x - 10, 262], '今：正しい', C.green) : '') + (k < 1 ? carry(k < .5 ? arc([f.x, 390], [h.x + 20, 390], 70, k * 2) : arc([h.x + 20, 390], [272, 318], 50, k * 2 - 1), '返品できる？', C.blue) : ''); }
       s += concl(t, B(6), 'モデルとガイドラインの版は変わる。目的と責任は変わらない', '替える物と、残す物を分ける', 420, '話す時は、いつの時点の事かを添える');
       s += reason(t, '技術は次々に新しくなるが、客の用は同じだから', 'モデルの料金もできる事も変わる。客が知りたい事と、店が負う責任は、どのモデルでも同じ');
       s += note(24, 460, 232, '具体例　モデル', ['比べてから、', '新しい物に入れ替える'], C.purple, ap(t, B(3) + 1250, 400));
@@ -471,9 +472,9 @@
       if (t >= B(4)) a.around.of.person.yes = P(t, B(4) + 600, 300);
       const join = P(t, B(0) - 500, 1100), sh = 90 * (1 - join); // 要点 1：2 つの台が寄って、1 本につながる
       let s = (join > .6 ? link(ar, co, 214, 214) : '') + scene(t, { shift: { core: [sh, 0] }, of: a });
-      if (t >= B(1) && t < B(2)) s += paper([co.x - 128, 330 - 20 * P(t, B(1), 450)], .55 * P(t, B(1), 200) + .01, C.green) + bars(localProj(co.x - 44, 306, .62), P(t, B(1) + 450, 400), 0, false); // 要点 2：モデルが文を作る。過去の棒から、次の 1 本を当てる
+      if (t >= B(1) && t < B(2)) s += carry([co.x - 128, 336 - 18 * P(t, B(1), 450)], '文', C.green, P(t, B(1), 200)) + `<g data-term="predict" style="cursor:help">${bars(localProj(co.x - 24, 294, .62), P(t, B(1) + 450, 400), 0, false)}${say([co.x + 6, 318], '来月の数', C.green, P(t, B(1) + 850, 100))}</g>`; // 要点 2：モデルが文を作る。過去の棒から、次の 1 本を当てる
       // 要点 3：紙が、モデルと道具の間を 1 周する
-      if (t >= B(2) && t < B(3)) { const m = seat(co, 0), z = seat(co, 2), up = (k) => arc([m[0] + 10, m[1] - 62], [z[0], z[1] - 56], 70, k), dn = (k) => arc([z[0] - 26, z[1] - 30], [m[0] + 34, m[1] - 20], 10, k), g = P(t, B(2), 1150), pts = (f) => Array.from({ length: 15 }, (_, i) => f(i / 14)); s += line(pts(up), { c: C.orange, w: 3 }) + line(pts(dn), { c: C.orange, w: 3 }) + (g < 1 ? paper(g < .5 ? up(g * 2) : dn(g * 2 - 1), .36, C.orange) : ''); }
+      if (t >= B(2) && t < B(3)) { const m = seat(co, 0), z = seat(co, 2), up = (k) => arc([m[0] + 10, m[1] - 62], [z[0], z[1] - 56], 70, k), dn = (k) => arc([z[0] - 26, z[1] - 30], [m[0] + 34, m[1] - 20], 10, k), g = P(t, B(2), 1150), pts = (f) => Array.from({ length: 15 }, (_, i) => f(i / 14)); s += line(pts(up), { c: C.orange, w: 3 }) + line(pts(dn), { c: C.orange, w: 3 }) + (g < 1 ? carry(g < .5 ? up(g * 2) : dn(g * 2 - 1), g < .5 ? '頼み' : '結果', C.orange) : ''); }
       // 要点 4：1 つの物が、開発者 → 提供者 → 利用者 と渡る
       if (t >= B(3) && t < B(4)) { const k = P(t, B(3), 1100), w = k < .34 ? '開発者：モデル' : k < .8 ? '提供者：返品係' : '利用者：仕事で使う'; s += carry([lerp(230, 770, k), 318], w, k < .34 ? C.orange : C.teal, 1, k < .34 ? 'head' : 'desk'); }
       s += note(20, 56, 304, '① 6 つの部品', ['考える・知る・動く', '回す・止める・決める'], C.orange, ap(t, 2150, 400));
