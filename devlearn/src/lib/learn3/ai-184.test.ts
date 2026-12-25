@@ -271,9 +271,6 @@ it('判定 11 回目の直し：動く所は 1 つずつで、文と同じ順。
 
 it('判定 12 回目の直し：1 つの動きは 1 か所の出来事。渡る紙には、必ず札と説明が付く（B-13・R-6・U-05・U-11）', () => {
 	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
-	// ステップ 1・動き 4：動くのはハーネスの表だけ。道具とモデルは動かさない（行き来はステップ 3 で見せる）
-	expect(src).toContain('const tick = [450, 700, 950]');
-	expect(src).not.toContain("'道具で登録', C.yellow");
 	// 紙を札なしで直に描かない。paper() を呼ぶのは、札つきで運ぶ部品（thingOf）だけ
 	const bare = src
 		.split('\n')
@@ -281,4 +278,19 @@ it('判定 12 回目の直し：1 つの動きは 1 か所の出来事。渡る�
 	expect(bare).toEqual([]);
 	// まとめの棒にも説明が付く
 	expect(src).toContain('<g data-term="predict"');
+});
+
+it('判定 13 回目の直し：文に「道具につなぐ」とあれば道具が動く。「決める」は人だけ、モデルは「選ぶ」（R-5・B-21）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	// ステップ 1・動き 4：頼みがハーネスへ → 「登録して」が道具へ → 道具が上がる → 受付ずみ
+	expect(lesson.steps[0]?.now[3]?.[2]).toContain('登録して');
+	expect(src).toContain("send(t, B(3) + 500, 500, bo, tl, '登録して'");
+	expect(src).toContain('tools: { up: 40 * hump(t, B(3) + 1000, 300) }');
+	expect(src).toContain("'ハーネスが道具につなぐ'");
+	// モデルが「決める」と言わない。責任を持って決めるのは人
+	expect(src).not.toMatch(/モデルが(その場で|次を)?決める/);
+	expect(src).toContain('モデルは答えを出すだけで、動かす・止める・責任を持つ事ができないから');
+	expect(src).toContain('責任を持って決めるのは、エージェントでも人です');
+	// 終わりは、用が済むか、決めた上限か
+	expect(src).toContain("'用が済むか、上限で止める'");
 });
