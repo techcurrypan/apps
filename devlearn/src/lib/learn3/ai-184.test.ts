@@ -208,8 +208,7 @@ it('判定 8 回目の直し：エージェントは結果で道が分かれる�
 	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
 	const say = (i: number, j: number) => lesson.steps[i]?.now[j]?.[2] ?? '';
 	expect(say(1, 4)).toContain('つなぐのは、次に見るハーネス');
-	expect(say(4, 3)).toContain('40 日前');
-	expect(say(4, 4)).toContain('店の人に回す');
+	expect(say(4, 4)).toContain('道が変わります');
 	// 用が済んだら、モデルの札も替わる
 	expect(src).toContain("'用は済んだ'");
 	// 「決まり」は店の返品の決まりだけ。指針は「国の指針」と言う
@@ -218,5 +217,28 @@ it('判定 8 回目の直し：エージェントは結果で道が分かれる�
 	expect(src).toMatch(/user: \{ k: 'role', w: 'desk'/);
 	// 1 問目は、答えるまで部品の名前を出さない
 	expect(src).toContain('q === quiz[0] && !ans');
+	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
+});
+
+it('判定 9 回目の直し：エージェントの例は客のわけで道が分かれる。答えの確かめ方と、客の頼みが食い違わない（B-28・B-32・R-5）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	const say = (i: number, j: number) => lesson.steps[i]?.now[j]?.[2] ?? '';
+	// ステップ 5：理由（わけは書き切れない）と同じわけを、例の最後まで使う
+	for (const j of [1, 2]) expect(say(4, j)).toContain('色が違う');
+	expect(say(4, 3)).toContain('茶色');
+	expect(say(4, 4)).toContain('交換');
+	expect(src).not.toContain('40 日前');
+	expect(lesson.steps[4]?.callout?.[1]).toContain('30 日');
+	// 何周するかを、先に決めてあるように見せない
+	expect(src).not.toContain("rows: ['1 周目', '2 周目', '止める']");
+	expect(src).toContain("'次は？'");
+	// ステップ 4：人が送る前に読む時と、自動で返す時を言い分ける
+	expect(say(3, 4)).toContain('自動で返す');
+	expect(say(3, 4)).toContain('問い');
+	// ステップ 3：理由の困り事は、後の 3 つの例で防ぐ物だけ
+	expect(src).not.toContain('90 日');
+	// ステップ 1・2：受付に進む前に、客が「返品して」と頼む
+	expect(say(0, 3)).toContain('「返品して」');
+	expect(say(1, 4)).toContain('「返品して」');
 	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
 });
