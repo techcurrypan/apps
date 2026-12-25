@@ -291,8 +291,8 @@ it('判定 13 回目の直し：文に「道具につなぐ」とあれば道具
 	expect(src).not.toMatch(/モデルが(その場で|次を)?決める/);
 	expect(src).toContain('モデルは答えを出すだけで、動かす・止める・責任を持つ事ができないから');
 	expect(src).toContain('責任を持って決めるのは、エージェントでも人です');
-	// 終わりは、用が済むか、決めた上限か
-	expect(src).toContain("'用が済むか、上限で止める'");
+	// 終わりは、用が済むか、決めた回数か（判定 15 回目で言葉を右の文とそろえた）
+	expect(src).toContain("['用が済んだら、止める', '済まない時は、決めた回数で']");
 });
 
 it('判定 14 回目の直し：道具へは、いつもモデル → ハーネス → 道具。守りは客のすぐ隣（R-5・B-28・B-31・B-33）', () => {
@@ -324,4 +324,21 @@ it('まとめの輪も、モデル → ハーネス → 道具 → モデル と
 	const sum = src.slice(src.indexOf('const S_SUM = '), src.indexOf('const STEPS = '));
 	expect(sum).toContain('arc(up, bd,');
 	expect(sum).toContain('arc(bd, tl,');
+	expect(sum).toContain('[mb, bt, rev(bt), rev(mb)]'); // 帰りの結果も、ハーネスを通る
+});
+
+it('最後の動きの赤い 1 文は、右の短い文と同じ事を言う（B-28 の 4。判定 15 回目）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	const pairs: [number, string, RegExp][] = [
+		[2, 'モデルを選ぶ時に、この 3 つも先に決める', /モデルを選ぶ時に、この 3 つも先に決め/],
+		[3, '欲しい物で選び、確かめ方も先に決める', /欲しい物で選び、確かめ方も先に決め/],
+		[6, 'モデルは、替えられる形で組む', /モデルは替えられる形で組み/]
+	];
+	for (const [i, red, right] of pairs) {
+		expect(src).toContain(`'${red}'`);
+		expect(lesson.steps[i]?.now.at(-1)?.[2]).toMatch(right);
+	}
+	// 札の「決めた回数で止める」は、同じ動きの右の文にもある
+	expect(lesson.steps[4]?.now[5]?.[2]).toContain('決めた回数で止め');
+	expect(src).not.toContain('上限で止める');
 });
