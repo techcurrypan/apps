@@ -256,3 +256,14 @@ it('判定 10 回目の直し：手引きは名前で言い、エージェント
 	expect(c).toContain('広い意味');
 	expect(c).not.toContain('エージェントではありません');
 });
+
+it('判定 11 回目の直し：動く所は 1 つずつで、文と同じ順。試すで使う事は、見るで教える（R-5・R-6・B-14・B-26）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	// ステップ 1・動き 4：「調べる」と「登録」で道具、「見る」でモデルが動く。道具の山は 2 つ
+	expect(src).toContain('hump(t, B(3) + 300, 250) + hump(t, B(3) + 750, 250)');
+	expect(src).not.toContain('hump(t, B(3) + 550, 500)');
+	// 知らない事を作って答える事があると、見るで教えてから、試すと 1 分の話で使う
+	expect(lesson.steps[3]?.now[1]?.[2]).toContain('知らない事も、それらしく作って');
+	expect(lesson.steps[3]?.paras[1]?.h).toContain('それらしく作って');
+	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
+});
