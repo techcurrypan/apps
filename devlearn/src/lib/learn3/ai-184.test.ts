@@ -211,7 +211,7 @@ it('判定 8 回目の直し：エージェントは結果で道が分かれる�
 	expect(say(4, 4)).toContain('道が変わります');
 	// 用が済んだら、モデルの札も替わる
 	expect(src).toContain("'用は済んだ'");
-	// 「決まり」は店の返品の決まりだけ。指針は「国の指針」と言う
+	// 「決まり」は店の返品の決まりだけに使う
 	expect(src).not.toContain('決まりの版');
 	// 客のスマホを、利用者の台に載せない
 	expect(src).toMatch(/user: \{ k: 'role', w: 'desk'/);
@@ -241,4 +241,18 @@ it('判定 9 回目の直し：エージェントの例は客のわけで道が�
 	expect(say(0, 3)).toContain('「返品して」');
 	expect(say(1, 4)).toContain('「返品して」');
 	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
+});
+
+it('判定 10 回目の直し：手引きは名前で言い、エージェントの線引きには範囲を付ける（B-23・B-32・B-33）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	// 「指針」という名の別の文書（AI の法律に基づく物）があるので、縮めて「国の指針」と呼ばない
+	expect(src).not.toContain('国の指針');
+	for (const q of lesson.quiz.filter((x) => /1\.2 版|3 つの立場/.test(JSON.stringify(x))))
+		expect(JSON.stringify(q)).toContain('AI 事業者ガイドライン');
+	expect(lesson.steps[5]?.callout?.[1]).toContain('AI 事業者ガイドライン');
+	// 第 1 回の広い意味（感じ取り、判断し、行動する物）と食い違わない
+	const c = lesson.steps[4]?.callout?.[1] ?? '';
+	expect(c).toContain('この回で言う');
+	expect(c).toContain('広い意味');
+	expect(c).not.toContain('エージェントではありません');
 });
