@@ -12,6 +12,7 @@ type Lesson = {
 		short: string;
 		title: string;
 		kind: string;
+		layout: Record<string, number[]>;
 		paras: { h: string }[];
 		now: [number, string, string][];
 		callout?: [string, string];
@@ -262,7 +263,7 @@ it('判定 11 回目の直し：動く所は 1 つずつで、文と同じ順。
 	expect(src).not.toContain('hump(t, B(3) + 550, 500)');
 	// 結果の紙と札は、道具が働き終わってから出る（ステップ 2・動き 5、ステップ 5・動き 4 と 6）
 	expect(src).toContain('t < a + 350 || t >= till');
-	expect(src).toContain('18 * hump(t, B(4) + 720, 350)');
+	expect(src).toContain('18 * hump(t, B(4) + 850, 300)');
 	// 知らない事を作って答える事があると、見るで教えてから、試すと 1 分の話で使う
 	expect(lesson.steps[3]?.now[1]?.[2]).toContain('知らない事も、それらしく作って');
 	expect(lesson.steps[3]?.paras[1]?.h).toContain('それらしく作って');
@@ -284,8 +285,7 @@ it('判定 13 回目の直し：文に「道具につなぐ」とあれば道具
 	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
 	// ステップ 1・動き 4：頼みがハーネスへ → 「登録して」が道具へ → 道具が上がる → 受付ずみ
 	expect(lesson.steps[0]?.now[3]?.[2]).toContain('登録して');
-	expect(src).toContain("send(t, B(3) + 500, 500, bo, tl, '登録して'");
-	expect(src).toContain('tools: { up: 40 * hump(t, B(3) + 1000, 300) }');
+	expect(src).toContain('tools: { up: 40 * hump(t, B(3) + 1150, 300) }');
 	expect(src).toContain("'ハーネスが道具につなぐ'");
 	// モデルが「決める」と言わない。責任を持って決めるのは人
 	expect(src).not.toMatch(/モデルが(その場で|次を)?決める/);
@@ -293,4 +293,35 @@ it('判定 13 回目の直し：文に「道具につなぐ」とあれば道具
 	expect(src).toContain('責任を持って決めるのは、エージェントでも人です');
 	// 終わりは、用が済むか、決めた上限か
 	expect(src).toContain("'用が済むか、上限で止める'");
+});
+
+it('判定 14 回目の直し：道具へは、いつもモデル → ハーネス → 道具。守りは客のすぐ隣（R-5・B-28・B-31・B-33）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	// 全体図の台は、頼みが通る順：守り → ハーネス → 人
+	expect(src).toContain("set: ['gate', 'board', 'person']");
+	// ステップ 1・動き 4：モデルの「登録して」が、ハーネスを通って道具へ
+	expect(src).toContain("send(t, B(3) + 250, 450, [hd[0] + 20, 316], bo, '登録して'");
+	expect(src).toContain("send(t, B(3) + 700, 450, bo, tl, '登録して'");
+	// ステップ 3：道具で調べる時は、道具箱が出る
+	expect(src).toContain("'道具で調べる', C.yellow, 1, 'tools'");
+	// ステップ 5：ハーネスは、モデルと道具の間。最後の輪で「止める」を残さない
+	expect(Object.keys(lesson.steps[4]?.layout ?? {})).toEqual(['head', 'board', 'tools']);
+	expect(src).toContain("t >= B(6) ? ['次は？']");
+	// ステップ 4：分けて考えるわけだと言い、結論に確かめ方も入れる
+	expect(lesson.steps[3]?.now[1]?.[2]).toMatch(/^2 つを分けて考えるのは/);
+	expect(lesson.steps[3]?.now[6]?.[2]).toContain('確かめ方');
+	// 4 つを満たせない言葉と、出典の無い話を出さない
+	expect(src).not.toContain('自律的');
+	expect(src).not.toContain('「指針」という名の');
+	// 試す：データは店の決まり。名簿は道具で調べる先
+	expect(src).toContain('道具で名簿を調べて');
+	expect(src).not.toContain('注文の記録など');
+	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
+});
+
+it('まとめの輪も、モデル → ハーネス → 道具 → モデル と通る（R-5。ステップ 1・5 と同じ道）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	const sum = src.slice(src.indexOf('const S_SUM = '), src.indexOf('const STEPS = '));
+	expect(sum).toContain('arc(up, bd,');
+	expect(sum).toContain('arc(bd, tl,');
 });
