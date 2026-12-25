@@ -262,6 +262,9 @@ it('判定 11 回目の直し：動く所は 1 つずつで、文と同じ順。
 	// ステップ 1・動き 4：「調べる」と「登録」で道具、「見る」でモデルが動く。道具の山は 2 つ
 	expect(src).toContain('hump(t, B(3) + 300, 250) + hump(t, B(3) + 750, 250)');
 	expect(src).not.toContain('hump(t, B(3) + 550, 500)');
+	// 結果の紙と札は、道具が働き終わってから出る（ステップ 2・動き 5、ステップ 5・動き 4 と 6）
+	expect(src).toContain('t < a + 350 || t >= till');
+	expect(src).toContain('18 * hump(t, B(4) + 720, 350)');
 	// 知らない事を作って答える事があると、見るで教えてから、試すと 1 分の話で使う
 	expect(lesson.steps[3]?.now[1]?.[2]).toContain('知らない事も、それらしく作って');
 	expect(lesson.steps[3]?.paras[1]?.h).toContain('それらしく作って');

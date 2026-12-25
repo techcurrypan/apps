@@ -227,15 +227,15 @@
     changes: [['+', 'モデル・データ・道具の層と、足りない層の見つけ方']],
     draw: fixed((t) => { const h = at('head'), f = at('files'), k = at('tools'); if (!h || !f || !k) return scene(t);
       const off = 170 * (1 - P(t, B(0) - 500, 1100)) * (flying('head') ? ease(clamp(SCN.t / 900)) : 1); h.x += off; k.x -= off; // 結論：1 かたまりだった 3 つが、役目ごとに分かれて並ぶ
-      let s = link(h, f, 84, 84) + link(f, k, 84, 90) + scene(t, { noName: ['head', 'files', 'tools'], shift: { head: [off, 0], tools: [-off, 0] }, of: { head: { lit: t >= B(2) + 500 && t < B(4) }, files: { swap: P(t, B(1), 1100) }, tools: { up: hop(t, B(4) + 950, 18) } } });
+      let s = link(h, f, 84, 84) + link(f, k, 84, 90) + scene(t, { noName: ['head', 'files', 'tools'], shift: { head: [off, 0], tools: [-off, 0] }, of: { head: { lit: t >= B(2) + 500 && t < B(4) }, files: { swap: P(t, B(1), 1100) }, tools: { up: 18 * hump(t, B(4) + 720, 350) } } });
       s += tagS(h.x, 222, 'モデル：考える層', { dot: C.orange, size: 17, term: 'model' }) + tagS(f.x, 222, 'データ：知る層', { dot: C.blue, size: 17, term: 'data' }) + tagS(k.x, 222, '道具：動く層', { dot: C.yellow, size: 17, term: 'tool' });
       const g1 = [334, 318], g2 = [668, 318], hd = [h.x, 300];
       s += send(t, B(2), 700, OUT, hd, '返品できる？', C.blue, 0);
       if (t >= B(2) + 800 && t < B(3)) s += say(g1, '「店による」', C.red, P(t, B(2) + 800, 200));
       if (t >= B(3) && t < B(3) + 900) s += paper(arc([f.x, 380], [h.x + 40, 372], 60, P(t, B(3), 900)), .7);
       if (t >= B(3) + 1000) s += say(g1, '「30 日以内」', C.green, P(t, B(3) + 1000, 200));
-      s += send(t, B(4), 450, OUT, hd, '返品して', C.blue, 0) + send(t, B(4) + 450, 550, [h.x + 70, 300], [k.x - 30, 320], '受け付けて', C.orange, 50);
-      if (t >= B(4) + 1000) s += say(g2, '受付：登録ずみ', C.green, P(t, B(4) + 1000, 200));
+      s += send(t, B(4), 350, OUT, hd, '返品して', C.blue, 0) + send(t, B(4) + 350, 370, [h.x + 70, 300], [k.x - 30, 320], '受け付けて', C.orange, 50);
+      if (t >= B(4) + 1080) s += say(g2, '受付：登録ずみ', C.green, P(t, B(4) + 1080, 150));
       s += concl(t, B(5), 'モデルは考える層、データは知る層、道具は動く層', '層 ＝ 役目ごとに分けた段', 420, 'モデルを替える前に、足りない層を見る');
       s += reason(t, '役目が違い、1 つずつ替えられるから', '店の決まりが変わったら、データだけを新しくする。モデルはそのまま');
       s += note(20, 460, 296, '具体例　モデルだけ', ['一般の話しか言えない', '→「店による」'], C.orange, ap(t, B(2) + 1200, 400));
@@ -341,7 +341,7 @@
     changes: [['+', 'AI エージェントの位置と、手順が決まった形との違い']],
     draw: fixed((t) => { const b = at('board'), h = at('head'), k = at('tools'); if (!b || !h || !k) return scene(t);
       const A = [h.x + 88, 318], Z = [k.x - 88, 318], M = [(h.x + k.x) / 2, 318];
-      const back = (a, w, c, till) => (t < a || t >= till ? '' : carry(arc(Z, M, 10, P(t, a + 300, 600)), w, c)); // 道具から返る紙。モデルの横に、次の動きまで残る
+      const back = (a, w, c, till) => (t < a + 350 || t >= till ? '' : carry(arc(Z, M, 10, P(t, a + 350, 550)), w, c)); // 道具が働き終わってから、道具から返る紙。モデルの横に、次の動きまで残る
       const upA = (i) => arc([h.x + 82, 326], [k.x - 84, 326], 50, i), dnA = (i) => [lerp(k.x - 92, h.x + 92, i), 396 + 26 * Math.sin(i * Math.PI)];
       const ring = (op) => line(Array.from({ length: 21 }, (_, i) => upA(i / 20)), { c: C.orange, w: 3, op }) + line(Array.from({ length: 21 }, (_, i) => dnA(i / 20)), { c: C.orange, w: 3, op });
       const spin = (a) => { const g = P(t, a, 1100); return t < a || g >= 1 ? '' : paper(g < .5 ? upA(g * 2) : dnA(g * 2 - 1), .42, C.orange); }; // 紙が輪を 1 周する
