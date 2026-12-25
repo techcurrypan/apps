@@ -17,7 +17,10 @@ type Lesson = {
 		callout?: [string, string];
 	}[];
 	calc: { past: number[]; next: number };
-	lab: { results: (p: Record<string, number>) => [string, string][] };
+	lab: {
+		params: { k: string; v: number }[];
+		results: (p: Record<string, number>) => [string, string][];
+	};
 	tr: {
 		init: () => State;
 		run: (cmd: string, s: State) => { out: { o: string }[] };
@@ -78,7 +81,9 @@ it('予測の AI の数は、過去 3 か月の増え方から計算した数と
 
 it('試す：部品を足すと答えが変わる。同じつまみなら、いつも同じ結果', () => {
 	const ask = (ask: number, data = 0, tool = 0, harness = 0, guard = 0, human = 0) =>
-		Object.fromEntries(lesson.lab.results({ ask, data, tool, harness, guard, human }));
+		Object.fromEntries(
+			lesson.lab.results({ ask, data, hand: tool + harness, stop: guard + human })
+		);
 	expect(ask(0)['答え']).toContain('店による');
 	expect(ask(0, 1)['答え']).toContain('30 日');
 	expect(ask(1, 1)['答え']).toContain('文で');
@@ -88,8 +93,8 @@ it('試す：部品を足すと答えが変わる。同じつまみなら、い�
 	expect(ask(2, 0, 1)['答え']).not.toContain('名簿');
 	expect(ask(2, 0, 1, 1)['答え']).toContain('名簿');
 	expect(ask(1, 1, 1, 1)['困り事']).toContain('人');
-	expect(ask(1, 1, 1, 1, 0, 1)['困り事']).toBe('—');
-	expect(ask(2, 1, 1, 1, 0, 1)['困り事']).not.toBe('—');
+	expect(ask(1, 1, 1, 1, 1, 1)['困り事']).toBe('—');
+	expect(ask(2, 1, 1, 1)['困り事']).not.toBe('—');
 	expect(ask(2, 1, 1, 1, 1, 1)['困り事']).toBe('—');
 	expect(ask(2, 1, 1, 1, 1, 1)).toEqual(ask(2, 1, 1, 1, 1, 1));
 });
@@ -181,4 +186,20 @@ it('判定 6 回目の直し：守りはモデルの手前に置き、道具の�
 	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
 	// 相談 1 は、渡し方（ハーネス）の話とも取れる言い方をしない
 	expect(src).not.toContain('長い相談');
+});
+
+it('判定 7 回目の直し：比べてから入れ替える。輪を回すのはハーネス（B-23・B-27・B-32）', () => {
+	const title = (i: number, j: number) => lesson.steps[i]?.now[j]?.[1] ?? '';
+	expect(title(6, 2)).toContain('替える前に');
+	expect(title(6, 3)).toContain('入れ替える');
+	const sum = lesson.steps[7]?.paras.map((x) => x.h).join('') ?? '';
+	expect(sum).toContain('ハーネスが回す、モデルと道具の輪が');
+	// 全体図でも、守りのある台はスマホとモデルの間（R-5）
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	expect(src).toContain('phone: [88, 442, .76], around: [378, 442, .76], core: [764');
+	// つまみは 4 つまで。開いた時に、予想の答えが見えていない（第 19 章・U-45）
+	const ps = lesson.lab.params;
+	expect(ps.length).toBeLessThanOrEqual(4);
+	const first = lesson.lab.results(Object.fromEntries(ps.map((x) => [x.k, x.v])));
+	expect(Object.fromEntries(first)['困り事']).not.toContain('データ');
 });
