@@ -1,0 +1,248 @@
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { expect, it } from 'vitest';
+
+// ai-038（AI 分野の第 21 回：見本から学んで振り分ける）の並びと、頁の中の計算、試す・やってみるの答えを確かめる。
+// core.js の描く関数は中身に関わらないので、空の文字列を返す物で置き換えて読み込む（ai-184.test.ts と同じ）。
+
+type Item = [string, number];
+type State = { f: Record<string, boolean> };
+type Lesson = {
+	id: string;
+	steps: {
+		short: string;
+		aim: string;
+		layout: Record<string, number[]>;
+		paras: { h: string }[];
+		now: [number, string, string][];
+		callout: [string, string];
+	}[];
+	calc: {
+		samples: Item[];
+		addR: Item[];
+		addD: Item[];
+		tests: Item[];
+		tables: number[][][];
+		hits: number[];
+		score: (t: number[][], x: string) => number[];
+		pick: (t: number[][], x: string) => number;
+	};
+	lab: {
+		params: { k: string; max: number }[];
+		results: (p: Record<string, number>) => [string, string][];
+	};
+	tr: {
+		init: () => State;
+		run: (cmd: string, s: State) => { out: { o: string }[] };
+		tasks: { ok: (s: State) => boolean }[];
+		metrics: (s: State) => { say: string; ans: string };
+	};
+	quiz: { q: string; k: string; role?: string; ans?: number; opts?: string[] }[];
+};
+
+const SRC = 'src/learn3/lessons/ai-038.js';
+const stub: () => string = new Proxy(() => '', { get: () => '' });
+const lessons: Lesson[] = [];
+const base: Record<string, unknown> = {
+	LESSONS: lessons,
+	Math,
+	JSON,
+	Object,
+	Array,
+	String,
+	Number,
+	Boolean
+};
+const ctx = new Proxy(base, {
+	has: () => true,
+	get: (t, k) => (k in t ? t[k as string] : k === Symbol.unscopables ? undefined : stub)
+});
+runInNewContext(`with (ctx) {\n${readFileSync(SRC, 'utf8')}\n}`, { ctx });
+const lesson = lessons[0] as Lesson;
+const say = (i: number) => lesson.steps[i]?.now.map((n) => n[2]).join('') ?? '';
+const run = (s: State, ...cmds: string[]) =>
+	cmds
+		.map((c) =>
+			lesson.tr
+				.run(c, s)
+				.out.map((o) => o.o)
+				.join(' | ')
+		)
+		.at(-1) ?? '';
+
+it('とは → 特徴量 → 学習 → 推論 → 規則との違い → 限界 → 回帰試験 → まとめ、の順（B-19）', () => {
+	expect(lesson.id).toBe('ai-038');
+	expect(lesson.steps.map((s) => s.short)).toEqual([
+		'機械学習とは',
+		'手がかりの数',
+		'点数を決める',
+		'答えを出す',
+		'規則との違い',
+		'間違える所',
+		'全部試し直す',
+		'まとめ'
+	]);
+	expect(lesson.steps[0]?.paras[0]?.h).toMatch(/とは/);
+	// 教える 4 つの言葉は、受け持つステップの最初の動きと aim で「〜とは」と言い切る（B-31）
+	for (const [i, w] of [
+		[1, '特徴量'],
+		[2, '学習'],
+		[3, '推論'],
+		[6, '回帰試験']
+	] as const) {
+		expect(lesson.steps[i]?.aim).toMatch(new RegExp(`^${w}とは、`));
+		expect(lesson.steps[i]?.now[0]?.[2]).toMatch(new RegExp(`^${w}とは、`));
+	}
+});
+
+it('点数表は、見本を数えた数と同じ（別の書き方で数え直す）', () => {
+	const { samples, addR, addD, tables } = lesson.calc;
+	const count = (list: Item[]) =>
+		['返品', '届', 'サイズ'].map((w) =>
+			[0, 1].map((k) => list.filter(([x, a]) => a === k && x.includes(w)).length)
+		);
+	expect(tables).toEqual([
+		count(samples),
+		count([...samples, ...addR]),
+		count([...samples, ...addR, ...addD])
+	]);
+	expect(tables[0]).toEqual([
+		[1, 0],
+		[0, 2],
+		[1, 0]
+	]);
+});
+
+it('1 つ直すと 1 つ壊れ、正しい数は同じ 3 のまま。配送係の見本も足すと 4 つとも正しい', () => {
+	const { tests, tables, pick, hits } = lesson.calc;
+	const right = tables.map((t) => tests.map(([x, a]) => pick(t, x) === a));
+	expect(right).toEqual([
+		[true, true, true, false],
+		[false, true, true, true],
+		[true, true, true, true]
+	]);
+	expect(hits).toEqual([3, 3, 4]);
+	expect(say(6)).toContain('3 通のまま');
+	expect(say(6)).toContain('4 通とも正しい');
+	expect(say(5)).toContain('返品係 1 点・配送係 2 点');
+	expect(say(3)).toContain('返品係 0 点・配送係 2 点');
+	// 確かめる問いを見本に入れない（覚えただけかもしれないため）
+	const { samples, addR, addD } = lesson.calc;
+	const learned = [...samples, ...addR, ...addD].map(([x]) => x);
+	for (const [x] of tests) expect(learned).not.toContain(x);
+});
+
+it('試す：見本の数を変えると答えが変わる。予想の問いの答えと合い、同じつまみなら同じ結果', () => {
+	const see = (r: number, d: number, q: number) =>
+		Object.fromEntries(lesson.lab.results({ r, d, q }));
+	expect(see(0, 0, 3)['答え']).toBe('配送係（間違い）');
+	expect(see(1, 0, 3)['答え']).toBe('返品係（正しい）');
+	expect(see(1, 0, 3)['点']).toBe('返品係 3 点・配送係 2 点');
+	expect(see(3, 0, 0)['答え']).toBe('返品係（間違い）');
+	expect(see(3, 0, 0)['点']).toBe('返品係 3 点・配送係 2 点');
+	expect(see(3, 2, 0)['回帰試験']).toContain('4 / 4');
+	expect(see(2, 0, 0)['答え']).toContain('決められない');
+	expect(see(2, 2, 1)).toEqual(see(2, 2, 1));
+	// 見本の台に描けるのは 9 枚まで。札の件数と絵の枚数がずれない
+	const max = (k: string) => lesson.lab.params.find((x) => x.k === k)?.max ?? 99;
+	expect(lesson.calc.samples.length + max('r') + max('d')).toBeLessThanOrEqual(9);
+});
+
+it('やってみる：見つける → わけ → 足して学習 → 全部通す → 記録、で課題が済む', () => {
+	const s = lesson.tr.init();
+	const done = () => lesson.tr.tasks.map((t) => t.ok(s));
+	expect(run(s, 'record')).toContain('まだ');
+	expect(run(s, 'test')).toContain('3 / 4');
+	expect(run(s, 'why 4')).toContain('返品係 1 点・配送係 2 点');
+	expect(run(s, 'add 1 配送係')).toContain('もう一度読む');
+	expect(run(s, 'learn')).toContain('先に add');
+	run(s, 'add 1 返品係', 'add 2 返品係', 'add 3 返品係');
+	expect(run(s, 'test')).toContain('まだ学習していない');
+	run(s, 'learn');
+	// 直った所と、壊れた所が 1 つずつ見える
+	expect(run(s, 'test')).toMatch(/明日届く？ → 返品係\u3000間違い（前は正しかった）/);
+	expect(done()).toEqual([true, true, true, false, false]);
+	run(s, 'add 4 配送係', 'add 5 配送係', 'learn');
+	expect(run(s, 'test')).toContain('4 / 4');
+	const rec = run(s, 'record');
+	for (const w of ['起きた事', 'わけ', '足した見本', '回帰試験', '次に決める事'])
+		expect(rec).toContain(w);
+	expect(rec).toContain('届いた靴を返品したい：× → ○');
+	expect(done()).toEqual([true, true, true, true, true]);
+});
+
+it('やってみる：見本 1 件だけでも直せる（道は 1 つでない）', () => {
+	const s = lesson.tr.init();
+	run(s, 'test', 'why 4', 'add 1 返品係', 'learn');
+	expect(run(s, 'test')).toContain('4 / 4');
+	expect(run(s, 'record')).toContain('直した記録');
+});
+
+it('思い出す：答えの番号は選択肢の中にあり、同じ位置に片寄らない。talk と qa がある（B-25・B-32）', () => {
+	const picks = lesson.quiz.filter((x) => x.k === 'pick');
+	for (const q of picks) expect((q.opts?.[q.ans ?? -1] ?? '').length > 0).toBe(true);
+	for (const i of [0, 1, 2])
+		expect(picks.filter((q) => q.ans === i).length).toBeLessThanOrEqual(picks.length / 2);
+	expect(lesson.quiz.some((q) => q.role === 'talk')).toBe(true);
+	expect(lesson.quiz.filter((q) => q.role === 'qa').length).toBeGreaterThanOrEqual(2);
+});
+
+it('本人の見直し：文にある人と学んだ事が図に出る。試す前の答えを出さない（R-5・B-14・B-23・U-45）', () => {
+	const src = readFileSync(SRC, 'utf8');
+	// ステップ 1：正解を付ける人が、初めから図にいる。学んだ事も札で出る
+	expect(Object.keys(lesson.steps[0]?.layout ?? {})).toEqual([
+		'person',
+		'samples',
+		'head',
+		'truck'
+	]);
+	expect(src).toContain("'「届」→ 配送係'");
+	// ステップ 7：直した後、試していない問いに前の○を残さない
+	expect(src).toContain('[null, null, null, R2[3]]');
+	// 使うだけでは変わらないとだけ言う（世の中の変化で当たらなくなる事はある）
+	expect(src).not.toContain('悪くもならない');
+	// やってみる：test の前に、答えの数を見せない。学習し直したら、前の結果を消す
+	const s = lesson.tr.init();
+	expect(lesson.tr.metrics(s).ans).toBe('まだ試していない');
+	run(s, 'test');
+	expect(lesson.tr.metrics(s).ans).toBe('3 / 4');
+	run(s, 'add 1 返品係', 'learn');
+	expect(lesson.tr.metrics(s).ans).toBe('まだ試していない');
+	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
+});
+
+it('最後の動きの赤い 1 文は、右の短い文と同じ事を言う（B-28 の 4。第 2 回の判定 15 回目）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-038.js', 'utf8');
+	const pairs: [number, string, RegExp][] = [
+		[0, '見本の正解が間違うと、分け方も間違う', /見本の正解が間違っていると、分け方も間違い/],
+		[1, '答えに要る手がかりが、数に入っているかを見る', /答えに要る手がかりが数に入っているか/],
+		[2, '分け方を変えたい時は、見本を直す', /分け方を変えたい時は、.*見本を直し/],
+		[3, '良くしたい時は、見本を足して学習し直す', /良くしたい時は、見本を足して、もう一度学習/],
+		[4, '先に「決まりを全部書けますか」と聞く', /「決まりを全部書けますか」と聞/],
+		[5, '始める前に、間違いを戻す道を作る', /戻せる道を、始める前に作/],
+		[6, '直すたびに、同じ問いを全部試す', /直すたびに全部試/]
+	];
+	for (const [i, red, right] of pairs) {
+		expect(src).toContain(`'${red}'`);
+		expect(lesson.steps[i]?.now.at(-1)?.[2]).toMatch(right);
+	}
+});
+
+it('本人の見直し 2 回目：図だけで分かる・言い切りすぎない（B-2・B-8・B-22・B-23・B-28）', () => {
+	const src = readFileSync(SRC, 'utf8');
+	// 床の線が傾かないように、同じステップの物は同じ高さに置く（B-2）
+	for (const s of lesson.steps)
+		expect(new Set(Object.values(s.layout).map((v) => v[1])).size).toBe(1);
+	// ステップ 4：表はモデルの中の物。理由は、何の理由かを図の札でも言う
+	expect(src).toContain("'モデルの中の点数表'");
+	expect(src).toContain("reason(t, '分けて呼ぶのは、する事が違うから'");
+	// 間違える・動く は「ことがある」
+	expect(lesson.steps[5]?.now[1]?.[2]).toContain('間違えることがあります');
+	expect(lesson.steps[6]?.now[1]?.[2]).toContain('変わることがあります');
+	// 思い出すの図に、3 問目（学習で変わる物は）の答えを書かない。指標は中身を言う
+	expect(src.split('const drawQuiz')[1]?.split('\n')[0]).not.toContain('中の数');
+	expect(src).not.toContain('いろいろ');
+	// 囲みの題と中身が合う
+	expect(lesson.steps[4]?.callout[0]).toBe('試験での問われ方');
+	expect(lesson.steps[6]?.callout[1]).toContain('前にできた事が、できなくなる');
+});

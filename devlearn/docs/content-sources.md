@@ -233,4 +233,6 @@ AI のレッスン（`src/learn3/lessons/ai-*.js`）を作る前に読み直し�
 | ai-184 | 総務省「AI ネットワーク社会推進会議」の版の一覧 | https://www.soumu.go.jp/main_sosiki/kenkyu/ai_network/02ryutsu20_04000019.html | 2026-12-24 | 版の日付（1.0 版 2024-04-19、1.1 版 2025-03-28、1.2 版 2026-03-31） |
 | ai-184 | Anthropic「Building effective agents」（2024-12-19） | https://www.anthropic.com/engineering/building-effective-agents | 2026-12-24 | 決めた手順の形とエージェントの違い（本文では「ワークフロー」の語は使わない）、人の確認、止める条件 |
 | ai-184 | Anthropic「Effective harnesses for long-running agents」（2025-11-26） | https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents | 2026-12-24 | ハーネスという言葉の使われ方。言葉の定義は書かれていないので、本文に「範囲は使う人によって幅がある」と書いた |
+| ai-038 | 産業技術総合研究所「機械学習品質マネジメントガイドライン 第 4 版」の頁（2023-12-12 公開） | https://www.digiarc.aist.go.jp/publication/aiqm/guideline-rev4.html | 2026-12-25 | 版と日付（第 4 版 2023-12-12、4.2.0 版 2024-04-04） |
+| ai-038 | 同じガイドラインの 4.2.0 版の PDF | https://www.digiarc.aist.go.jp/publication/aiqm/AIQuality-requirements-rev4.2.0.0113-signed.pdf | 2026-12-25 | 129 頁：追加で学習する時、開発で使った試験のデータで、悪くなっていないかを更新の前に確かめること（高い品質が要る段の要求）。25 頁：リグレッションという言葉の意味 |
 | AI の目次 | JDLA「E資格 試験出題範囲（シラバス 2026）」第 1.0 版（2025-10-14。2026 年 8 月試験 E2026#2 から適用） | https://www.jdla.org/certificate/engineer/ （頁の中の PDF） | 2026-12-25 | 言葉の漏れが無いか、出題対象外（グレーの網掛け）はどれか。文は写さず、言葉の名前だけを目次に使う |

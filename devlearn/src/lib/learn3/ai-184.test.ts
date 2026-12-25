@@ -238,8 +238,9 @@ it('判定 9 回目の直し：エージェントの例は客のわけで道が�
 	expect(say(3, 4)).toContain('問い');
 	// ステップ 3：理由の困り事は、後の 3 つの例で防ぐ物だけ
 	expect(src).not.toContain('90 日');
-	// ステップ 1・2：受付に進む前に、客が「返品して」と頼む
-	expect(say(0, 3)).toContain('「返品して」');
+	// ステップ 1：頼みは「返品したい」の 1 通で、受付まで進む。ステップ 2：受付の前に、客が「返品して」と頼む
+	expect(say(0, 1)).toContain('「返品したい」');
+	expect(say(0, 3)).not.toContain('頼まれました');
 	expect(say(1, 4)).toContain('「返品して」');
 	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
 });
@@ -330,8 +331,16 @@ it('まとめの輪も、モデル → ハーネス → 道具 → モデル と
 it('最後の動きの赤い 1 文は、右の短い文と同じ事を言う（B-28 の 4。判定 15 回目）', () => {
 	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
 	const pairs: [number, string, RegExp][] = [
+		[0, '「AI が悪い」で終わらせない', /「AI が悪い」で終わらせず/],
+		[1, '困った時は、足りない層を先に見る', /困った時は、どの層が足りないかを先に見/],
 		[2, 'モデルを選ぶ時に、この 3 つも先に決める', /モデルを選ぶ時に、この 3 つも先に決め/],
 		[3, '欲しい物で選び、確かめ方も先に決める', /欲しい物で選び、確かめ方も先に決め/],
+		[
+			4,
+			'手順が決まった仕事は、決めた通りに動かす方が確か',
+			/手順が決まった仕事なら、決めた通りに動かす方が確か/
+		],
+		[5, '1 つの会社が、2 つ以上を兼ねることもある', /2 つ以上を兼ねることもあります/],
 		[6, 'モデルは、替えられる形で組む', /モデルは替えられる形で組み/]
 	];
 	for (const [i, red, right] of pairs) {
@@ -341,4 +350,53 @@ it('最後の動きの赤い 1 文は、右の短い文と同じ事を言う（B
 	// 札の「決めた回数で止める」は、同じ動きの右の文にもある
 	expect(lesson.steps[4]?.now[5]?.[2]).toContain('決めた回数で止め');
 	expect(src).not.toContain('上限で止める');
+});
+
+it('判定 16 回目の直し：試すの図は、下の「ある部品」と同じ物を出す（54 通り。R-5・B-26）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	// 描く関数の代わりに、呼ばれた札の言葉を集める
+	const tags: string[] = [];
+	const got: Lesson[] = [];
+	const own: Record<string, unknown> = {
+		...base,
+		LESSONS: got,
+		tag: (_x: number, _y: number, w: string) => (tags.push(w), ''),
+		localProj: () => Object.assign(() => [0, 0], { ex: [1, 0], ey: [0, 1] })
+	};
+	const c = new Proxy(own, {
+		has: () => true,
+		get: (t, k) => (k in t ? t[k as string] : k === Symbol.unscopables ? undefined : stub)
+	});
+	runInNewContext(`with (ctx) {\n${src}\n}`, { ctx: c });
+	const lab = (got[0] as Lesson).lab as Lesson['lab'] & {
+		draw: (p: Record<string, number>) => string;
+	};
+	const names = ['モデル', 'データ', '道具', 'ハーネス', '守り', '人'];
+	let seen = 0;
+	for (const ask of [0, 1, 2])
+		for (const data of [0, 1])
+			for (const hand of [0, 1, 2])
+				for (const stop of [0, 1, 2]) {
+					const p = { ask, data, hand, stop };
+					tags.length = 0;
+					lab.draw(p);
+					const on = names.filter((n) => tags.includes(n));
+					expect(names.filter((n) => tags.includes(`${n}：なし`)).length + on.length).toBe(6);
+					expect(on.join('・')).toBe(Object.fromEntries(lab.results(p))['ある部品']);
+					seen++;
+				}
+	expect(seen).toBe(54);
+});
+
+it('判定 16 回目の直し：文に無い出来事を図に出さない。動く物は 1 つずつ。立場の 3 つを使う問いがある（B-13・B-31・R-5）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	// ステップ 1：返金は「よし」と決めた所まで
+	expect(src).not.toContain('返金できた');
+	// ステップ 7・動き 4：前のモデルがどき終わってから、新しいモデルが台に載る
+	expect(src).toContain('ow = P(t, B(3), 600), sw = P(t, B(3) + 650, 600)');
+	// 開発者と提供者を、答えとして選ばせる
+	const q = lesson.quiz.find((x) => x.q.startsWith('A 社はデータを集めて'));
+	expect(q?.opts?.[q.ans ?? -1]).toBe('A 社が AI 開発者、B 社が AI 提供者');
+	// 打つ見本に、間違いの答えを出さない
+	expect(src).not.toContain('put 1 守り');
 });
