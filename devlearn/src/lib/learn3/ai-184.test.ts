@@ -203,3 +203,20 @@ it('判定 7 回目の直し：比べてから入れ替える。輪を回すの�
 	const first = lesson.lab.results(Object.fromEntries(ps.map((x) => [x.k, x.v])));
 	expect(Object.fromEntries(first)['困り事']).not.toContain('データ');
 });
+
+it('判定 8 回目の直し：エージェントは結果で道が分かれる。図と文と試すが食い違わない（R-5・B-8・B-21・B-26）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	const say = (i: number, j: number) => lesson.steps[i]?.now[j]?.[2] ?? '';
+	expect(say(1, 4)).toContain('つなぐのは、次に見るハーネス');
+	expect(say(4, 3)).toContain('40 日前');
+	expect(say(4, 4)).toContain('店の人に回す');
+	// 用が済んだら、モデルの札も替わる
+	expect(src).toContain("'用は済んだ'");
+	// 「決まり」は店の返品の決まりだけ。指針は「国の指針」と言う
+	expect(src).not.toContain('決まりの版');
+	// 客のスマホを、利用者の台に載せない
+	expect(src).toMatch(/user: \{ k: 'role', w: 'desk'/);
+	// 1 問目は、答えるまで部品の名前を出さない
+	expect(src).toContain('q === quiz[0] && !ans');
+	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
+});
