@@ -144,3 +144,24 @@ it('判定 4 回目の直し：結論の札は aim を言い、具体例の札�
 	// 仕分け表の 1 行だけを読んでも、何と何を比べるかが分かる
 	expect(src).toContain('今のモデルと別のモデルに、同じ問いを解かせて比べる');
 });
+
+it('判定 5 回目の直し：ハーネスは「道具につなぐ」と言い、次を決めるのはだれかが食い違わない（B-14・B-20・B-28）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	const say = (i: number, j: number) => lesson.steps[i]?.now[j]?.[2] ?? '';
+	// ハーネスの 2 つの仕事（つなぐ・回す）を、出て来る所の短い文で言う
+	for (const [i, j] of [
+		[0, 3],
+		[2, 0],
+		[2, 2]
+	] as const)
+		expect(say(i, j)).toMatch(/道具につな/);
+	// 順番を先に決める形（ステップ 3）と、モデルに選ばせる形（ステップ 5）を言い分ける
+	expect(say(2, 2)).toContain('順番を先に決めて');
+	expect(say(4, 1)).toContain('次の一手はモデルが選びます');
+	expect(say(4, 1)).toContain('同じハーネス');
+	expect(src).not.toContain('ハーネスが覚えています');
+	// 順番の表は上から下。下から上へ戻る矢印を描かない
+	expect(src).not.toContain('M97 100V20');
+	// 支えられるモデルを、初めから最後まで置く
+	expect(src).toContain('layout: { head: [334, 414, .47], board:');
+});
