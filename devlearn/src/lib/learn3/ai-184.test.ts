@@ -162,6 +162,23 @@ it('判定 5 回目の直し：ハーネスは「道具につなぐ」と言い�
 	expect(src).not.toContain('ハーネスが覚えています');
 	// 順番の表は上から下。下から上へ戻る矢印を描かない
 	expect(src).not.toContain('M97 100V20');
-	// 支えられるモデルを、初めから最後まで置く
-	expect(src).toContain('layout: { head: [334, 414, .47], board:');
+});
+
+it('判定 6 回目の直し：守りはモデルの手前に置き、道具の動きはハーネスの横で言う。立場の呼び方の出どころを見える文で言う（R-5・B-23）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	const line = /const S_AROUND = [\s\S]*?layout: (\{.*\}),/.exec(src)?.[1] ?? '';
+	const x = (id: string) => Number(new RegExp(`${id}: \\[(\\d+),`).exec(line)?.[1]);
+	// 頼みは左から来る：守り → モデル → ハーネス → 人
+	const xs = ['gate', 'head', 'board', 'person'].map(x);
+	expect(xs.every((v) => v > 0)).toBe(true);
+	expect([...xs].sort((a, b) => a - b)).toEqual(xs);
+	expect(lesson.steps[2]?.now[4]?.[2]).toContain('モデルに届かず');
+	expect(src).toContain('道具で調べる');
+	// つぶれて ≠ に見える記号を使わない
+	expect(src).not.toContain('⇄');
+	expect(src).toContain("part: 'モデルと道具'");
+	expect(lesson.steps[5]?.callout?.[1]).toContain('この教材の言い方');
+	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
+	// 相談 1 は、渡し方（ハーネス）の話とも取れる言い方をしない
+	expect(src).not.toContain('長い相談');
 });
