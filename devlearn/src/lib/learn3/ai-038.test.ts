@@ -250,7 +250,7 @@ it('本人の見直し 2 回目：図だけで分かる・言い切りすぎな�
 		expect(new Set(Object.values(s.layout).map((v) => v[1])).size).toBe(1);
 	// ステップ 4：表はモデルの中の物。理由は、何の理由かを図の札でも言う
 	expect(src).toContain("'モデルの中の点数表'");
-	expect(src).toContain("reason(t, '分けて呼ぶのは、する時も費用も違うから'");
+	expect(src).toContain("'理由　分けて呼ぶのは、する時も費用も違うから'");
 	// 間違える・動く は「ことがある」
 	expect(lesson.steps[5]?.now[0]?.[2]).toContain('間違えることがあります');
 	expect(lesson.steps[6]?.now[1]?.[2]).toContain('変わることがあります');
@@ -268,7 +268,8 @@ it('判定 1 回目の直し：だれが・なぜ・どうなったかが、文�
 	expect(lesson.steps[0]?.aim).toContain('コンピュータが');
 	expect(lesson.steps[0]?.now[1]?.[2]).toContain('「もし〜なら」の決まり（規則）');
 	// ステップ 4：理由は、結論の言い換えでなく、する時と費用
-	expect(lesson.steps[3]?.now[1]?.[2]).toMatch(/時々.*まとめて.*メールのたび.*費用/);
+	const cost = [1, 2].map((i) => lesson.steps[3]?.now[i]?.[2]).join('');
+	expect(cost).toMatch(/時々.*まとめて.*メールのたび.*費用/);
 	// ステップ 6：「届」と書いた返品の見本が無かった。計算でも本当に無い
 	expect(lesson.calc.samples.some(([x, a]) => a === 0 && x.includes('届'))).toBe(false);
 	expect(lesson.steps[5]?.now[1]?.[2]).toContain('返品の見本には無かった');
@@ -313,7 +314,8 @@ it('判定 2 回目の直し：理由は図の数で言い、店長の頼みが�
 	expect(lesson.steps[1]?.callout[1]).toContain('深層学習');
 	expect(lesson.steps[1]?.callout[1]).not.toContain('大きなモデル');
 	// ステップ 4：費用がなぜ違うか
-	expect(lesson.steps[3]?.now[1]?.[2]).toMatch(/まとめて.*1 通ごと.*費用/);
+	const cost = [1, 2].map((i) => lesson.steps[3]?.now[i]?.[2]).join('');
+	expect(cost).toMatch(/まとめて.*1 通ごと.*費用/);
 	// ステップ 5：規則の板は途中で替わらない。注文は注文票、送料は値札で渡す
 	expect(src).not.toContain('fee = t >=');
 	expect(src).toContain("kind: 'order'");
@@ -325,7 +327,7 @@ it('判定 2 回目の直し：理由は図の数で言い、店長の頼みが�
 	);
 	expect(lesson.steps[6]?.now[4]?.[2]).toContain(`${T[2]?.[1]?.[0]} 点対 ${T[2]?.[1]?.[1]} 点`);
 	// ステップ 8：最後の札が出終わってから止まる
-	expect(src).toContain('dur: B(4) + 1800');
+	expect(src).toContain('dur: B(5) + 1800');
 	expect(src).toContain("'答え：配送係', { dot: C.green");
 	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
 	// やってみる：返品の 3 件がそろうまで記録を断り、残りの件数を言う
@@ -359,4 +361,44 @@ it('物の名前は物の真下、点と答えの札は真上に置く（B-5）'
 	expect(above.length).toBeGreaterThanOrEqual(6);
 	for (const v of above) expect(v).toBeLessThan(300);
 	expect(see).not.toMatch(/tagS\(\w+\.x, 222/);
+});
+
+it('判定 3 回目の直し：例はこのモデルで確かめられ、動き 1 つで言う事は 1 つ（B-13・B-27・B-28・B-32・R-5・R-6・25.4）', () => {
+	const src = readFileSync(SRC, 'utf8');
+	const { tables, score, pick } = lesson.calc;
+	const T = tables as number[][][];
+	// ステップ 1 の「返したい」は、3 つの手がかりだけでは分けられない。その事と、どうすれば分かるかをステップ 2 で言う
+	for (const x of ['返したい', '戻したい', '合わない'])
+		expect(score(T[0] ?? [], x)).toEqual([0, 0]);
+	expect(lesson.steps[1]?.now[4]?.[2]).toMatch(/「返したい」.*0・0・0/);
+	expect(lesson.steps[1]?.now[5]?.[2]).toMatch(/手がかり.*見本.*足/);
+	// ステップ 5：規則も書き足せば拾える。人が選んだのは手がかりの字、見本から決まったのは点
+	expect(lesson.steps[4]?.now[2]?.[2]).toMatch(/書き足せば拾えます/);
+	expect(lesson.steps[4]?.now[3]?.[2]).toMatch(/手がかりの字は人が選.*見本.*点が決ま/);
+	// ステップ 4：費用を物（お金）で見せる。学習はまとめて、推論は 1 通ごと、を別の動きにする
+	expect(src).toContain('const coins =');
+	expect(lesson.steps[3]?.now[1]?.[1]).toMatch(/^理由：.*学習/);
+	expect(lesson.steps[3]?.now[2]?.[1]).toMatch(/^理由：.*推論/);
+	// ステップ 7：足して学習し直す、と、全部試す、を別の動きにする
+	expect(lesson.steps[6]?.now).toHaveLength(7);
+	expect(lesson.steps[6]?.now[4]?.[2]).not.toContain('通とも');
+	expect(lesson.steps[6]?.now[5]?.[2]).toContain('4 通とも正しい');
+	// まとめ：要点は 6 つ。規則の板が図にあり、間違いには戻す道がある
+	const sum = lesson.steps[7];
+	expect(sum?.now.map((n) => n[1])).toEqual([
+		'要点 1：機械学習とは',
+		'要点 2：特徴量',
+		'要点 3：学習と推論',
+		'要点 4：規則との違い',
+		'要点 5：間違いと、戻す道',
+		'要点 6：回帰試験'
+	]);
+	expect(sum?.layout).toHaveProperty('rule');
+	expect(sum?.now[4]?.[2]).toMatch(/戻/);
+	// 要点 5 の例は、直した後の表でも本当に間違える
+	expect(pick(T[2] ?? [], '届いた靴を返したい')).toBe(1);
+	expect(src).toContain("const MISS = '届いた靴を返したい'");
+	expect(src).not.toMatch(/5 つの要点/);
+	for (const q of lesson.steps) expect(q.now.length).toBeLessThanOrEqual(7);
+	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
 });
