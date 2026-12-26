@@ -413,7 +413,7 @@ it('判定 4 回目の直し：費用は表の物。0 に戻してから足す�
 	const step = (n: string) => src.split(`const S_${n} = `)[1]?.split('\n  const S_')[0] ?? '';
 	// ステップ 4：お金は、係の上ではなく、点数表の下の札に置く
 	expect(step('INFER')).not.toMatch(/coins\(\[[dk]\.x/);
-	expect(step('INFER')).toContain("'点数表（モデル）にかかる費用'");
+	expect(step('INFER')).toContain("'理由　モデルにかかる費用'");
 	// ステップ 3・4：表を 0 に戻す所を、札で言ってから、見本を動かす
 	expect(step('TRAIN')).toContain("'0 から始める'");
 	expect(step('INFER')).toContain("'0 から作る'");
@@ -425,7 +425,7 @@ it('判定 4 回目の直し：費用は表の物。0 に戻してから足す�
 	expect(step('SUM')).toContain("'足す前は、配送係：間違い'");
 	expect(step('SUM')).toContain('hl: miss ? [3] : []');
 	expect(step('SUM')).toContain("OUT_L, hi(g), '12,000 円'");
-	expect(step('SUM')).toContain("'人が、返品係へ戻す'");
+	expect(step('SUM')).toContain("'正しくは、返品係'");
 	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
 });
 
@@ -462,7 +462,7 @@ it('判定 5 回目の直し（もう 1 人）：1 つの動きでする事は 1
 	expect(step('REG')).not.toContain('1 通だけ');
 	expect(step('REG')).toContain('rows(B(3) + 100, [], R2, 200)');
 	expect(step('REG')).toContain("'直したので、前の結果は消す'");
-	expect(step('REG')).toContain("'見本を足して直す'");
+	expect(step('REG')).toContain("'見本を足した後'");
 	expect(lesson.steps[6]?.now[2]?.[1]).toBe('具体例：見本を足して、学習し直す');
 	// まとめ：見本の数・表・○ を、要点 5 で変えない
 	expect(step('SUM')).toContain('samples: { list: nine');
@@ -483,10 +483,10 @@ it('判定 6 回目の直し：見本は印つきの札で運ぶ。物は初め�
 	// ステップ 6：配送係の人は初めからいて、名前がある
 	expect(step('MISS')).toContain("'配送係と、係の人'");
 	expect(step('MISS')).not.toMatch(/if \(t >= B\(4\)\) s \+= `<g style="opacity/);
-	// ステップ 7：結論の動きで、見本が足され、表が変わり、1 通が直って 1 通が壊れる
-	expect(step('REG')).toContain("'直す前に戻す'");
-	expect(step('REG')).toMatch(/rows\(\d+, \[\], R2, 150\)/);
-	// ステップ 8：途中で台を出さない。間違えた 1 通の印を、人が付け直す
+	// ステップ 7：結論の動きは、見本を足した後の姿から始め、1 通が直って 1 通が壊れる（判定 7 回目で出来事を減らした）
+	expect(step('REG')).toContain("'全部、直す前に戻す'");
+	expect(step('REG')).toMatch(/rows\(\d+, R1, R2, \d+\)/);
+	// ステップ 8：途中で台を出さない。間違えた 1 通の印が、正しい係に替わる
 	expect(step('SUM')).not.toContain("thing('desk'");
 	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
 	// やってみる：途中で壊れた問いも記録に残る。書き方の間違いは、直し方を言う
@@ -496,4 +496,33 @@ it('判定 6 回目の直し：見本は印つきの札で運ぶ。物は初め�
 	run(s, 'add 1 返品係', 'add 2 返品係', 'add 3 返品係', 'learn', 'test');
 	run(s, 'add 4 配送係', 'add 5 配送係', 'learn', 'test');
 	expect(run(s, 'record')).toContain('途中で壊れた問い：「明日届く？」');
+});
+
+it('判定 7 回目の直し：札は出した物の真上。結論の動きの出来事を減らす。同じ点は「間違い」と言わない（B-5・B-13・B-26・B-28・R-5・R-6）', () => {
+	const src = readFileSync(SRC, 'utf8');
+	const step = (n: string) => src.split(`const S_${n} = `)[1]?.split('\n  const S_')[0] ?? '';
+	// 札は、モデル・点数表・問いの板の真上
+	expect(step('WHAT')).toContain('say([h.x, 238]');
+	for (const w of ['0 から作る', '表は同じまま'])
+		expect(step('INFER')).toContain(`say([b.x, 222], '${w}'`);
+	expect(step('MISS')).toContain('say([b.x, 222], ');
+	expect(step('REG')).toContain("say([q.x, 212], 'どちらも「届」'");
+	// 結論の動き：ステップ 5 は答え 2 つだけ、ステップ 7 は試す所だけ
+	expect(step('RULE')).not.toContain('ask(900');
+	expect(step('REG')).not.toContain('send(t, 900');
+	// やってみる：足しただけで学習していない時は、record も「学習し直す」と言う
+	const s = lesson.tr.init();
+	run(s, 'add 1 返品係', 'learn', 'add 2 返品係', 'add 3 返品係', 'test');
+	const got = run(s, 'record');
+	expect(got).toContain('learn → test');
+	expect(got).not.toContain('あと 2 件');
+	expect(lesson.tr.metrics(s).ans).toBe('まだ試していない'); // 上の欄も、図と同じ
+	// 試す：同じ点は、決められない
+	const tie = lesson.lab.results({ r: 2, d: 0, q: 0 }).map((x) => x[1]);
+	expect(tie.join()).toContain('決められない');
+	expect(tie.join()).not.toContain('間違い');
+	// 思い出す：質問への答えに、わけと例が入っている
+	const qa = lesson.quiz.filter((q) => q.role === 'qa').map((q) => q.opts?.[q.ans ?? 0] ?? '');
+	expect(qa[0]).toContain('変わらないから');
+	expect(qa[1]).toContain('例えば');
 });

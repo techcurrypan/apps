@@ -208,7 +208,7 @@ it('判定 7 回目の直し：比べてから入れ替える。輪を回すの�
 it('判定 8 回目の直し：エージェントは結果で道が分かれる。図と文と試すが食い違わない（R-5・B-8・B-21・B-26）', () => {
 	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
 	const say = (i: number, j: number) => lesson.steps[i]?.now[j]?.[2] ?? '';
-	expect(say(1, 4)).toContain('つなぐのは、次に見るハーネス');
+	expect(say(1, 4)).toContain('つなぐのは、ハーネスです（次で見ます）');
 	expect(say(4, 4)).toContain('道が変わります');
 	// 用が済んだら、モデルの札も替わる
 	expect(src).toContain("'用は済んだ'");
@@ -296,7 +296,7 @@ it('判定 13 回目の直し：文に「道具につなぐ」とあれば道具
 	expect(src).toContain('モデルは答えを出すだけで、動かす・止める・責任を持つ事ができないから');
 	expect(src).toContain('責任を持って決めるのは、エージェントでも人です');
 	// 終わりは、用が済むか、決めた回数か（判定 15 回目で言葉を右の文とそろえた）
-	expect(src).toContain("['用が済んだら、止める', '済まない時は、決めた回数で']");
+	expect(src).toContain("['用が済んだら、止める', '済まない時も、回数で止める']");
 });
 
 it('判定 14 回目の直し：道具へは、いつもモデル → ハーネス → 道具。守りは客のすぐ隣（R-5・B-28・B-31・B-33）', () => {
@@ -306,13 +306,13 @@ it('判定 14 回目の直し：道具へは、いつもモデル → ハーネ�
 	// ステップ 1・動き 4：モデルの「登録して」が、ハーネスを通って道具へ
 	expect(src).toContain("send(t, B(3) + 120, 360, [hd[0] + 20, 316], bo, '登録して'");
 	expect(src).toContain("send(t, B(3) + 480, 360, bo, tl, '登録して'");
-	// ステップ 3：道具で調べる時は、道具箱が出る
-	expect(src).toContain("'注文の日を調べる', C.yellow, 1, 'tools'");
+	// ステップ 3：表の印が進むと、次の行の道具箱が出る
+	expect(src).toContain("'次は、受付を登録', C.yellow");
 	// ステップ 5：ハーネスは、モデルと道具の間。最後の輪で「止める」を残さない
 	expect(Object.keys(lesson.steps[4]?.layout ?? {})).toEqual(['head', 'board', 'tools']);
-	expect(src).toContain("t >= B(6) ? ['次は？']");
+	expect(src).toContain("t >= B(6) ? ['次の用']");
 	// ステップ 4：分けて考えるわけだと言い、結論に確かめ方も入れる
-	expect(lesson.steps[3]?.now[1]?.[2]).toMatch(/^2 つを分けて考えるのは/);
+	expect(lesson.steps[3]?.now[1]?.[2]).toMatch(/^確かめ方が違うから/);
 	expect(lesson.steps[3]?.now[6]?.[2]).toContain('確かめ方');
 	// 4 つを満たせない言葉と、出典の無い話を出さない
 	expect(src).not.toContain('自律的');
@@ -495,7 +495,7 @@ it('判定 19 回目の直し：1 つずつ動いてから札が出る。試す�
 	expect(step('LAYER')).toContain("send(t, B(4), 600, OUT, hd, '返品して'");
 	// ステップ 3：まわりの 3 つは、場面が落ち着いてから 1 つずつ応える。返金の前に、受付が済む所を見せる
 	expect(step('AROUND')).toContain('1 - P(t, B(0) + 420, 250)');
-	expect(step('AROUND')).toContain("'受付：登録ずみ'");
+	expect(step('AROUND')).toContain("'別の客：受付ずみ'");
 	expect(lesson.steps[2]?.now[5]?.[2]).toContain('別の客の受付');
 	// ステップ 6：モデルは提供者の所まで、返品係は利用者の所まで届く
 	expect(step('ROLE')).toContain("[v.x + 42, 306], 'モデル'");
@@ -590,4 +590,27 @@ it('試す：上の欄「見ている部品」「いまの仕事」に、空の�
 	expect(all.part).toBe('6 つのうち 6 つ');
 	// スマホの窓でも切れない長さ
 	for (const v of Object.values(all)) expect(v?.length).toBeLessThanOrEqual(12);
+});
+
+it('判定 23 回目の直し：動き終わってから印と札。戻す時は札で言う。表の印は本当に済んだ行だけ（B-5・B-6・B-13・B-14・B-23・R-5・R-6・R-8）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	const step = (n: string) => src.split(`const S_${n} = `)[1]?.split('\n  const S_')[0] ?? '';
+	// ステップ 1：道具が働き終わってから、表の印が付く
+	expect(step('MAP')).toContain('n: t >= B(3) + 1140 ? 3 : 0');
+	// 結論で演じた姿を戻す所には、札がある
+	for (const n of ['AROUND', 'KIND', 'CHANGE']) expect(step(n)).toContain('はじめから');
+	// ステップ 3：失敗の札は、道具が動いてから。返金は、受付が済んだ所から始める
+	expect(step('AROUND')).toContain('failed ? `登録 ${tries} 回目：失敗`');
+	expect(step('AROUND')).toContain("say([b.x, 224], '別の客：受付ずみ'");
+	expect(lesson.steps[2]?.now[1]?.[2]).toContain('責任');
+	// ステップ 4：読むのは人
+	expect(lesson.steps[3]?.now[1]?.[2]).toContain('人が読んで確かめ');
+	// ステップ 5・8：道具から戻る結果は緑
+	expect(src).toContain("g < .5 ? '頼み' : '結果', g < .5 ? C.orange : C.green");
+	expect(step('SUM')).toContain("'rolehead' : 'desk'");
+	// 言い切らない
+	expect(src).not.toContain('しか言えな');
+	// 試す：止めた頼み・答えるだけの頼みでは、受付の表に印が付かない
+	expect(src).toContain('board: { on: doneOf(q) }');
+	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
 });
