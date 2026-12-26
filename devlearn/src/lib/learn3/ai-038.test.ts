@@ -449,8 +449,7 @@ it('判定 5 回目の直し：間違えた 1 通は試験に残す。点が付�
 	expect(lesson.steps[1]?.now[5]?.[2]).toMatch(/^特徴量は、手がかりを数で表した物/);
 	expect(src).toContain('見本「${SAMPLES[2][0]}」で ${T1[2][0]} 点');
 	// まとめの要点 5：見本も表も変えず、封筒は返品係の台へ行く
-	expect(src).not.toContain('直す前の表');
-	expect(src).toContain("thing('desk', 474, 382, .42)");
+	expect(src).toContain('marks: [t < B(4) + 750 ? 1 : 0]'); // 6 回目：台は出さず、人が印を付け直す
 	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
 });
 
@@ -463,9 +462,38 @@ it('判定 5 回目の直し（もう 1 人）：1 つの動きでする事は 1
 	expect(step('REG')).not.toContain('1 通だけ');
 	expect(step('REG')).toContain('rows(B(3) + 100, [], R2, 200)');
 	expect(step('REG')).toContain("'直したので、前の結果は消す'");
-	expect(step('REG')).toContain("'見本を足して、直したら'");
+	expect(step('REG')).toContain("'見本を足して直す'");
 	expect(lesson.steps[6]?.now[2]?.[1]).toBe('具体例：見本を足して、学習し直す');
 	// まとめ：見本の数・表・○ を、要点 5 で変えない
 	expect(step('SUM')).toContain('samples: { list: nine');
 	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
+});
+
+it('判定 6 回目の直し：見本は印つきの札で運ぶ。物は初めから置く。足す物は、見本だけとは限らない（B-5・B-14・B-15・B-23・R-5）', () => {
+	const src = readFileSync(SRC, 'utf8');
+	const step = (n: string) => src.split(`const S_${n} = `)[1]?.split('\n  const S_')[0] ?? '';
+	// 見本を運ぶ時は、必ず正解の印（marks）を付ける。印の無い封筒は、答えを出すメールだけ
+	const see = src.slice(src.indexOf('const S_WHAT'), src.indexOf('const STEPS'));
+	const carried = [...see.matchAll(/send\([^;]*?\{ term: 'sample'[^}]*\}/g)];
+	expect(see).not.toMatch(/\{ term: 'sample' \}\)(?!,)/);
+	expect(carried.length).toBeGreaterThanOrEqual(6);
+	// ステップ 5：新しい字の言い方は、見本だけでは足りない（ステップ 2 と同じ事を言う）
+	expect(lesson.steps[4]?.now[3]?.[2]).toMatch(/同じ字.*見本.*新しい字.*手がかり/);
+	expect(src).not.toContain('言い方が増えたら見本を足す');
+	// ステップ 6：配送係の人は初めからいて、名前がある
+	expect(step('MISS')).toContain("'配送係と、係の人'");
+	expect(step('MISS')).not.toMatch(/if \(t >= B\(4\)\) s \+= `<g style="opacity/);
+	// ステップ 7：結論の動きで、見本が足され、表が変わり、1 通が直って 1 通が壊れる
+	expect(step('REG')).toContain("'直す前に戻す'");
+	expect(step('REG')).toMatch(/rows\(\d+, \[\], R2, 150\)/);
+	// ステップ 8：途中で台を出さない。間違えた 1 通の印を、人が付け直す
+	expect(step('SUM')).not.toContain("thing('desk'");
+	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
+	// やってみる：途中で壊れた問いも記録に残る。書き方の間違いは、直し方を言う
+	const s = lesson.tr.init();
+	expect(run(s, 'add 1')).toContain('係も書く');
+	expect(run(s, 'add 9 返品係')).toContain('1〜5');
+	run(s, 'add 1 返品係', 'add 2 返品係', 'add 3 返品係', 'learn', 'test');
+	run(s, 'add 4 配送係', 'add 5 配送係', 'learn', 'test');
+	expect(run(s, 'record')).toContain('途中で壊れた問い：「明日届く？」');
 });

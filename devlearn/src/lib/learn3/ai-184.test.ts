@@ -289,7 +289,7 @@ it('判定 13 回目の直し：文に「道具につなぐ」とあれば道具
 	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
 	// ステップ 1・動き 4：頼みがハーネスへ → 「登録して」が道具へ → 道具が上がる → 受付ずみ
 	expect(lesson.steps[0]?.now[3]?.[2]).toContain('登録して');
-	expect(src).toContain('tools: { up: 40 * hump(t, B(3) + 620, 200) }');
+	expect(src).toContain('tools: { up: 40 * hump(t, B(3) + 860, 260) }');
 	expect(src).toContain("'ハーネスが道具につなぐ'");
 	// モデルが「決める」と言わない。責任を持って決めるのは人
 	expect(src).not.toMatch(/モデルが(その場で|次を)?決める/);
@@ -304,8 +304,8 @@ it('判定 14 回目の直し：道具へは、いつもモデル → ハーネ�
 	// 全体図の台は、頼みが通る順：守り → ハーネス → 人
 	expect(src).toContain("set: ['gate', 'board', 'person']");
 	// ステップ 1・動き 4：モデルの「登録して」が、ハーネスを通って道具へ
-	expect(src).toContain("send(t, B(3) + 120, 250, [hd[0] + 20, 316], bo, '登録して'");
-	expect(src).toContain("send(t, B(3) + 370, 250, bo, tl, '登録して'");
+	expect(src).toContain("send(t, B(3) + 120, 360, [hd[0] + 20, 316], bo, '登録して'");
+	expect(src).toContain("send(t, B(3) + 480, 360, bo, tl, '登録して'");
 	// ステップ 3：道具で調べる時は、道具箱が出る
 	expect(src).toContain("'注文の日を調べる', C.yellow, 1, 'tools'");
 	// ステップ 5：ハーネスは、モデルと道具の間。最後の輪で「止める」を残さない
@@ -465,7 +465,7 @@ it('判定 18 回目の直し：動く所は 1 つずつ。消える物は、前
 	const kind = lesson.steps[3];
 	expect(kind?.now[3]?.[2]).toContain('店員');
 	expect(kind?.now[6]?.[2]).toMatch(/作り.*当て.*確かめ方も先に決め/);
-	expect(src).toContain("label: 'この店の仕事'");
+	expect(src).toContain("label: 'いまの仕事'");
 	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
 	// やってみる：指標は、いま見ている相談を置いた部品
 	const tr = (lesson as unknown as { tr: Tr18 }).tr;
@@ -491,14 +491,10 @@ it('物の名前は物の真下、答えと結果の札は真上に置く（B-5�
 it('判定 19 回目の直し：1 つずつ動いてから札が出る。試す・やってみるの返事が、見るの説明と合う（B-14・B-26・B-28・R-5・R-6）', () => {
 	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
 	const step = (n: string) => src.split(`const S_${n} = `)[1]?.split('\n  const S_')[0] ?? '';
-	// ステップ 1：「受付ずみ」の紙が、道具箱から客のスマホへ飛ぶ
-	expect(step('MAP')).toMatch(
-		/send\(t, B\(3\) \+ \d+, \d+, \[hd\[0\] \+ 20, 316\], by, '受付ずみ'/
-	);
 	// ステップ 2：客の頼みを読む間がある
 	expect(step('LAYER')).toContain("send(t, B(4), 600, OUT, hd, '返品して'");
 	// ステップ 3：まわりの 3 つは、場面が落ち着いてから 1 つずつ応える。返金の前に、受付が済む所を見せる
-	expect(step('AROUND')).toContain('hump(t, B(0) + i * 350, 330)');
+	expect(step('AROUND')).toContain('1 - P(t, B(0) + 420, 250)');
 	expect(step('AROUND')).toContain("'受付：登録ずみ'");
 	expect(lesson.steps[2]?.now[5]?.[2]).toContain('別の客の受付');
 	// ステップ 6：モデルは提供者の所まで、返品係は利用者の所まで届く
@@ -551,9 +547,6 @@ it('判定 21 回目の直し：届く前の物を置かない。答えは出し
 	expect(lesson.steps[5]?.paras.map((q) => q.h).join('')).toMatch(
 		/できているモデルを使って.*開発者も兼ね/
 	);
-	// ステップ 1：受付ずみは、道具 → ハーネス → モデル → スマホ
-	expect(step('MAP')).toContain("tl, bo, '受付ずみ'");
-	expect(step('MAP')).toContain("bo, [hd[0] + 20, 316], '受付ずみ'");
 	// ステップ 2・4：答えの札は、出した物の真上
 	expect(step('LAYER')).not.toMatch(/\[(334|668), 284\]/);
 	expect(step('KIND')).not.toMatch(/say\(\[(334|668), 284\]/);
@@ -566,4 +559,22 @@ it('判定 21 回目の直し：届く前の物を置かない。答えは出し
 	for (const q of lesson.quiz.filter((v) => v.k === 'order'))
 		expect(q.why).toMatch(/^正しい順は、/);
 	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
+});
+
+it('判定 22 回目の直し：1 つの動きの出来事を減らす。役目を 1 つずつ演じる。まだ渡していない物を札に出さない（B-13・B-14・R-5・R-6）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	const step = (n: string) => src.split(`const S_${n} = `)[1]?.split('\n  const S_')[0] ?? '';
+	// ステップ 1：行きの道だけ。結果は、動いた道具の真上に出す。スマホには、通っていない物を出さない
+	expect(step('MAP')).not.toMatch(/send\([^;]*'受付ずみ'/);
+	expect(step('MAP')).toContain("say([tl[0], 318], '受付ずみ', C.green");
+	expect(step('MAP')).not.toContain("say(top, '受付ずみ'");
+	expect(lesson.steps[0]?.now[3]?.[2]).toContain('受付を登録しました');
+	// ステップ 3：表に印が付く → 棒が下りる → 人が「よし」。はねるだけにしない
+	expect(step('AROUND')).not.toContain('const bow');
+	expect(step('AROUND')).toContain('gate: { open: t < B(1) ? 1 - P(t, B(0) + 420, 250)');
+	// ステップ 4：毎月の件数は、紙が届いてから札に足す
+	expect(step('KIND')).toContain('.slice(0, t < B(5) + 650 ? 1 : 2)');
+	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
+	// やってみる：help に例がある
+	expect(out('help', lesson.tr.init())).toContain('例：');
 });
