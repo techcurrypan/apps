@@ -20,7 +20,7 @@ type Lesson = {
 	calc: { past: number[]; next: number };
 	lab: {
 		params: { k: string; v: number }[];
-		results: (p: Record<string, number>) => [string, string][];
+		results: (p: Record<string, number>) => [string, string, string?][];
 	};
 	tr: {
 		init: () => State;
@@ -577,4 +577,17 @@ it('判定 22 回目の直し：1 つの動きの出来事を減らす。役目�
 	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
 	// やってみる：help に例がある
 	expect(out('help', lesson.tr.init())).toContain('例：');
+});
+
+it('試す：上の欄「見ている部品」「いまの仕事」に、空の印ではなく、いまの値が出る（B-20）', () => {
+	const row = (p: Record<string, number>) =>
+		Object.fromEntries(lesson.lab.results(p).flatMap((r) => (r[2] ? [[r[2], r[1]]] : [])));
+	expect(row({ ask: 1, data: 0, hand: 0, stop: 0 })).toEqual({
+		part: '6 つのうち 1 つ',
+		job: '返品して'
+	});
+	const all = row({ ask: 2, data: 1, hand: 2, stop: 2 });
+	expect(all.part).toBe('6 つのうち 6 つ');
+	// スマホの窓でも切れない長さ
+	for (const v of Object.values(all)) expect(v?.length).toBeLessThanOrEqual(12);
 });

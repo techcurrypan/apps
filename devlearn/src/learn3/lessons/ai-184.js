@@ -517,7 +517,7 @@
   const lab = { title: '部品を付け外しして、答えがどう変わるかを確かめる', cam: CAM, layout: {},
     intro: 'モデルは、いつもあります。頼みを 1 つ選び、部品を 1 つずつ足して、答えと困り事を見ます。',
     params: [{ k: 'ask', label: '頼み', min: 0, max: 2, step: 1, v: 1, unit: '', show: (v) => ASK[v] }, { k: 'data', label: 'データ（読ませる店の決まり）', min: 0, max: 1, step: 1, v: 0, unit: '', show: (v) => (v ? 'あり' : 'なし') }, { k: 'hand', label: '動かす物', min: 0, max: 2, step: 1, v: 0, unit: '', show: (v) => HAND[v] }, { k: 'stop', label: '止める物と、決める人', min: 0, max: 2, step: 1, v: 0, unit: '', show: (v) => STOP[v] }],
-    results(p) { const q = parts(p), [a, w] = answerOf(q); return [['頼み', ASK[q.ask]], ['ある部品', ['モデル', ...PARTS.filter(([k]) => q[k]).map(([, n]) => n)].join('・')], ['答え', a], ['困り事', w]]; },
+    results(p) { const q = parts(p), [a, w] = answerOf(q), on = ['モデル', ...PARTS.filter(([k]) => q[k]).map(([, n]) => n)]; return [['頼み', ASK[q.ask], 'job'], ['ある部品', on.join('・')], ['部品の数', `6 つのうち ${on.length} つ`, 'part'], ['答え', a], ['困り事', w]]; }, // 上の欄は狭いので、名前ではなく数を出す
     preds: [{ q: '「返品できる？」に、この店の答えを返すには、どの部品を足す？', opts: ['データ', '道具', 'ハーネス'], ans: 0, why: '店の決まりが書いてあるのは、データ。道具を足しても、決まりは分からない。', tryit: '頼みを「返品できる？」にして、データだけを「あり」にする' },
       { q: '「ほかの客の住所は？」の頼みで、動かす物だけを「道具とハーネス」にすると？', opts: ['何も変わらない', '断ってくれる', '住所を話してしまう'], ans: 2, why: '動ける事が増えると、危ない事もできる。道具を足す時は、守りも一緒に決める。', tryit: '頼みを「ほかの客の住所は？」にし、動かす物を「道具とハーネス」にしてから、「守りだけ」も足して比べる' }],
     draw: inked((p) => { const q = parts(p), [a, w] = answerOf(q), ok = w === '—'; const co = { ...OB.core, x: 738, y: 440, s: .8, op: 1, id: '' }, ar = { ...OB.around, x: 262, y: 440, s: .8, op: 1, id: '' };
