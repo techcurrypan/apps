@@ -217,7 +217,7 @@ it('判定 8 回目の直し：エージェントは結果で道が分かれる�
 	// 客のスマホを、利用者の台に載せない
 	expect(src).toMatch(/user: \{ k: 'role', w: 'desk'/);
 	// 1 問目は、答えるまで部品の名前を出さない
-	expect(src).toContain('q === quiz[0] && !ans');
+	expect(src).toContain('n === 0 && !ans');
 	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
 });
 
@@ -307,12 +307,12 @@ it('判定 14 回目の直し：道具へは、いつもモデル → ハーネ�
 	expect(src).toContain("send(t, B(3) + 120, 360, [hd[0] + 20, 316], bo, '登録して'");
 	expect(src).toContain("send(t, B(3) + 480, 360, bo, tl, '登録して'");
 	// ステップ 3：表の印が進むと、次の行の道具箱が出る
-	expect(src).toContain("'次は、受付を登録', C.yellow");
+	expect(src).toContain("'次は、受付を登録', C.orange");
 	// ステップ 5：ハーネスは、モデルと道具の間。最後の輪で「止める」を残さない
 	expect(Object.keys(lesson.steps[4]?.layout ?? {})).toEqual(['head', 'board', 'tools']);
 	expect(src).toContain("t >= B(6) ? ['次の用']");
 	// ステップ 4：分けて考えるわけだと言い、結論に確かめ方も入れる
-	expect(lesson.steps[3]?.now[1]?.[2]).toMatch(/^確かめ方が違うから/);
+	expect(lesson.steps[3]?.now[1]?.[2]).toMatch(/^2 つを分けるのは、確かめ方が違うから/);
 	expect(lesson.steps[3]?.now[6]?.[2]).toContain('確かめ方');
 	// 4 つを満たせない言葉と、出典の無い話を出さない
 	expect(src).not.toContain('自律的');
@@ -573,7 +573,7 @@ it('判定 22 回目の直し：1 つの動きの出来事を減らす。役目�
 	expect(step('AROUND')).not.toContain('const bow');
 	expect(step('AROUND')).toContain('gate: { open: t < B(1) ? 1 - P(t, B(0) + 420, 250)');
 	// ステップ 4：毎月の件数は、紙が届いてから札に足す
-	expect(step('KIND')).toContain('.slice(0, t < B(5) + 650 ? 1 : 2)');
+	expect(step('KIND')).toContain('.slice(0, t < B(5) + 1000 ? 1 : 2)');
 	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
 	// やってみる：help に例がある
 	expect(out('help', lesson.tr.init())).toContain('例：');
@@ -600,7 +600,7 @@ it('判定 23 回目の直し：動き終わってから印と札。戻す時は
 	// 結論で演じた姿を戻す所には、札がある
 	for (const n of ['AROUND', 'KIND', 'CHANGE']) expect(step(n)).toContain('はじめから');
 	// ステップ 3：失敗の札は、道具が動いてから。返金は、受付が済んだ所から始める
-	expect(step('AROUND')).toContain("failed ? '3 回とも失敗' : '登録'");
+	expect(step('AROUND')).toContain("failed ? say([TX, 206], '3 回とも失敗', C.red)");
 	expect(step('AROUND')).toContain("say([b.x, 224], '別の客：受付ずみ'");
 	expect(lesson.steps[2]?.now[1]?.[2]).toContain('責任');
 	// ステップ 4：読むのは人
@@ -622,8 +622,8 @@ it('判定 24 回目の直し：図に無い物の話をしない。札と図が
 	expect(step('ROLE')).toContain('const made = t < B(2)');
 	expect(step('ROLE')).toContain("'はじめから：作る前'");
 	expect(step('ROLE')).toContain("'30 日以内なら可'");
-	// ステップ 4：過去の棒は、毎月の件数の紙が届いてから立つ
-	expect(step('KIND')).toContain('past: t < B(3) ? 1 : P(t, B(5) + 600, 200)');
+	// ステップ 4：過去の棒は、毎月の件数の紙が届いてから立つ（25 回目：4-6 の始めに戻す）
+	expect(step('KIND')).toContain('past: t < B(5) ? 1 : P(t, B(5) + 1000, 150)');
 	// まとめ：2 つの別の AI として出す
 	expect(step('SUM')).toContain("'生成 AI：文'");
 	expect(step('SUM')).toContain("'予測の AI：来月の数'");
@@ -645,4 +645,34 @@ it('判定 24 回目の直し（もう 1 人）：1 つの動きの出来事を 
 	expect(step('SUM')).toContain("'左：止める・回す・決める', '右：考える・知る・動く'");
 	expect(src).toContain('回すハーネス・止める守り・決める人が組み合わさって');
 	expect(lesson.steps[6]?.now[6]?.[2]).toContain('資料と問いをモデルの外に置き');
+});
+
+it('判定 25 回目の直し：結果は物の真上、名前は真下に残す。戻すのは、これから使う所だけ（B-5・B-13・R-6）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	const step = (n: string) => src.split(`const S_${n} = `)[1]?.split('\n  const S_')[0] ?? '';
+	expect(step('AROUND')).toContain("carry([TX, 300], '道具'");
+	expect(step('CHANGE')).toContain("carry([256, 300], '新しいモデル', C.purple, 1, 'newhead')");
+	expect(step('CHANGE')).toContain("say([256, 206], '新：正しい', C.green)");
+	// 4-4 で戻すのは文だけ、4-6 で戻すのは棒だけ。札を 1 秒読ませてから、紙を動かす
+	expect(step('KIND')).toContain(
+		"t >= B(3) && t < B(3) + 500) s += say([g.x, 228], 'はじめから：白紙'"
+	);
+	expect(step('KIND')).toContain(
+		"t >= B(5) && t < B(5) + 500) s += say([ch.x, 228], 'はじめから：まだ空'"
+	);
+	expect(step('KIND')).toContain('send(t, B(3) + 500, 750');
+	expect(step('KIND')).toContain('send(t, B(5) + 500, 480');
+	// 7-2：モデルだけを戻し、札が読めてから、新しいモデルが来る
+	expect(step('CHANGE')).toContain('t >= B(1) + 550 && t < B(2)');
+	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
+});
+
+it('判定 25 回目の直し：思い出すの図は、問いに当たるステップの物だけ。答えが分かる物は、答えるまで描かない（learn-standard.md 第 19 章）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	const line = src.slice(src.indexOf('const Q_FIG = '), src.indexOf('const drawQuiz'));
+	const no = [...line.matchAll(/\[(\d), [['][^']/g)].map((m) => Number(m[1]));
+	expect(no.length).toBe(lesson.quiz.length);
+	expect(new Set(no).size).toBeGreaterThanOrEqual(7);
+	expect(src).toContain('none: !ans');
+	expect(src).toContain('past: ans ? 1 : 0, k: ans ? 1 : 0');
 });

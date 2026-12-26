@@ -330,7 +330,7 @@ it('判定 2 回目の直し：理由は図の数で言い、店長の頼みが�
 	expect(src).toContain("kind: 'price'");
 	expect(src).not.toContain("'色々な言い方', C.orange");
 	// ステップ 7：なぜ変わったかを、点の数で言う（頁の中の計算と同じ）
-	expect(src).toContain('`「届」は ${T2[1][0]} 点対 ${T2[1][1]} 点`'); // 判定 8 回目：動き 3 の図の札で言う
+	expect(src).toContain('`「届」：${T1[1][0]} 対 ${T1[1][1]} → ${T2[1][0]} 対 ${T2[1][1]}`'); // 判定 8 回目：動き 3 の図の札で言う
 	expect(lesson.steps[6]?.paras.map((x) => x.h).join('')).toContain(
 		`返品係 ${T[1]?.[1]?.[0]} 点・配送係 ${T[1]?.[1]?.[1]} 点`
 	);
@@ -383,7 +383,7 @@ it('判定 3 回目の直し：例はこのモデルで確かめられ、動き 
 	expect(lesson.steps[1]?.now[4]?.[2]).toMatch(/手がかり.*見本.*足/);
 	// ステップ 5：規則も書き足せば拾える。人が選んだのは手がかりの字、見本から決まったのは点
 	expect(lesson.steps[4]?.now[2]?.[2]).toMatch(/書き足せば拾えます/);
-	expect(lesson.steps[4]?.now[3]?.[2]).toMatch(/手がかりの字は人が選.*見本.*点が決ま/);
+	expect(lesson.steps[4]?.now[3]?.[2]).toMatch(/見本を足すだけ.*人が選ぶ手がかり/);
 	// ステップ 4：費用を物（お金）で見せる。学習はまとめて、推論は 1 通ごと、を別の動きにする
 	expect(src).toContain('const coins =');
 	expect(lesson.steps[3]?.now[1]?.[1]).toMatch(/^理由：.*学習/);
@@ -463,9 +463,11 @@ it('判定 5 回目の直し（もう 1 人）：1 つの動きでする事は 1
 	expect(step('MISS')).toContain("thing('person'");
 	// ステップ 7：足して学習し直す動きでは、試さない。試すのは次の動きで、前の結果を消してから
 	expect(step('REG')).not.toContain('1 通だけ');
-	expect(step('REG')).toContain('rows(950, R1, R2, 260)');
+	expect(step('REG')).toContain(
+		't < 2150 ? R1 : t < B(4) + 1150 ? R2 : rows(B(5) + 100, [], R3, 200)'
+	);
 	expect(step('REG')).toContain("'直したので、前の結果は消す'");
-	expect(step('REG')).toContain("'見本を足した後'");
+	expect(step('REG')).toContain("'直す前の結果'"); // 判定 9 回目：直す前の姿から始める
 	expect(lesson.steps[6]?.now[2]?.[1]).toBe('具体例：返品の見本を 3 件足した時');
 	// まとめ：見本の数・表・○ を、要点 5 で変えない
 	expect(step('SUM')).toContain('samples: { list: nine');
@@ -486,9 +488,8 @@ it('判定 6 回目の直し：見本は印つきの札で運ぶ。物は初め�
 	// ステップ 6：配送係の人は初めからいて、名前がある
 	expect(step('MISS')).toContain("'配送係と、係の人'");
 	expect(step('MISS')).not.toMatch(/if \(t >= B\(4\)\) s \+= `<g style="opacity/);
-	// ステップ 7：結論の動きは、見本を足した後の姿から始め、1 通が直って 1 通が壊れる。後で見本を戻さない（判定 8 回目）
+	// ステップ 7：結論の動きで見本を足し、1 通が直って 1 通が壊れる。後で見本を戻さない（判定 8 回目）
 	expect(step('REG')).not.toContain('直す前に戻す');
-	expect(step('REG')).toMatch(/rows\(\d+, R1, R2, \d+\)/);
 	// ステップ 8：途中で台を出さない。間違えた 1 通の印が、正しい係に替わる
 	expect(step('SUM')).not.toContain("thing('desk'");
 	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
@@ -534,8 +535,7 @@ it('判定 8 回目の直し：見本を戻さない一続きの筋。1 つの�
 	const src = readFileSync(SRC, 'utf8');
 	const step = (n: string) => src.split(`const S_${n} = `)[1]?.split('\n  const S_')[0] ?? '';
 	// ステップ 7：見本は 7 件 → 9 件に増えるだけ。表も T2 → T3 だけ
-	expect(step('REG')).toContain('tb = t >= B(4) + 1000 ? T3 : T2');
-	expect(step('REG')).not.toMatch(/\bT1 :|: T1\b/);
+	expect(step('REG')).toContain('tb = t >= B(4) + 1000 ? T3 : t < 1500 ? T1 : T2');
 	expect(lesson.steps[6]?.now[3]?.[2]).toMatch(/直りました.*間違いに変わりました.*気づけません/);
 	// 下の札は、言っている物の真下に置く（左：見本、中：点数表、右：問い）
 	expect(step('REG')).toContain("note(N3[2], 460, 296, '具体例　壊れた所'");
@@ -554,4 +554,32 @@ it('判定 8 回目の直し：見本を戻さない一続きの筋。1 つの�
 	run(s, 'add 1 返品係', 'add 2 返品係', 'add 3 返品係', 'learn', 'test');
 	run(s, 'add 4 配送係', 'add 5 配送係', 'learn', 'test');
 	expect(run(s, 'record')).toContain('結果：');
+});
+
+it('判定 9 回目の直し：見本を足すと点が変わる所を、ステップ 6 の終わりの姿から見せる。戻す札は 1 秒読める（B-13・R-5・R-6）', () => {
+	const src = readFileSync(SRC, 'utf8');
+	const step = (n: string) => src.split(`const S_${n} = `)[1]?.split('\n  const S_')[0] ?? '';
+	// ステップ 7：見本 4 件・直す前の点・直す前の○×で始まり、足す → 点が変わる → 全部試す、と 1 回だけ進む
+	expect(step('REG')).toContain('list = t < 1350 ? SAMPLES');
+	expect(step('REG')).toMatch(/send\(t, 950, 400, o, z, `返品の見本/);
+	expect(step('REG')).toContain('t >= 1850 && t < 2150 ? [0, 1, 2, 3]');
+	expect(lesson.steps[6]?.now[2]?.[2]).toContain('0 から 3 に増えました');
+	// 戻す札は、レッスンの 500 ミリ秒（1× で 1 秒）以上出す
+	expect(step('WHAT')).toContain("t < B(2) + 550) s += say([m.x, 238], '印を付ける前に戻す'");
+	expect(step('FEAT')).toContain('t < B(2) + 550) s += say([f.x, 212]');
+	expect(step('TRAIN')).toContain('t >= B(2) + 200 && t < B(2) + 750 ?');
+	expect(step('SUM')).toContain("t >= 950 && t < 1450) s += up(b, 'はじめから作る'");
+	// わけの文が、つながる
+	for (const w of src.match(/POOL_WHY = \[(.*?)\]/)?.[1]?.split(', ') ?? [])
+		expect(w).toMatch(/(いる|た)'$/);
+});
+
+it('判定 9 回目の直し：思い出すの図は、問いに当たるステップの物だけ。答えが分かる物は、答えるまで描かない（learn-standard.md 第 19 章）', () => {
+	const src = readFileSync(SRC, 'utf8');
+	const line = src.slice(src.indexOf('const Q_FIG = '), src.indexOf('const drawQuiz'));
+	const no = [...line.matchAll(/\[(\d), \['/g)].map((m) => Number(m[1]));
+	expect(no.length).toBe(lesson.quiz.length);
+	expect(new Set(no).size).toBeGreaterThanOrEqual(7);
+	expect(src).toContain('rule: { ask: !a }');
+	expect(src).toContain('v: a ? [1, 0, 1] : [null, null, null]');
 });
