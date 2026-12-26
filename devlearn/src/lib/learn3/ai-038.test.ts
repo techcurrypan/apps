@@ -38,7 +38,15 @@ type Lesson = {
 		tasks: { t: string; ok: (s: State) => boolean }[];
 		metrics: (s: State) => { say: string; ans: string };
 	};
-	quiz: { q: string; k: string; role?: string; ans?: number; opts?: string[]; items?: string[] }[];
+	quiz: {
+		q: string;
+		k: string;
+		role?: string;
+		ans?: number;
+		opts?: string[];
+		why?: string;
+		items?: string[];
+	}[];
 };
 
 const SRC = 'src/learn3/lessons/ai-038.js';
@@ -213,7 +221,7 @@ it('本人の見直し：文にある人と学んだ事が図に出る。試す�
 	]);
 	expect(src).toContain("'「届」→ 配送係'");
 	// ステップ 7：直した後、試していない問いに前の○を残さない
-	expect(src).toContain('[null, null, null, R2[3]]');
+	expect(src).toContain('t < B(2) + 1150 ? R1');
 	// 使うだけでは変わらないとだけ言う（世の中の変化で当たらなくなる事はある）
 	expect(src).not.toContain('悪くもならない');
 	// やってみる：test の前に、答えの数を見せない。学習し直したら、前の結果を消す
@@ -371,7 +379,7 @@ it('判定 3 回目の直し：例はこのモデルで確かめられ、動き 
 	for (const x of ['返したい', '戻したい', '合わない'])
 		expect(score(T[0] ?? [], x)).toEqual([0, 0]);
 	expect(lesson.steps[1]?.now[4]?.[2]).toMatch(/「返したい」.*0・0・0/);
-	expect(lesson.steps[1]?.now[5]?.[2]).toMatch(/手がかり.*見本.*足/);
+	expect(lesson.steps[1]?.now[4]?.[2]).toMatch(/手がかり.*見本.*足/);
 	// ステップ 5：規則も書き足せば拾える。人が選んだのは手がかりの字、見本から決まったのは点
 	expect(lesson.steps[4]?.now[2]?.[2]).toMatch(/書き足せば拾えます/);
 	expect(lesson.steps[4]?.now[3]?.[2]).toMatch(/手がかりの字は人が選.*見本.*点が決ま/);
@@ -414,9 +422,50 @@ it('判定 4 回目の直し：費用は表の物。0 に戻してから足す�
 	expect(lesson.steps[6]?.now[5]?.[2]).toContain('もっと多くの問い');
 	// まとめ：間違いの例は、ステップ 6 と同じ文と、直す前の表
 	expect(src).not.toContain('届いた靴を返したい');
-	expect(step('SUM')).toContain("'直す前の表'");
-	expect(step('SUM')).toContain('OUT_L, hi(b, -20), HARD');
+	expect(step('SUM')).toContain("'足す前は、配送係：間違い'");
+	expect(step('SUM')).toContain('hl: miss ? [3] : []');
 	expect(step('SUM')).toContain("OUT_L, hi(g), '12,000 円'");
 	expect(step('SUM')).toContain("'人が、返品係へ戻す'");
+	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
+});
+
+it('判定 5 回目の直し：間違えた 1 通は試験に残す。点が付くわけを見せる。戻す道を使わせる（B-20・B-25・B-28・B-32・R-5）', () => {
+	const src = readFileSync(SRC, 'utf8');
+	const { samples, tests } = lesson.calc;
+	// 確かめる問いは見本に入れない、と短い文・記録・問いの 3 つで同じ事を言う
+	for (const [x] of tests) expect(samples.map(([y]) => y)).not.toContain(x);
+	expect(lesson.steps[5]?.now[4]?.[2]).toContain('確かめる問いに使います');
+	expect(lesson.steps[6]?.now[2]?.[2]).toMatch(/見本に入れず問いに残します/);
+	expect(src).not.toContain('間違いに正解を付けて見本に足し');
+	expect(src).toContain('（見本には入れない）');
+	const qs = lesson.quiz.map((q) => q.q);
+	expect(qs.some((q) => q.startsWith('間違えた 1 通'))).toBe(true);
+	expect(qs.some((q) => q.includes('使い始める前に、決めておく事'))).toBe(true);
+	expect(src).toContain('間違いに気づいて戻す人');
+	// 並べる問題は、外した時に正しい順が分かる
+	for (const q of lesson.quiz.filter((v) => v.k === 'order'))
+		expect(q.why).toMatch(/^正しい順は、/);
+	// ステップ 2 の最後は、とはを言い直す。ステップ 5 は、点がどの見本から付いたかを図に出す
+	expect(lesson.steps[1]?.now[5]?.[2]).toMatch(/^特徴量は、手がかりを数で表した物/);
+	expect(src).toContain('見本「${SAMPLES[2][0]}」で ${T1[2][0]} 点');
+	// まとめの要点 5：見本も表も変えず、封筒は返品係の台へ行く
+	expect(src).not.toContain('直す前の表');
+	expect(src).toContain("thing('desk', 474, 382, .42)");
+	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
+});
+
+it('判定 5 回目の直し（もう 1 人）：1 つの動きでする事は 1 つ。定義を、直した後の姿で演じる。気づく人を出す（B-13・B-14・R-5・R-6）', () => {
+	const src = readFileSync(SRC, 'utf8');
+	const step = (n: string) => src.split(`const S_${n} = `)[1]?.split('\n  const S_')[0] ?? '';
+	// ステップ 6：配送係の人が図に出てから、封筒が動く
+	expect(step('MISS')).toContain("thing('person'");
+	// ステップ 7：足して学習し直す動きでは、試さない。試すのは次の動きで、前の結果を消してから
+	expect(step('REG')).not.toContain('1 通だけ');
+	expect(step('REG')).toContain('rows(B(3) + 100, [], R2, 200)');
+	expect(step('REG')).toContain("'直したので、前の結果は消す'");
+	expect(step('REG')).toContain("'見本を足して、直したら'");
+	expect(lesson.steps[6]?.now[2]?.[1]).toBe('具体例：見本を足して、学習し直す');
+	// まとめ：見本の数・表・○ を、要点 5 で変えない
+	expect(step('SUM')).toContain('samples: { list: nine');
 	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
 });

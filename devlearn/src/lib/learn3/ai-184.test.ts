@@ -27,7 +27,7 @@ type Lesson = {
 		run: (cmd: string, s: State) => { out: { o: string }[] };
 		tasks: { ok: (s: State) => boolean }[];
 	};
-	quiz: { q: string; k: string; role?: string; ans?: number; opts?: string[] }[];
+	quiz: { q: string; k: string; role?: string; ans?: number; opts?: string[]; why?: string }[];
 };
 
 const stub: () => string = new Proxy(() => '', { get: () => '' });
@@ -162,7 +162,7 @@ it('判定 5 回目の直し：ハーネスは「道具につなぐ」と言い�
 	] as const)
 		expect(say(i, j)).toMatch(/道具につな/);
 	// 順番を先に決める形（ステップ 3）と、モデルに選ばせる形（ステップ 5）を言い分ける
-	expect(say(2, 2)).toContain('順番を先に決めて');
+	expect(say(2, 2)).toContain('先に決めた順');
 	expect(say(4, 1)).toContain('次の一手はモデルが選びます');
 	expect(say(4, 1)).toContain('同じハーネス');
 	expect(src).not.toContain('ハーネスが覚えています');
@@ -179,7 +179,7 @@ it('判定 6 回目の直し：守りはモデルの手前に置き、道具の�
 	expect(xs.every((v) => v > 0)).toBe(true);
 	expect([...xs].sort((a, b) => a - b)).toEqual(xs);
 	expect(lesson.steps[2]?.now[4]?.[2]).toContain('モデルに届かず');
-	expect(src).toContain('道具で調べる');
+	expect(src).toContain('注文の日を調べる');
 	// つぶれて ≠ に見える記号を使わない
 	expect(src).not.toContain('⇄');
 	expect(src).toContain("part: 'モデルと道具'");
@@ -289,7 +289,7 @@ it('判定 13 回目の直し：文に「道具につなぐ」とあれば道具
 	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
 	// ステップ 1・動き 4：頼みがハーネスへ → 「登録して」が道具へ → 道具が上がる → 受付ずみ
 	expect(lesson.steps[0]?.now[3]?.[2]).toContain('登録して');
-	expect(src).toContain('tools: { up: 40 * hump(t, B(3) + 850, 250) }');
+	expect(src).toContain('tools: { up: 40 * hump(t, B(3) + 620, 200) }');
 	expect(src).toContain("'ハーネスが道具につなぐ'");
 	// モデルが「決める」と言わない。責任を持って決めるのは人
 	expect(src).not.toMatch(/モデルが(その場で|次を)?決める/);
@@ -304,10 +304,10 @@ it('判定 14 回目の直し：道具へは、いつもモデル → ハーネ�
 	// 全体図の台は、頼みが通る順：守り → ハーネス → 人
 	expect(src).toContain("set: ['gate', 'board', 'person']");
 	// ステップ 1・動き 4：モデルの「登録して」が、ハーネスを通って道具へ
-	expect(src).toContain("send(t, B(3) + 150, 350, [hd[0] + 20, 316], bo, '登録して'");
-	expect(src).toContain("send(t, B(3) + 500, 350, bo, tl, '登録して'");
+	expect(src).toContain("send(t, B(3) + 120, 250, [hd[0] + 20, 316], bo, '登録して'");
+	expect(src).toContain("send(t, B(3) + 370, 250, bo, tl, '登録して'");
 	// ステップ 3：道具で調べる時は、道具箱が出る
-	expect(src).toContain("'道具で調べる', C.yellow, 1, 'tools'");
+	expect(src).toContain("'注文の日を調べる', C.yellow, 1, 'tools'");
 	// ステップ 5：ハーネスは、モデルと道具の間。最後の輪で「止める」を残さない
 	expect(Object.keys(lesson.steps[4]?.layout ?? {})).toEqual(['head', 'board', 'tools']);
 	expect(src).toContain("t >= B(6) ? ['次は？']");
@@ -492,7 +492,9 @@ it('判定 19 回目の直し：1 つずつ動いてから札が出る。試す�
 	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
 	const step = (n: string) => src.split(`const S_${n} = `)[1]?.split('\n  const S_')[0] ?? '';
 	// ステップ 1：「受付ずみ」の紙が、道具箱から客のスマホへ飛ぶ
-	expect(step('MAP')).toMatch(/send\(t, B\(3\) \+ \d+, \d+, tl, by, '受付ずみ'/);
+	expect(step('MAP')).toMatch(
+		/send\(t, B\(3\) \+ \d+, \d+, \[hd\[0\] \+ 20, 316\], by, '受付ずみ'/
+	);
 	// ステップ 2：客の頼みを読む間がある
 	expect(step('LAYER')).toContain("send(t, B(4), 600, OUT, hd, '返品して'");
 	// ステップ 3：まわりの 3 つは、場面が落ち着いてから 1 つずつ応える。返金の前に、受付が済む所を見せる
@@ -503,7 +505,7 @@ it('判定 19 回目の直し：1 つずつ動いてから札が出る。試す�
 	expect(step('ROLE')).toContain("[v.x + 42, 306], 'モデル'");
 	expect(step('ROLE')).toContain("[u.x + 42, 306], '返品係'");
 	// ステップ 7：モデルの動きが終わってから、ガイドラインが動く
-	expect(step('CHANGE')).toContain('-hop(t, B(0) + 650, 30)');
+	expect(step('CHANGE')).toContain('-30 * hump(t, B(0) + 500, 350)');
 	// 登録が進まないわけは、道具につなぐ物が無い事。試すの答えも同じ
 	expect(lesson.steps[2]?.now[1]?.[2]).toContain('道具につなぐ物が無い');
 	const lab = (hand: number) =>
@@ -538,4 +540,30 @@ it('判定 20 回目の直し：理由は「なぜ」に答え、図と文が同
 		expect(n[1].length).toBeLessThanOrEqual(30);
 		expect(n[2].length).toBeLessThanOrEqual(70);
 	}
+});
+
+it('判定 21 回目の直し：届く前の物を置かない。答えは出した物の真上。紙は来た道を戻る（B-5・B-14・B-20・B-32・R-5）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	const step = (n: string) => src.split(`const S_${n} = `)[1]?.split('\n  const S_')[0] ?? '';
+	// ステップ 6：モデルも返品係も、届いた時に現れる
+	expect(step('ROLE')).toContain('empty: t < B(3) + 600');
+	expect(step('ROLE')).toContain('none: t < B(3) + 1250');
+	expect(lesson.steps[5]?.paras.map((q) => q.h).join('')).toMatch(
+		/できているモデルを使って.*開発者も兼ね/
+	);
+	// ステップ 1：受付ずみは、道具 → ハーネス → モデル → スマホ
+	expect(step('MAP')).toContain("tl, bo, '受付ずみ'");
+	expect(step('MAP')).toContain("bo, [hd[0] + 20, 316], '受付ずみ'");
+	// ステップ 2・4：答えの札は、出した物の真上
+	expect(step('LAYER')).not.toMatch(/\[(334|668), 284\]/);
+	expect(step('KIND')).not.toMatch(/say\(\[(334|668), 284\]/);
+	// ステップ 3：順番に「何を」がある
+	expect(lesson.steps[2]?.now[2]?.[2]).toContain(
+		'注文の日を調べる → 30 日以内かを見る → 受付を登録'
+	);
+	// ステップ 7：頼みは新しいモデルに入る
+	expect(step('CHANGE')).toContain("OUT, [h.x, 266], '返品できる？'");
+	for (const q of lesson.quiz.filter((v) => v.k === 'order'))
+		expect(q.why).toMatch(/^正しい順は、/);
+	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
 });
