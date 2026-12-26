@@ -484,7 +484,7 @@ it('物の名前は物の真下、答えと結果の札は真上に置く（B-5�
 	const names = [...see.matchAll(/tagS\((?:\w+\.)?x, (\d+), (?:'|w)/g)].map((m) => +(m[1] ?? 0));
 	expect(names.length).toBeGreaterThanOrEqual(16);
 	for (const v of names) expect(v).toBe(440);
-	expect(see).toContain('say([x, 202], w, c'); // 「変わる」「残す」は結果なので、真上
+	expect(see).toContain('say([x, 209], w, c'); // 「変わる」「残す」は結果なので、真上
 	expect(see).toContain('say([h.x, 228], ');
 });
 
