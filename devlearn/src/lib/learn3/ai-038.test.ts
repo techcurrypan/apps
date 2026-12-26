@@ -268,7 +268,7 @@ it('判定 1 回目の直し：だれが・なぜ・どうなったかが、文�
 	expect(lesson.steps[0]?.aim).toContain('コンピュータが');
 	expect(lesson.steps[0]?.now[1]?.[2]).toContain('「もし〜なら」の決まり（規則）');
 	// ステップ 4：理由は、結論の言い換えでなく、する時と費用
-	expect(lesson.steps[3]?.now[1]?.[2]).toMatch(/時々.*メールのたび.*費用/);
+	expect(lesson.steps[3]?.now[1]?.[2]).toMatch(/時々.*まとめて.*メールのたび.*費用/);
 	// ステップ 6：「届」と書いた返品の見本が無かった。計算でも本当に無い
 	expect(lesson.calc.samples.some(([x, a]) => a === 0 && x.includes('届'))).toBe(false);
 	expect(lesson.steps[5]?.now[1]?.[2]).toContain('返品の見本には無かった');
@@ -302,4 +302,61 @@ it('判定 1 回目の直し（もう 1 人）：動きの順と、図・指標�
 	);
 	// 「手がかり」は、特徴量のもとの意味だけに使う
 	expect(say(5)).not.toContain('直す手がかり');
+});
+
+it('判定 2 回目の直し：理由は図の数で言い、店長の頼みがそろうまで記録を出さない（B-14・B-20・B-28・B-32・R-5・R-6）', () => {
+	const src = readFileSync(SRC, 'utf8');
+	const T = lesson.calc.tables as number[][][];
+	// ステップ 1：だれが・いつ言えるようになるか
+	expect(lesson.steps[0]?.now[0]?.[2]).toContain('学び終えると');
+	// ステップ 2：分かれ目は、モデルの大きさではなく深層学習（第 1 回と同じ）
+	expect(lesson.steps[1]?.callout[1]).toContain('深層学習');
+	expect(lesson.steps[1]?.callout[1]).not.toContain('大きなモデル');
+	// ステップ 4：費用がなぜ違うか
+	expect(lesson.steps[3]?.now[1]?.[2]).toMatch(/まとめて.*1 通ごと.*費用/);
+	// ステップ 5：規則の板は途中で替わらない。注文は注文票、送料は値札で渡す
+	expect(src).not.toContain('fee = t >=');
+	expect(src).toContain("kind: 'order'");
+	expect(src).toContain("kind: 'price'");
+	expect(src).not.toContain("'色々な言い方', C.orange");
+	// ステップ 7：なぜ変わったかを、点の数で言う（頁の中の計算と同じ）
+	expect(lesson.steps[6]?.now[3]?.[2]).toContain(
+		`返品係 ${T[1]?.[1]?.[0]} 点・配送係 ${T[1]?.[1]?.[1]} 点`
+	);
+	expect(lesson.steps[6]?.now[4]?.[2]).toContain(`${T[2]?.[1]?.[0]} 点対 ${T[2]?.[1]?.[1]} 点`);
+	// ステップ 8：最後の札が出終わってから止まる
+	expect(src).toContain('dur: B(4) + 1800');
+	expect(src).toContain("'答え：配送係', { dot: C.green");
+	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
+	// やってみる：返品の 3 件がそろうまで記録を断り、残りの件数を言う
+	const s = lesson.tr.init();
+	run(s, 'test', 'why 4', 'add 1 返品係', 'learn');
+	expect(run(s, 'test')).toContain('あと 2 件');
+	expect(run(s, 'record')).toContain('あと 2 件');
+	run(s, 'add 2 返品係', 'add 3 返品係', 'add 4 配送係', 'add 5 配送係', 'learn', 'test');
+	expect(run(s, 'record')).toContain('直した記録');
+	expect(lesson.tr.tasks.at(-1)?.ok(s)).toBe(true);
+	// 学習し直す・戻すと、前の記録の印は消える
+	run(s, 'reset');
+	expect(lesson.tr.tasks.at(-1)?.ok(s)).toBe(false);
+	// test より先に全部足しても、直す前の間違いが見えて、行き止まりにならない
+	const u = lesson.tr.init();
+	run(u, 'add 1 返品係', 'add 2 返品係', 'add 3 返品係', 'add 4 配送係', 'add 5 配送係', 'learn');
+	expect(run(u, 'test')).toContain('（直す前は、間違い）');
+	run(u, 'why 4', 'record');
+	expect(lesson.tr.tasks.every((t) => t.ok(u))).toBe(true);
+});
+
+it('物の名前は物の真下、点と答えの札は真上に置く（B-5）', () => {
+	const src = readFileSync(SRC, 'utf8');
+	const y = [...(src.match(/const nm = .*?;\n/s)?.[0] ?? '').matchAll(/\b4\d\d\b/g)].map(
+		(m) => +m[0]
+	);
+	expect(y.length).toBe(3);
+	for (const v of y) expect(v).toBeGreaterThan(430);
+	const see = src.slice(src.indexOf('const S_WHAT'), src.indexOf('const STEPS'));
+	const above = [...see.matchAll(/tagS\([bdk]\.x, (\d+), (?=`|'|t )/g)].map((m) => +(m[1] ?? 0));
+	expect(above.length).toBeGreaterThanOrEqual(6);
+	for (const v of above) expect(v).toBeLessThan(300);
+	expect(see).not.toMatch(/tagS\(\w+\.x, 222/);
 });

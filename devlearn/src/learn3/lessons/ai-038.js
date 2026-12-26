@@ -65,8 +65,8 @@
   // 係の印（24 × 24）：返品係は戻る矢印、配送係はトラック
   const mark = (k, x, y, z = 1) => `<g transform="translate(${x} ${y}) scale(${z})" fill="none" stroke="${INKC}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">${k === 0 ? '<path d="M21 20V13Q21 7 14 7H4M10 1L3 7L10 13"/>' : '<path d="M1 4H14V17H1ZM14 9H19L23 13V17H14Z" fill="#fffdf8"/><circle cx="6" cy="19" r="2.6" fill="#fffdf8"/><circle cx="18" cy="19" r="2.6" fill="#fffdf8"/>'}</g>`;
   // メール：立てた封筒
-  function drawMail(ob, o = {}) { const { x, y, s } = ob; const L = localProj(x, y, s);
-    return base(ob, 150, 110, o) + rprism(rrectPts(-58, -20, 116, 40, 10), 0, 8, C.gray, { topPct: 12 }, L) + rprism(rrectPts(-54, -6, 108, 12, 4), 8, 78, C.blue, { topPct: 30, shadow: false }, L) +
+  function drawMail(ob, o = {}) { const { x, y, s } = ob; const L = localProj(x, y, s); // o.slip：封筒の後ろに立つ、注文の紙（0〜1）
+    return base(ob, 150, 110, o) + rprism(rrectPts(-58, -20, 116, 40, 10), 0, 8, C.gray, { topPct: 12 }, L) + (o.slip > .02 ? `<g style="opacity:${o.slip.toFixed(3)}">${rprism(rrectPts(-24, -17, 72, 6, 2), 8, 112, C.blue, { topPct: 30, shadow: false }, L)}${onFront(L, -24, -11, 120, s, `<rect x="3" y="3" width="66" height="106" rx="3" fill="#fffdf8" ${SK}/><text x="36" y="25" text-anchor="middle" style="font-size:${(17.2 / s).toFixed(2)}px;font-weight:800;fill:${INKC}">注文</text>`)}</g>` : '') + rprism(rrectPts(-54, -6, 108, 12, 4), 8, 78, C.blue, { topPct: 30, shadow: false }, L) +
       onFront(L, -54, 6, 86, s, `<rect x="4" y="4" width="100" height="70" rx="4" fill="#fffdf8" ${SK}/><path d="M5 6L54 44L103 6M5 73L40 34M103 73L68 34" fill="none" ${SK}/>`); }
   // 見本：正解の印が付いたメール。o.n：台にある枚数、o.st：印が付いた枚数、o.list：[文, 係] の並び
   function drawSamples(ob, o = {}) { const { x, y, s } = ob; const L = localProj(x, y, s); const list = o.list || SAMPLES, n = o.n ?? list.length, st = o.st ?? n; let g = base(ob, 170, 140, o) + rprism(rrectPts(-74, -58, 148, 116, 14), 0, 8, C.gray, { topPct: 8 }, L);
@@ -84,7 +84,7 @@
   // 点数表：手がかり × 係の点数。モデルの中の数
   const drawTable = (ob, o = {}) => { BS = ob.s; const t = o.t || T1; return drawBoard(ob, 160, 128, mark(0, 74, 8, .95) + mark(1, 118, 8, .95) + `<path d="M10 35H150" stroke="${INKC}" stroke-width="1.4"/>` + WORDS.map((w, i) => (o.hl === i ? row(37 + i * 28, 144, C.yellow) : '') + (i ? `<path d="M10 ${36 + i * 28}H150" stroke="${C.gray}" stroke-width="1.2"/>` : '') + tx(12, 58 + i * 28, w) + [0, 1].map((k) => tx(86 + k * 44, 58 + i * 28, t[i][k], { a: 'middle', z: 21, c: o.up && o.up[0] === i && o.up[1] === k ? '#b4530a' : INKC })).join('')).join(''), o); };
   // 規則の札：人が書いた「もし〜なら」
-  const drawRule = (ob, o = {}) => { BS = ob.s; return drawBoard(ob, 140, 112, o.fee ? tx(70, 34, 'もし', { a: 'middle', z: 18.6 }) + tx(70, 62, '1 万円以上', { a: 'middle' }) + tx(70, 92, '→ 送料 0 円', { a: 'middle' }) : tx(70, 34, 'もし', { a: 'middle', z: 18.6 }) + tx(70, 62, '「返品」の字', { a: 'middle' }) + tx(54, 92, '→', { a: 'middle' }) + mark(0, 70, 74, 1), { ...o, c: C.teal }); };
+  const drawRule = (ob, o = {}) => { BS = ob.s; return drawBoard(ob, 150, 124, (o.hl ? `<rect x="8" y="${o.hl === 'ret' ? 33 : 66}" width="134" height="${o.hl === 'ret' ? 28 : 52}" rx="5" fill="${C.yellow}" opacity=".55"/>` : '') + tx(75, 27, 'もし', { a: 'middle', z: 18.6 }) + tx(8, 54, '「返品」→') + mark(0, 112, 34, 1) + `<path d="M10 64H140" stroke="${C.gray}" stroke-width="1.4"/>` + tx(75, 86, '1 万円以上', { a: 'middle' }) + tx(75, 112, '→ 送料 0 円', { a: 'middle' }), { ...o, c: C.teal }); };
   // 回帰試験の紙：確かめる問い 4 つと、○×。o.r：[true/false/null]
   const SHORT = ['明日届く？', '返品の方法は？', 'サイズを替えたい', '届いた靴を返品'];
   const drawSheet = (ob, o = {}) => { BS = ob.s; return drawBoard(ob, 206, 126, SHORT.map((w, i) => { const v = (o.r || [])[i], y = 8 + i * 28; return ((o.hl || []).includes(i) ? row(y, 190, C.yellow) : '') + tx(12, y + 21, w, { z: 18.6 }) + (v === true ? `<circle cx="186" cy="${y + 14}" r="8.5" fill="none" stroke="${C.green}" stroke-width="4"/>` : v === false ? `<path d="M178 ${y + 6}l16 16m0 -16l-16 16" stroke="${C.red}" stroke-width="4.4" stroke-linecap="round"/>` : `<path d="M178 ${y + 14}h16" stroke="${C.gray}" stroke-width="3"/>`); }).join(''), { ...o, c: C.gray }); };
@@ -102,7 +102,7 @@
 
   // 場面を描く：o.of[id]：その物の様子
   function scene(o = {}) { let s = ''; const ids = Object.keys(OB).filter((id) => at(id)).sort((a, b) => at(a).x - at(b).x);
-    for (const id of ids) { const q = at(id); s += `<g data-term="${q.term}" style="cursor:help;opacity:${q.op.toFixed(3)}">${DRAW[q.k](q, (o.of || {})[id] || {})}</g>`; }
+    for (const id of ids) { const q = at(id); s += `<g data-term="${q.term}" style="cursor:help;opacity:${q.op.toFixed(3)}">${DRAW[q.k](q, (o.of || {})[id] || {})}<!--${id}--></g>`; } // <!--id-->：名前の札が入る所（named）
     return s; }
   const hump = (t, a, d) => (t < a || t > a + d ? 0 : Math.sin(((t - a) / d) * Math.PI)); // 0 → 1 → 0
   const hop = (t, a, h = 26) => (t < a || t > a + 600 ? 0 : h * Math.sin(((t - a) / 600) * Math.PI)); // その場で 1 回はねる
@@ -113,29 +113,37 @@
   // 渡る物は実物で描く（B-15）：文は小さな封筒、数は数の札。札は、その物の名前なので、物と 1 つの組にする（札に指を置いても同じ説明が出る）
   const env = (q, s = .62) => { const L = localProj(q[0], q[1], s); return rprism(rrectPts(-36, -4, 72, 8, 3), 0, 52, C.blue, { topPct: 30, shadow: false }, L) + onFront(L, -36, 4, 52, s, `<rect x="3" y="3" width="66" height="46" rx="3" fill="#fffdf8" ${SK}/><path d="M4 5L36 28L68 5" fill="none" ${SK}/>`); };
   const numcard = (q, nums, s = .62) => { BS = 1; const L = localProj(q[0], q[1], s); return rprism(rrectPts(-46, -4, 92, 8, 3), 0, 48, C.orange, { topPct: 30, shadow: false }, L) + onFront(L, -46, 4, 48, s, `<rect x="3" y="3" width="86" height="42" rx="3" fill="#fffdf8" ${SK}/>` + nums.map((v, i) => tx(18 + i * 28, 33, v, { a: 'middle', z: 26 })).join('')); };
-  const carry = (q, w, c, o = {}) => `<g data-term="${o.term || (o.nums ? 'feature' : 'mail')}" style="cursor:help">${o.nums ? numcard([q[0], q[1] - 18], o.nums) : env([q[0], q[1] - 18])}${say(q, w, c)}</g>`;
+  // 注文は注文票、送料は値札で渡す（B-15）
+  const order = (q, s = .62) => { BS = 1; const L = localProj(q[0], q[1], s); return rprism(rrectPts(-32, -4, 64, 8, 3), 0, 68, C.blue, { topPct: 30, shadow: false }, L) + onFront(L, -32, 4, 68, s, `<rect x="3" y="3" width="58" height="62" rx="3" fill="#fffdf8" ${SK}/><path d="M11 42h42M11 54h26" stroke="${C.blue}" stroke-width="4"/>` + tx(32, 31, '注文', { a: 'middle', z: 24 })); };
+  const price = (q, s = .62) => { BS = 1; const L = localProj(q[0], q[1], s); return rprism(rrectPts(-52, -4, 104, 8, 3), 0, 50, C.green, { topPct: 30, shadow: false }, L) + onFront(L, -52, 4, 50, s, `<rect x="3" y="3" width="98" height="44" rx="3" fill="#fffdf8" ${SK}/><circle cx="14" cy="25" r="5" fill="${C.green}" ${SK}/>` + tx(60, 36, '0 円', { a: 'middle', z: 29 })); };
+  const thingOf = { order, price };
+  const carry = (q, w, c, o = {}) => `<g data-term="${o.term || (o.nums ? 'feature' : 'mail')}" style="cursor:help">${o.kind ? thingOf[o.kind]([q[0], q[1] - 18]) : o.nums ? numcard([q[0], q[1] - 18], o.nums) : env([q[0], q[1] - 18])}${say(q, w, c)}</g>`;
   // a から d ミリ秒で、from から to へ渡る。着いたら消える（keep：着いた所に残る）
   const send = (t, a, d, from, to, w, c, o = {}) => { const k = P(t, a, d); return t < a || (k >= 1 && !o.keep) ? '' : carry(arc(from, to, o.h || 0, k), w, c, o); };
-  const nm = (ob, w, term) => tagS(ob.x, 222, w, { dot: ob.c, size: 17, term: term || ob.term });
+  // 物の名前は真下（B-5）。物と 1 つの組にし、どちらに指を置いても同じ説明が出る。0.97 倍の物は台が大きいので、少し下げる
+  const nm = (ob, w) => tagS(ob.x, ob.s > .94 ? 452 : ob.s > .87 ? 440 : 446, w, { op: nameIn(), dot: ob.c, size: 17 });
+  const named = (s, ...list) => list.reduce((a, [ob, w]) => a.replace(`<!--${ob.id}-->`, () => nm(ob, w)), s);
 
   // ---- 図の中の説明：図と一緒に伸び縮みする札（窓の大きさが変わっても重ならない） ----
   // いまの動き（now の 1 つ）で出た札だけ、青い太い枠にする：ap で始まりの時刻を渡し、note がいまの動きの間かを見る（D-38・U-66）
-  let BEAT = null, AT = null;
+  let BEAT = null, AT = null, NOW = 0;
+  // 物の名前の札は、前の場面の物が消えてから出す（消えていく物の上に、次の物の名前を重ねない）
+  const NAME_AT = 500, nameIn = () => clamp((NOW - NAME_AT) / 350);
   const ap = (t, a, d = 400) => { AT = a; return P(t, a, d); };
-  const fixed = (f) => function (t) { const u = UIK; UIK = 1; const n = (this && this.now) || []; let i = 0; while (i < n.length - 1 && t >= n[i + 1][0]) i++; BEAT = n.length ? [n[i][0], i < n.length - 1 ? n[i + 1][0] : Infinity] : null; try { return f.call(this, t); } finally { UIK = u; BEAT = null; AT = null; } };
+  const fixed = (f) => function (t) { const u = UIK; UIK = 1; NOW = t; const n = (this && this.now) || []; let i = 0; while (i < n.length - 1 && t >= n[i + 1][0]) i++; BEAT = n.length ? [n[i][0], i < n.length - 1 ? n[i + 1][0] : Infinity] : null; try { return f.call(this, t); } finally { UIK = u; BEAT = null; AT = null; } };
   function note(x, y, w, title, lines, c, op = 1) { const on = BEAT && AT !== null && AT >= BEAT[0] && AT < BEAT[1]; AT = null; if (op <= .01) return ''; const h = 40 + lines.length * 25; let s = `<g data-note="1" style="opacity:${op.toFixed(3)}"><rect x="${x + 3}" y="${y + 5}" width="${w}" height="${h}" rx="12" style="fill:var(--ink);opacity:.16"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" style="fill:var(--pn);stroke:${on ? 'var(--acc)' : 'var(--ink)'};stroke-width:${on ? 3.4 : 1.6}"/><rect x="${x + 12}" y="${y + 13}" width="6" height="18" rx="3" style="fill:${c}"/>` + T(x + 26, y + 29, title, { size: 17.5, w: 800 });
     lines.forEach((ln, i) => { const [tx, col] = Array.isArray(ln) ? ln : [ln]; s += T(x + 14, y + 55 + i * 25, tx, { size: 17, w: 600, fill: col || 'var(--ink)' }); }); return s + '</g>'; }
   const link = (a, b, da, db) => line([[a.x + da * a.s, a.y + 14], [b.x - db * b.s, b.y + 14]], { c: 'var(--ink)', w: 1.8, head: false, op: .7 * Math.min(a.op, b.op) });
   // PREP：結論 → 理由 → 具体例 → 結論（B-28・D-41）
-  // 結論の札：図の一番上に出したままにし、最後の動きでもう一度青い枠にして、注意の 1 文 more を足す
-  const concl = (t, end, title, line1, mx = 0, more = '', mc = C.red) => note(20, 50, 960, '結論　' + title, [line1], C.orange, t >= end ? (ap(t, end), 1) : ap(t, B(0) + 1100, 400)) + (more && t >= end ? T(mx, 105, more, { size: 17, w: 700, fill: mc, op: P(t, end, 500) }) : '');
+  // 結論の札：図の一番上に出したままにし、最後の動きでもう一度青い枠にして、注意の 1 文 more を足す。a0：最初に出す時刻（図の動きが終わってから）
+  const concl = (t, end, title, line1, mx = 0, more = '', a0 = B(0) + 1100) => note(20, 50, 960, '結論　' + title, [line1], C.orange, t >= end ? (ap(t, end), 1) : ap(t, a0, 400)) + (more && t >= end ? T(mx, 105, more, { size: 17, w: 700, fill: C.red, op: P(t, end, 500) }) : '');
   const reason = (t, title, line1) => note(20, 122, 960, '理由　' + title, [line1], C.teal, ap(t, B(1) + 1100, 400));
   // 点数表から 2 つの係へ：返品係へは床の線、配送係へは返品係の上をこえる線。封筒も同じ道を通る
-  const over = (b, k) => line(Array.from({ length: 17 }, (_, i) => arc([b.x + 72, 334], [k.x - 44, 340], 76, i / 16)), { c: 'var(--ink)', w: 1.8, head: false, op: .7 * Math.min(b.op, k.op) });
-  const OUT = [70, 262]; // 客の頼みは、いつも図の左の外から来る
-  const Y3 = 400; // 札を下に置く 3 つ並びの、物の高さ
-  const Y4 = 404, L4 = (a, b, c, d) => ({ [a]: [140, Y4, .86], [b]: [380, Y4, .86], [c]: [620, Y4, .86], [d]: [860, Y4, .86] });
-  const L3 = (a, b, c) => ({ [a]: [168, 412, .97], [b]: [500, 412, .97], [c]: [832, 412, .97] });
+  const over = (b, k) => line(Array.from({ length: 17 }, (_, i) => arc([b.x + 72, b.y - 70], [k.x - 44, k.y - 64], 76, i / 16)), { c: 'var(--ink)', w: 1.8, head: false, op: .7 * Math.min(b.op, k.op) });
+  const OUT = [70, 258]; // 客の頼みは、いつも図の左の外から来る
+  const Y3 = 366; // 札を下に置く 3 つ並びの、物の高さ
+  const Y4 = 370, L4 = (a, b, c, d) => ({ [a]: [140, Y4, .86], [b]: [380, Y4, .86], [c]: [620, Y4, .86], [d]: [860, Y4, .86] });
+  const L3 = (a, b, c) => ({ [a]: [168, 378, .97], [b]: [500, 378, .97], [c]: [832, 378, .97] });
   const N4 = [24, 264, 504, 744], N3 = [20, 352, 684]; // 下の札の左の端
   const sum1 = ([a, b]) => `${TEAMS[0]} ${a} 点・${TEAMS[1]} ${b} 点`;
 
@@ -144,7 +152,7 @@
     aim: '機械学習とは、コンピュータが、見本から分け方を自分で作ること',
     layout: L4('person', 'samples', 'head', 'truck'),
     metrics: { say: 'メールの文', ans: '係の名前' },
-    now: [[0, '結論：見本から、分け方を自分で作る', '機械学習とは、コンピュータが、見本から分け方を自分で作ることです。この回は、正解つきの見本で学ぶ形です。会社のどの仕事に向くかを言えます。'],
+    now: [[0, '結論：見本から、分け方を自分で作る', '機械学習とは、コンピュータが、見本から分け方を自分で作ることです。この回は、正解つきの見本で学ぶ形です。学び終えると、向く仕事を言えます。'],
       [B(1), '理由：言い方が多く、人は書き切れない', '靴の店のメールは「返したい」「戻したい」「合わない」と、言い方が色々です。人は「もし〜なら」の決まり（規則）を書き切れません。'],
       [B(2), '具体例：人が、見本に正解を付ける', '見本の作り方です。印の無いメールから始めます。1 通ずつに、返品係か配送係かの正解を付けると、正解つきの見本になります。'],
       [B(3), '具体例：モデルが、見本から学ぶ', '見本をモデル（答えを出す頭）に渡します。モデルは、どんな字がどの係に多いかを、見本から見つけます。'],
@@ -157,15 +165,15 @@
     callout: ['似た言葉との区別', '「AI ＝ 機械学習」ではありません。機械学習は、AI の作り方の 1 つです。正解を付けない見本から学ぶ形もあります。この回で扱うのは、正解つきの形です。'],
     changes: [['+', '見本から分け方を作る、という考え方']],
     draw: fixed((t) => { const u = at('person'), m = at('samples'), h = at('head'), k = at('truck'); if (!u || !m || !h || !k) return scene();
-      const st = t < B(2) ? 4 : Math.min(4, Math.floor((t - B(2)) / 260)), hd = [h.x, 318], by = [260, 318], out = [740, 318];
+      const st = t < B(2) ? 4 : Math.min(4, Math.floor((t - B(2)) / 260)), hd = [h.x, 284], by = [260, 284], out = [740, 284];
       let s = link(u, m, 70, 92) + link(m, h, 92, 84) + link(h, k, 84, 100) + scene({ of: { samples: { st }, head: { lit: (t >= 1550 && t < B(1)) || (t >= B(3) + 600 && t < B(4)) || (t >= B(4) + 550 && t < B(4) + 850) }, truck: { got: t >= B(4) + 1100 } } });
-      s += nm(u, '人：正解を付ける') + nm(m, st < 4 ? '来たメール' : '見本：正解つき') + nm(h, 'モデル：分ける頭') + nm(k, '配送係');
-      s += send(t, 950, 600, [m.x + 40, 318], hd, '見本', C.blue, { term: 'sample' });
-      if (t >= B(1) && t < B(2)) { const i = Math.min(2, Math.floor((t - B(1)) / 380)); s += carry([by[0], 318 - hop(t, B(1) + i * 380, 16)], ['返したい', '戻したい', '合わない'][i], C.blue); }
+      s = named(s, [u, '人：正解を付ける'], [m, st < 4 ? '来たメール' : '見本：正解つき'], [h, 'モデル：分ける頭'], [k, '配送係']);
+      s += send(t, 950, 600, [m.x + 40, 284], hd, '見本', C.blue, { term: 'sample' });
+      if (t >= B(1) && t < B(2)) { const i = Math.min(2, Math.floor((t - B(1)) / 380)); s += carry([by[0], 284 - hop(t, B(1) + i * 380, 16)], ['返したい', '戻したい', '合わない'][i], C.blue); }
       if (t >= B(2) + 260 && t < B(3)) s += say(by, `「${TEAMS[SAMPLES[st - 1][1]]}」`, C.teal); // 人が、1 通ずつ正解を言う
-      s += send(t, B(3), 550, [m.x + 40, 318], hd, '見本 4 件', C.blue, { term: 'sample' });
+      s += send(t, B(3), 550, [m.x + 40, 284], hd, '見本 4 件', C.blue, { term: 'sample' });
       if (t >= B(3) + 600 && t < B(4)) s += say(out, t < B(3) + 900 ? '「返品」→ 返品係' : '「届」→ 配送係', C.orange); // 学んだ事
-      s += send(t, B(4), 550, OUT, hd, NEW, C.blue) + send(t, B(4) + 650, 450, hd, [k.x, 318], NEW, C.green);
+      s += send(t, B(4), 550, OUT, hd, NEW, C.blue) + send(t, B(4) + 650, 450, hd, [k.x, 284], NEW, C.green);
       s += concl(t, B(5), '機械学習 ＝ コンピュータが、見本から、分け方を自分で作ること', 'この回は、正解つきの見本で学ぶ形', 480, '見本の正解が間違うと、分け方も間違う');
       s += reason(t, '言い方が多く、人は「もし〜なら」の決まり（規則）を書き切れないから', '「返したい」「戻したい」「合わない」…　同じ用でも、書き方は人によって違う');
       s += note(N4[0], 470, 472, '具体例　正解を付ける', ['人が 1 通ずつ、正しい係の印を付けておく', '印：戻る矢印は返品係、トラックは配送係'], C.teal, ap(t, B(2) + 1200, 400));
@@ -188,18 +196,18 @@
       p('<b>理由：</b>モデルは、計算で答えを出すからです。文は足せませんが、数なら足せます。写真なら点の明るさ、店の売り上げなら気温や曜日が、特徴量になります。', B(1)),
       p('<b>具体例：</b>この例の手がかりは「返品」「届」「サイズ」の 3 つの字です。「明日届く？」は 0・1・0 になります。「急いでいます」は 0・0・0 になり、急ぎだという事は消えてしまいます。', B(2)),
       p('<b>結論：</b>だから、何を数にするかで、できる事が決まります。急ぎのメールも分けたいなら、「急」の字を手がかりに足します。', B(5))],
-    callout: ['試験での問われ方', '「特徴量は、いつも人が決める」は誤りです。この例では人が選びましたが、大きなモデルでは、どこを手がかりにするかも、データから学びます。'],
+    callout: ['試験での問われ方', '「特徴量は、いつも人が決める」は誤りです。この例では人が選びました。第 1 回のレベル 4「深層学習」では、どこを手がかりにするかも、データから学びます。'],
     changes: [['+', '文を数に直す：特徴量']],
     draw: fixed((t) => { const m = at('mail'), f = at('feat'), h = at('head'); if (!m || !f || !h) return scene();
       const v3 = feat(NEW), v = t < B(1) ? v3 : t < B(3) ? null : t < B(4) ? v3.map((x, i) => (t >= B(3) + 500 + i * 220 ? x : null)) : t < B(4) + 550 ? null : [0, 0, 0];
       const n = t < B(2) ? 3 : Math.min(3, 1 + Math.floor((t - B(2)) / 350)), hl = t >= B(2) && t < B(2) + 1050 ? n - 1 : t >= B(3) + 500 && t < B(3) + 1160 ? Math.floor((t - B(3) - 500) / 220) : -1;
-      let s = link(m, f, 84, 84) + link(f, h, 84, 84) + scene({ of: { feat: { v, n, hl }, head: { lit: t >= 1750 && t < B(1) } } });
-      s += nm(m, 'メール：文') + nm(f, '手がかり：ある 1・ない 0') + nm(h, 'モデル：計算する頭');
-      const x0 = [m.x + 40, 318], xf = [f.x - 40, 318], xh = [h.x - 30, 318];
-      s += send(t, 950, 800, [f.x + 40, 318], xh, '特徴量', C.orange, { nums: v3 });
-      if (t >= B(1) && t < B(2)) { const k = P(t, B(1), 600), b = P(t, B(1) + 600, 400); s += carry([lerp(lerp(x0[0], xh[0] - 50, k), 668, b), 318], k < 1 ? '文のまま' : '文は計算できない', k < 1 ? C.blue : C.red); }
-      s += send(t, B(3), 500, x0, xf, NEW, C.blue) + (t >= B(3) + 1160 && t < B(4) ? carry([668, 318], '特徴量 0・1・0', C.orange, { nums: v3 }) : '');
-      s += send(t, B(4), 550, x0, xf, '急いでいます', C.blue) + (t >= B(4) + 700 ? carry([668, 318], '急ぎは伝わらない', C.red, { nums: [0, 0, 0] }) : '');
+      let s = link(m, f, 84, 84) + link(f, h, 84, 84) + scene({ of: { truck: { got: true }, feat: { v, n, hl }, head: { lit: t >= 1750 && t < B(1) } } });
+      s = named(s, [m, 'メール：文'], [f, '手がかり：ある 1・ない 0'], [h, 'モデル：計算する頭']);
+      const x0 = [m.x + 40, 284], xf = [f.x - 40, 284], xh = [h.x - 30, 284];
+      s += send(t, 950, 800, [f.x + 40, 284], xh, '特徴量', C.orange, { nums: v3 });
+      if (t >= B(1) && t < B(2)) { const k = P(t, B(1), 600), b = P(t, B(1) + 600, 400); s += carry([lerp(lerp(x0[0], xh[0] - 50, k), 668, b), 284], k < 1 ? '文のまま' : '文は計算できない', k < 1 ? C.blue : C.red); }
+      s += send(t, B(3), 500, x0, xf, NEW, C.blue) + (t >= B(3) + 1160 && t < B(4) ? carry([668, 284], '特徴量 0・1・0', C.orange, { nums: v3 }) : '');
+      s += send(t, B(4), 550, x0, xf, '急いでいます', C.blue) + (t >= B(4) + 700 ? carry([668, 284], '急ぎは伝わらない', C.red, { nums: [0, 0, 0] }) : '');
       s += concl(t, B(5), '特徴量 ＝ 判断の手がかりを、数で表した物', 'モデルが受け取るのは、文ではなく数', 480, '答えに要る手がかりが、数に入っているかを見る');
       s += reason(t, 'モデルは、計算で答えを出すから', '文のままでは足し算ができない。数に直せば、計算できる');
       s += note(N3[1], 474, 296, '具体例　手がかりを選ぶ', ['「返品」「届」「サイズ」', 'あれば 1、無ければ 0'], C.orange, ap(t, B(2) + 1200, 400));
@@ -228,11 +236,11 @@
     draw: fixed((t) => { const m = at('samples'), b = at('table'), h = at('head'); if (!m || !b || !h) return scene();
       const tb = t < 1650 ? T0 : t < B(2) ? T1 : t < B(2) + 700 ? T0 : t < B(3) + 700 ? train(step1) : t < B(4) + 450 ? train(step2) : t < B(4) + 1050 ? train(step3) : T1;
       const hl = t >= B(1) && t < B(2) ? 1 : t >= B(2) + 700 && t < B(3) ? 0 : t >= B(3) + 700 && t < B(4) ? 1 : t >= B(4) + 450 && t < B(4) + 1050 ? 2 : t >= B(4) + 1050 && t < B(5) ? 1 : -1;
-      let s = link(m, b, 92, 100) + link(b, h, 100, 84) + scene({ of: { table: { t: tb, hl }, head: { lit: t >= B(1) + 700 && t < B(2) } } });
-      s += nm(m, '見本：正解つき') + nm(b, '点数表：中の数') + nm(h, 'モデル：表で決める');
-      const a = [m.x + 50, 318], z = [b.x - 60, 318];
+      let s = link(m, b, 92, 100) + link(b, h, 100, 84) + scene({ of: { feat: { v: [0, 0, 0] }, table: { t: tb, hl }, head: { lit: t >= B(1) + 700 && t < B(2) } } });
+      s = named(s, [m, '見本：正解つき'], [b, '点数表：中の数'], [h, 'モデル：表で決める']);
+      const a = [m.x + 50, 284], z = [b.x - 60, 284];
       s += send(t, 950, 700, a, z, '見本 4 件', C.blue, { term: 'sample' });
-      if (t >= B(1) && t < B(2)) s += carry([lerp(b.x + 60, 668, P(t, B(1), 700)), 318], '「届」は配送係に多い', C.orange, { nums: T1[1], term: 'table' });
+      if (t >= B(1) && t < B(2)) s += carry([lerp(b.x + 60, 668, P(t, B(1), 700)), 284], '「届」は配送係に多い', C.orange, { nums: T1[1], term: 'table' });
       s += send(t, B(2), 700, a, z, SAMPLES[0][0], C.blue, { term: 'sample' }) + send(t, B(3), 700, a, z, SAMPLES[1][0], C.blue, { term: 'sample' });
       s += send(t, B(4), 450, a, z, SAMPLES[2][0], C.blue, { term: 'sample' }) + send(t, B(4) + 600, 450, a, z, SAMPLES[3][0], C.blue, { term: 'sample' });
       s += concl(t, B(5), '学習 ＝ 見本を使って、モデルの中の数を決めること', 'この例の数は、手がかりごとの点数（左が返品係、右が配送係）', 560, '分け方を変えたい時は、見本を直す');
@@ -247,13 +255,13 @@
     layout: L4('mail', 'table', 'desk', 'truck'),
     metrics: { say: 'メールの文', ans: '係の名前' },
     now: [[0, '結論：学習したモデルで、答えを出す', '推論とは、学習したモデルに新しい物を渡し、答えを出させることです。毎日の仕事で使うのは、こちらです。'],
-      [B(1), '理由：分けて呼ぶのは、時も費用も違うから', '学習は時々まとめて、推論はメールのたびに行います。する時も費用も違うので、会社の見積もりでも、2 つを分けて数えます。'],
+      [B(1), '理由：分けて呼ぶのは、時も費用も違うから', '学習は時々、見本を全部使うので、費用がまとめてかかります。推論はメールのたびで、1 通ごとに少しです。見積もりでは、費用を分けて数えます。'],
       [B(2), '具体例：「明日届く？」を数に直す', '新しいメールが来ました。学習の時と同じ 3 つの手がかりで、0・1・0 に直します。'],
       [B(3), '具体例：点を足して、大きい係を選ぶ', `「届」の行の点は、${sum1(score(T1, NEW))}です。大きい配送係が答えです。同じ点なら決められないので、人が見ます。`],
       [B(4), '具体例：何通使っても、表は変わらない', '続けて 100 通を、2 つの係に振り分けました。でも、点数表は同じです。この AI は、使うだけでは賢くなりません。'],
       [B(5), '結論：だから、賢くするには学習し直す', '推論は、学習したモデルで答えを出すことです。だから、答えを良くしたい時は、見本を足して、もう一度学習します。']],
     paras: [p('<b>結論：</b><b>推論</b>とは、学習したモデルに新しい物を渡し、答えを出させることです。文を書く AI が返事を作るのも、推論と呼びます。', 0),
-      p('<b>理由：</b>学習と推論を分けて呼ぶのは、する時も費用も違うからです。学習は時々まとめて行い、推論はメールが来るたびに行います。会社の見積もりでも、2 つを分けて数えます。', B(1)),
+      p('<b>理由：</b>学習と推論を分けて呼ぶのは、する時も費用も違うからです。学習は時々行い、見本を全部使って何度も計算するので、費用がまとめてかかります。推論はメールが来るたびに行い、1 通ごとに少しずつかかります。だから、使う数が増えると、推論の費用の合計が増えます。会社の見積もりでも、2 つを分けて数えます。', B(1)),
       p(`<b>具体例：</b>「明日届く？」は 0・1・0 です。1 が付いた「届」の行を足すと、${sum1(score(T1, NEW))}。大きい配送係が答えです。2 つの係が同じ点なら、この AI は決められないので、人が見て決めます。100 通を振り分けても、表の数は変わりません。`, B(2)),
       p('<b>結論：</b>だから、答えを良くしたい時は、見本を足して学習し直します。使った記録を見本にするには、人が正解を付ける仕事が要ります。', B(5))],
     callout: ['試験での問われ方', '「AI は、使うだけで必ず賢くなる」は誤りです。使った記録に正解を付けて見本にし、もう一度学習して初めて、中の数が変わります。'],
@@ -263,17 +271,17 @@
       const hl = (t >= 1320 && t < B(1)) || (t >= B(1) + 700 && t < B(2)) || (t >= B(3) + 300 && t < B(4)) ? 1 : go >= 220 && go < 360 ? (no ? 0 : 1) : -1;
       const tb = t >= B(1) && t < B(1) + 380 ? (t < B(1) + 200 ? T0 : train(step2)) : T1;
       let s = link(m, b, 84, 100) + link(b, d, 100, 92) + over(b, k) + scene({ of: { table: { t: tb, hl }, truck: { got: (t >= 1930 && t < B(1)) || t >= B(3) + 1150 }, desk: { got: t >= B(4) + 1200 } } });
-      s += nm(m, 'メール：新しい文') + nm(b, 'モデルの中の点数表') + nm(d, '返品係') + nm(k, '配送係');
-      const a = [m.x + 40, 318], z = [260, 318], w = [500, 318], kx = [k.x, 318];
+      s = named(s, [m, 'メール：新しい文'], [b, 'モデルの中の点数表'], [d, '返品係'], [k, '配送係']);
+      const a = [m.x + 40, 284], z = [260, 284], w = [500, 284], kx = [k.x, 284];
       s += send(t, 900, 420, a, w, NEW, C.blue) + send(t, 1450, 480, w, kx, '答え：配送係', C.green, { h: 40, term: 'output' });
-      if (t >= B(1) && t < B(2)) s += (t < B(1) + 550 ? say(w, '学習：時々まとめて', C.orange) : send(t, B(1) + 550, 300, a, [w[0] - 90, 318], '1 通目', C.blue) + send(t, B(1) + 850, 300, a, [w[0] - 90, 318], '2 通目', C.blue) + (t >= B(1) + 1150 ? say(w, '推論：メールのたび', C.orange) : ''));
-      if (t >= B(2) && t < B(3) + 300) { const c = P(t, B(2), 500); s += c < 1 ? carry(arc(a, z, 0, c), NEW, C.blue) : carry(arc(z, [b.x - 40, 318], 0, P(t, B(3), 300)), '0・1・0', C.orange, { nums: feat(NEW) }); }
-      if (t >= B(3) + 400 && t < B(4)) s += tagS(d.x, 272, `${score(T1, NEW)[0]} 点`, { dot: C.gray, size: 17 });
-      if (t >= B(3) + 550 && t < B(4)) s += tagS(k.x, 272, `${score(T1, NEW)[1]} 点：大きい`, { dot: C.green, size: 17 });
-      s += send(t, B(3) + 700, 450, [w[0], 346], [k.x - 20, 346], NEW, C.green, { h: 40 });
-      if (t >= B(4) && t < B(5)) s += (go >= 0 ? carry(go < 280 ? arc(a, w, 0, P(go, 0, 220)) : arc(w, no ? [d.x, 318] : kx, no ? 0 : 40, P(go, 280, 300)), ['1 通目', '100 通目'][no], go < 280 ? C.blue : C.green) : '') + (t >= B(4) + 1200 ? say(w, '表は同じまま', C.orange) : '');
+      if (t >= B(1) && t < B(2)) s += (t < B(1) + 550 ? say(w, '学習：時々まとめて', C.orange) : send(t, B(1) + 550, 300, a, [w[0] - 90, 284], '1 通目', C.blue) + send(t, B(1) + 850, 300, a, [w[0] - 90, 284], '2 通目', C.blue) + (t >= B(1) + 1150 ? say(w, '推論：メールのたび', C.orange) : ''));
+      if (t >= B(2) && t < B(3) + 300) { const c = P(t, B(2), 500); s += c < 1 ? carry(arc(a, z, 0, c), NEW, C.blue) : carry(arc(z, [b.x - 40, 284], 0, P(t, B(3), 300)), '0・1・0', C.orange, { nums: feat(NEW) }); }
+      if (t >= B(3) + 400 && t < B(4)) s += tagS(d.x, 238, `${score(T1, NEW)[0]} 点`, { dot: C.gray, size: 17 });
+      if (t >= B(3) + 550 && t < B(4)) s += tagS(k.x, 238, `${score(T1, NEW)[1]} 点：大きい`, { dot: C.green, size: 17 });
+      s += send(t, B(3) + 700, 450, [w[0], 312], [k.x - 20, 312], NEW, C.green, { h: 40 });
+      if (t >= B(4) && t < B(5)) s += (go >= 0 ? carry(go < 280 ? arc(a, w, 0, P(go, 0, 220)) : arc(w, no ? [d.x, 284] : kx, no ? 0 : 40, P(go, 280, 300)), ['1 通目', '100 通目'][no], go < 280 ? C.blue : C.green) : '') + (t >= B(4) + 1200 ? say(w, '表は同じまま', C.orange) : '');
       s += concl(t, B(5), '推論 ＝ 学習したモデルに、新しい物の答えを出させること', '学習：数を決める　／　推論：数を使う', 480, '良くしたい時は、見本を足して学習し直す');
-      s += reason(t, '分けて呼ぶのは、する時も費用も違うから', '学習は、時々まとめて行う。推論は、メールが 1 通来るたびに行う');
+      s += reason(t, '分けて呼ぶのは、する時も費用も違うから', '学習は時々、見本を全部使うので、まとめてかかる。推論はメールのたびに、1 通ごとに少しかかる');
       s += note(N4[0], 470, 232, '具体例　数に直す', ['「届」だけがある', '→ 0・1・0'], C.blue, ap(t, B(2) + 1150, 400));
       s += note(N4[2], 470, 472, '具体例　点を足して、大きい係を選ぶ', [`返品係 ${score(T1, NEW)[0]} 点　／　配送係 ${score(T1, NEW)[1]} 点`, '→ 大きい配送係が答え。同じ点なら決められず、人が見る'], C.green, ap(t, B(3) + 1250, 400));
       s += note(N4[1], 470, 232, '具体例　100 通の後', ['点数表は、同じまま', '分け方も、同じまま'], C.orange, ap(t, B(4) + 1300, 400));
@@ -287,7 +295,7 @@
     metrics: { say: 'メール・注文', ans: '係の名前・送料' },
     now: [[0, '結論：書き切れるなら規則、無理なら機械学習', '決まりを書き切れる仕事は規則、言い方が多くて書き切れない仕事は機械学習で分けます。'],
       [B(1), '理由：規則は、書いた事だけを行うから', '規則は、人が書いた「もし〜なら」です。書いた通りに必ず動きます。その代わり、書いていない事はできません。'],
-      [B(2), '具体例：書いていない言い方は、拾えない', '規則は「返品」の字だけを見ます。「サイズを替えたい」には、その字がありません。どの係にも送れませんでした。'],
+      [B(2), '具体例：書いていない言い方は、拾えない', '係を決める規則は「返品」の字だけを見ます。「サイズを替えたい」には、その字が無く、どの係にも送れませんでした。'],
       [B(3), '具体例：見本から学ぶと、拾える', '見本に「サイズが小さい」がありました。モデルは「サイズ」の点から、返品係を選びます。人は規則を書き足していません。'],
       [B(4), '具体例：書き切れる決まりは、規則で足りる', '「1 万円以上は送料 0 円」は、決まりが 1 つです。規則なら間違えず、なぜそうなったかも、すぐ言えます。'],
       [B(5), '結論：だから、先に書き切れるかを聞く', '書き切れるなら規則、書き切れないなら機械学習です。だから、相談を受けたら、まず「決まりを全部書けますか」と聞きます。']],
@@ -298,16 +306,18 @@
     callout: ['試験での問われ方', '「機械学習は、いつも規則より優れている」は誤りです。決まりを書き切れるなら、規則で足ります。1 つの仕事の中で、金額は規則、文の振り分けは機械学習、と分けても使えます。'],
     changes: [['+', '規則と機械学習の選び方']],
     draw: fixed((t) => { const r = at('rule'), m = at('mail'), h = at('head'); if (!r || !m || !h) return scene();
-      const fee = t >= B(4);
-      let s = link(r, m, 92, 84) + link(m, h, 84, 84) + scene({ of: { rule: { fee }, head: { lit: t >= B(3) + 600 && t < B(4) } } });
-      s += nm(r, '規則：人が書く') + nm(m, 'メール：来た文') + nm(h, 'モデル：見本から学ぶ');
-      const lx = [334, 318], rx = [668, 318], ma = [m.x - 40, 318], mb = [m.x + 40, 318];
-      s += send(t, 900, 480, ma, [r.x + 60, 318], '送料の決まり', C.teal, { term: 'rule' }) + send(t, 1450, 480, mb, [h.x - 60, 318], '色々な言い方', C.orange);
-      if (t >= B(1) && t < B(2)) { const k = P(t, B(1), 550), q = P(t, B(1) + 600, 400); s += carry(k < 1 ? arc(ma, [r.x + 40, 318], 0, k) : arc([r.x + 40, 318], lx, 0, q), k < 1 ? '返品したい' : '返品係へ', k < 1 ? C.blue : C.green, { term: k < 1 ? 'mail' : 'output' }); }
-      if (t >= B(2) && t < B(4)) { const k = P(t, B(2), 550), q = P(t, B(2) + 600, 400); s += carry(k < 1 ? arc(ma, [r.x + 40, 318], 0, k) : arc([r.x + 40, 318], lx, 0, q), k < 1 ? SIZE : '送り先が無い', k < 1 ? C.blue : C.red, { term: k < 1 ? 'mail' : 'output' }); }
-      if (t >= B(3) && t < B(4)) { const k = P(t, B(3), 550), q = P(t, B(3) + 600, 400); s += carry(k < 1 ? arc(mb, [h.x - 40, 318], 0, k) : arc([h.x - 40, 318], rx, 0, q), k < 1 ? SIZE : '返品係へ', k < 1 ? C.blue : C.green, { term: k < 1 ? 'mail' : 'output' }); }
-      if (t >= B(4) && t < B(5)) { const k = P(t, B(4), 550), q = P(t, B(4) + 600, 400); s += carry(k < 1 ? arc(ma, [r.x + 40, 318], 0, k) : arc([r.x + 40, 318], lx, 0, q), k < 1 ? '12,000 円の注文' : '送料 0 円', k < 1 ? C.blue : C.green, { term: k < 1 ? 'input' : 'output' }); }
-      s += concl(t, B(5), '書き切れる決まりは規則、言い方が多い仕事は機械学習', '規則 ＝ 人が書いた「もし〜なら〜」', 480, '先に「決まりを全部書けますか」と聞く');
+      // 1 つ渡して、答えが出て、残る。規則の板には、2 つの規則が初めから書いてある
+      const used = (a, b) => t >= a && t < b, hl = used(1250, 1650) || used(B(4) + 550, B(5)) ? 'fee' : used(B(1) + 550, B(2)) ? 'ret' : '';
+      let s = link(r, m, 92, 84) + link(m, h, 84, 84) + scene({ of: { desk: { got: true }, truck: { got: true }, mail: { slip: clamp((t - 100) / 500) }, rule: { hl }, head: { lit: used(1980, B(1)) || used(B(3) + 600, B(4)) } } });
+      s = named(s, [r, '規則：人が書く'], [m, 'メール・注文：来た物'], [h, 'モデル：見本から学ぶ']);
+      const lx = [334, 284], rx = [668, 284], ma = [m.x - 40, 284], mb = [m.x + 40, 284], ri = [r.x + 40, 284], hi = [h.x - 40, 284];
+      // a から：物が中へ入り（di ミリ秒）、答えが出て（dn ミリ秒）、end まで残る
+      const ask = (a, end, from, box, out, w, ans, o, oa, ca = C.green, di = 550, dn = 400) => { if (t < a || t >= end) return ''; const k = P(t, a, di); return k < 1 ? carry(arc(from, box, 0, k), w, C.blue, o) : t < a + di + 50 ? '' : carry(arc(box, out, 0, P(t, a + di + 50, dn)), ans, ca, oa); };
+      const ORDER = { term: 'input', kind: 'order' }, PRICE = { term: 'output', kind: 'price' }, OUT_M = { term: 'output' };
+      s += ask(900, B(1), ma, ri, lx, '12,000 円の注文', '送料 0 円', ORDER, PRICE, C.green, 350, 300) + ask(1650, B(1), mb, hi, rx, SIZE, '返品係へ', {}, OUT_M, C.green, 330, 270);
+      s += ask(B(1), B(2), ma, ri, lx, '返品したい', '返品係へ', {}, OUT_M) + ask(B(2), B(4), ma, ri, lx, SIZE, '送り先が無い', {}, OUT_M, C.red);
+      s += ask(B(3), B(4), mb, hi, rx, SIZE, '返品係へ', {}, OUT_M) + ask(B(4), B(5), ma, ri, lx, '12,000 円の注文', '送料 0 円', ORDER, PRICE);
+      s += concl(t, B(5), '書き切れる決まりは規則、言い方が多い仕事は機械学習', '規則 ＝ 人が書いた「もし〜なら〜」', 480, '先に「決まりを全部書けますか」と聞く', B(0) + 1400);
       s += reason(t, '規則は、書いた事だけを確かに行うから', '書いた通りに必ず動く。その代わり、書いていない言い方には、何もできない');
       s += note(N3[0], 474, 296, '具体例　規則で分ける', ['「サイズを替えたい」は', ['書いていないので拾えない', C.red]], C.teal, ap(t, B(2) + 1150, 400));
       s += note(N3[1], 474, 296, '具体例　12,000 円の注文', ['「1 万円以上は送料 0 円」', ['→ 規則 1 つで足りる', C.green]], C.blue, ap(t, B(4) + 1150, 400));
@@ -334,17 +344,17 @@
     changes: [['+', '間違いの出方と、人が戻す道']],
     draw: fixed((t) => { const m = at('mail'), b = at('table'), d = at('desk'), k = at('truck'); if (!m || !b || !d || !k) return scene();
       const hl = t >= B(1) && t < B(2) ? [0, 2, 1][Math.min(2, Math.floor((t - B(1)) / 300))] : t >= B(3) + 300 && t < B(3) + 500 ? 0 : t >= B(3) + 500 && t < B(4) ? 1 : -1;
-      let s = link(m, b, 84, 100) + link(b, d, 100, 92) + over(b, k) + scene({ of: { table: { hl }, truck: { got: (t >= 1800 && t < B(1)) || (t >= B(3) + 1150 && t < B(4)) }, desk: { got: t >= B(4) + 1100 } } });
-      s += nm(m, 'メール：来た文') + nm(b, '点数表：見本 4 件分') + nm(d, '返品係') + nm(k, '配送係');
-      const a = [m.x + 40, 318], z = [260, 318], w = [500, 318], kx = [k.x - 20, 318];
-      s += send(t, 900, 420, a, w, '見本に無い書き方', C.blue) + send(t, 1320, 480, w, kx, '見本に無い書き方', C.blue, { h: 40 }) + (t >= 1850 && t < B(1) ? tagS(k.x, 272, '間違い：返品の話', { dot: C.red, size: 17 }) : '');
+      let s = link(m, b, 84, 100) + link(b, d, 100, 92) + over(b, k) + scene({ of: { mail: { slip: SCN.from.rule ? 1 - clamp(t / 400) : 0 }, table: { hl }, truck: { got: (t >= 1800 && t < B(1)) || (t >= B(3) + 1150 && t < B(4)) }, desk: { got: t >= B(4) + 1100 } } });
+      s = named(s, [m, 'メール：来た文'], [b, '点数表：見本 4 件分'], [d, '返品係'], [k, '配送係']);
+      const a = [m.x + 40, 284], z = [260, 284], w = [500, 284], kx = [k.x - 20, 284];
+      s += send(t, 900, 420, a, w, '見本に無い書き方', C.blue) + send(t, 1320, 480, w, kx, '見本に無い書き方', C.blue, { h: 40 }) + (t >= 1850 && t < B(1) ? tagS(k.x, 238, '間違い：返品の話', { dot: C.red, size: 17 }) : '');
       if (t >= B(1) && t < B(2)) s += say(w, t < B(1) + 600 ? '字の点だけを見る' : '「届」は配送係だけ', C.orange, P(t, B(1), 200));
-      if (t >= B(2) && t < B(3) + 300) { const c = P(t, B(2), 600); s += c < 1 ? carry([lerp(110, 240, c), 324], HARD, C.blue) : carry(arc(z, [b.x - 40, 318], 0, P(t, B(3), 300)), '1・1・0', C.orange, { nums: feat(HARD) }); }
-      if (t >= B(3) + 400 && t < B(4)) s += tagS(d.x, 272, `${sc6[0]} 点`, { dot: C.gray, size: 17 });
-      if (t >= B(3) + 600 && t < B(4)) s += tagS(k.x, 272, t < B(3) + 1150 ? `${sc6[1]} 点：大きい` : `${sc6[1]} 点 → 間違い`, { dot: t < B(3) + 1150 ? C.gray : C.red, size: 17 });
-      s += send(t, B(3) + 700, 450, [w[0], 346], [k.x - 20, 346], HARD, C.blue, { h: 40 });
-      if (t >= B(4) && t < B(4) + 400) s += carry([k.x - 20, 318], '係の人「これは返品」', C.teal);
-      s += send(t, B(4) + 400, 700, [k.x - 20, 318], [d.x, 318], '正しくは、返品係', C.teal, { h: 30 });
+      if (t >= B(2) && t < B(3) + 300) { const c = P(t, B(2), 600); s += c < 1 ? carry([lerp(110, 240, c), 290], HARD, C.blue) : carry(arc(z, [b.x - 40, 284], 0, P(t, B(3), 300)), '1・1・0', C.orange, { nums: feat(HARD) }); }
+      if (t >= B(3) + 400 && t < B(4)) s += tagS(d.x, 238, `${sc6[0]} 点`, { dot: C.gray, size: 17 });
+      if (t >= B(3) + 600 && t < B(4)) s += tagS(k.x, 238, t < B(3) + 1150 ? `${sc6[1]} 点：大きい` : `${sc6[1]} 点 → 間違い`, { dot: t < B(3) + 1150 ? C.gray : C.red, size: 17 });
+      s += send(t, B(3) + 700, 450, [w[0], 312], [k.x - 20, 312], HARD, C.blue, { h: 40 });
+      if (t >= B(4) && t < B(4) + 400) s += carry([k.x - 20, 284], '係の人「これは返品」', C.teal);
+      s += send(t, B(4) + 400, 700, [k.x - 20, 284], [d.x, 284], '正しくは、返品係', C.teal, { h: 30 });
       s += concl(t, B(5), '機械学習は、見本に無い書き方で、間違えることがある', 'どこで間違えるかを、先に知っておく', 480, '始める前に、間違いを戻す道を作る');
       s += reason(t, '「届」と書いた返品の見本が、1 件も無かったから', 'モデルは文の意味でなく、字の点だけを見る。「届」の点は、配送係だけに付いている');
       s += note(N4[0], 470, 232, '具体例　来たメール', ['「届いた靴を', '返品したい」1・1・0'], C.blue, ap(t, B(2) + 1150, 400));
@@ -361,33 +371,35 @@
     now: [[0, '結論：前にできた事も、確かめ直す試験', '回帰試験とは、直した後に、前にできた事も全部確かめ直すことです。1 つ直って、別の所が壊れるのを見つけます。'],
       [B(1), '理由：同じ点を、ほかの答えも使うから', '「届」の点は、「明日届く？」にも「届いた靴を返品」にも使います。片方のために点を変えると、もう片方の答えも変わることがあります。'],
       [B(2), '具体例：見本を 3 件足すと、直る', `無かったのは、「届」と書いた返品の見本です。${ADD_R.length} 件足して学習し直し、間違えた 1 通だけを試すと、直っていました。`],
-      [B(3), '具体例：全部試すと、1 通が壊れていた', `ところが「明日届く？」が、返品係に変わっていました。正しい数は ${hits(T1)} 通のまま。数だけ見ると、気づきません。`],
-      [B(4), '具体例：配送の見本も足すと、全部通る', `「届く日を知りたい」のような配送係の見本も ${ADD_D.length} 件足しました。全部試すと、今度は ${hits(T3)} 通とも正しい答えです。`],
+      [B(3), '具体例：全部試すと、1 通が壊れていた', `「届」が${sum1(T2[1])}になり、「明日届く？」が返品係に変わりました。正しい数は ${hits(T1)} 通のままで、数だけでは気づきません。`],
+      [B(4), '具体例：配送の見本も足すと、全部通る', `配送係の見本も ${ADD_D.length} 件足すと、「届」は ${T3[1][0]} 点対 ${T3[1][1]} 点で、配送係に戻りました。全部試すと、${hits(T3)} 通とも正しい答えです。`],
       [B(5), '結論：だから、直したら毎回、全部試す', '回帰試験は、前にできた事も全部確かめ直すことです。だから、同じ問いを残しておき、直すたびに全部試してから使います。']],
     paras: [p('<b>結論：</b><b>回帰試験</b>とは、直した後に、前にできた事も全部確かめ直すことです。直した所だけを見て終わりにしません。', 0),
       p('<b>理由：</b>同じ点を、ほかの答えも使っているからです。「届」の点を返品係に足すと、「明日届く？」の答えも変わることがあります。', B(1)),
-      p(`<b>具体例：</b>「届いたので返品したい」のような、「届」と書いた返品の見本を ${ADD_R.length} 件足すと、「届いた靴を返品したい」は直りました。でも「明日届く？」が返品係に変わりました。前も今も ${hits(T1)} / ${TESTS.length} で、数だけでは気づけません。配送係の見本を ${ADD_D.length} 件足すと、${hits(T3)} / ${TESTS.length} になりました。確かめる問いは、見本には入れません。入れると、覚えただけかもしれないからです。`, B(2)),
+      p(`<b>具体例：</b>「届いたので返品したい」のような、「届」と書いた返品の見本を ${ADD_R.length} 件足すと、「届いた靴を返品したい」は直りました。でも「届」の点が、${sum1(T2[1])}になり、「明日届く？」が返品係に変わりました。前も今も ${hits(T1)} / ${TESTS.length} で、数だけでは気づけません。配送係の見本を ${ADD_D.length} 件足すと、「届」は${sum1(T3[1])}になり、${hits(T3)} / ${TESTS.length} になりました。確かめる問いは、見本には入れません。入れると、覚えただけかもしれないからです。`, B(2)),
       p('<b>結論：</b>だから、確かめる問いを残しておき、直すたびに全部試します。この例は 4 つですが、実際の仕事では足りません。よくある頼みと、前に間違えた頼みを、もっと多く用意します。産業技術総合研究所の指針（機械学習品質マネジメントガイドライン 第 4 版。2023 年 12 月に出て、2024 年 4 月に 4.2.0 版へ直った物）も、高い品質が要る仕事では、学習を足した時に、作った時の試験のデータで、悪くなっていないかを確かめるよう書いています。', B(5))],
     callout: ['似た言葉との区別', '「回帰分析」は、数を当てる計算で、別の物です。回帰試験の「回帰」は、前にできた事が、できなくなることを言います。リグレッションテストとも呼びます。'],
     changes: [['+', '直すたびに全部試す：回帰試験']],
     draw: fixed((t) => { const m = at('samples'), b = at('table'), q = at('sheet'); if (!m || !b || !q) return scene();
-      const two = t >= B(2) + 600, thr = t >= B(4) + 500, tb = t >= B(4) + 700 ? T3 : thr || t >= B(2) + 800 ? T2 : T1, list = thr ? [...SAMPLES, ...ADD_R, ...ADD_D] : two ? [...SAMPLES, ...ADD_R] : SAMPLES;
+      // 直すたびに同じ順：見本を足す → 前の○×を消す → 0.3 秒おいて点が変わる → 試す。結論では、足して直した後に 4 つとも試し直す所を見せる
+      const first = t < B(1), two = first ? t >= 1320 : t >= B(2) + 520, thr = t >= B(4) + 420, tb = thr && t >= B(4) + 860 ? T3 : (first ? t >= 1780 : t >= B(2) + 980) ? T2 : T1, list = thr ? [...SAMPLES, ...ADD_R, ...ADD_D] : two ? [...SAMPLES, ...ADD_R] : SAMPLES;
       const rows = (a, from, to, d = 160) => { const n = Math.floor((t - a) / d); return to.map((v, i) => (i < n ? v : from[i])); };
-      const r = t < B(1) ? (t < 1000 ? [] : rows(1000, [], R1)) : t < B(2) + 800 ? R1 : t < B(2) + 1000 ? [] : t < B(3) + 200 ? [null, null, null, R2[3]] : t < B(4) + 700 ? rows(B(3) + 200, [null, null, null, R2[3]], R2) : t < B(4) + 900 ? [] : rows(B(4) + 900, [], R3, 100); // 学習し直したら、前の○×は消える
-      const hl = t >= B(1) && t < B(2) ? (t < B(1) + 500 ? [] : t < B(1) + 850 ? [0] : [0, 3]) : t >= B(2) + 1000 && t < B(3) ? [3] : t >= B(3) + 360 && t < B(4) + 700 ? [0] : [];
-      let s = link(m, b, 96, 100) + link(b, q, 100, 116) + scene({ of: { samples: { list, st: 99 }, table: { t: tb, hl: t >= B(1) && t < B(5) ? 1 : -1 }, sheet: { r, hl } } });
-      s += nm(m, `見本：${list.length} 件`) + nm(b, '点数表：中の数') + nm(q, '確かめる問い 4 つ');
-      const o = [44, 324], z = [m.x + 60, 324], n = r.filter((x) => x === true).length;
-      s += send(t, B(2), 600, o, z, `返品の見本 ${ADD_R.length} 件`, C.blue, { term: 'sample' }) + send(t, B(4), 500, o, z, `配送の見本 ${ADD_D.length} 件`, C.blue, { term: 'sample' });
-      if (t >= B(1) + 1100 && t < B(2)) s += say([650, 318], 'どちらも「届」', C.orange);
-      if (t >= B(2) + 1100 && t < B(3)) s += say([650, 318], '1 通だけ：直った', C.green);
-      if (t >= B(3) + 900 && t < B(4)) s += say([650, 318], `正しいのは ${n} / ${TESTS.length}`, C.red);
-      if (t >= B(4) + 1350) s += say([650, 318], `全部試す：${n} / ${TESTS.length}`, C.green);
-      s += concl(t, B(5), '回帰試験 ＝ 直した後に、前にできた事も全部確かめ直すこと', '1 つ直って、別の所が壊れるのを見つける', 480, '直すたびに、同じ問いを全部試す');
+      const r = first ? (t < 1480 ? R1 : rows(1850, [], R2, 110)) : t < B(2) + 680 ? R1 : t < B(2) + 1200 ? [] : t < B(3) + 200 ? [null, null, null, R2[3]] : t < B(4) + 560 ? rows(B(3) + 200, [null, null, null, R2[3]], R2) : rows(B(4) + 1000, [], R3, 100); // 学習し直す前に、前の○×は消える
+      const hl = t >= B(1) && t < B(2) ? (t < B(1) + 500 ? [] : t < B(1) + 850 ? [0] : [0, 3]) : t >= B(2) + 1200 && t < B(3) ? [3] : t >= B(3) + 360 && t < B(4) + 560 ? [0] : [];
+      let s = link(m, b, 96, 100) + link(b, q, 100, 116) + scene({ of: { desk: { got: true }, samples: { list, st: 99 }, table: { t: tb, hl: t >= B(1) && t < B(5) ? 1 : -1 }, sheet: { r, hl } } });
+      s = named(s, [m, `見本：${list.length} 件`], [b, '点数表：中の数'], [q, '確かめる問い 4 つ']);
+      const o = [44, 290], z = [m.x + 60, 290], n = r.filter((x) => x === true).length;
+      s += send(t, 900, 400, o, z, '見本を足す', C.blue, { term: 'sample' }) + (first && t >= 1850 ? say([650, 284], '全部、試し直す', C.green) : '') + (t >= B(1) && t < B(1) + 450 ? say([320, 284], '直す前に戻す', C.gray) : '');
+      s += send(t, B(2), 500, o, z, `返品の見本 ${ADD_R.length} 件`, C.blue, { term: 'sample' }) + send(t, B(4), 400, o, z, `配送の見本 ${ADD_D.length} 件`, C.blue, { term: 'sample' });
+      if (t >= B(1) + 1100 && t < B(2)) s += say([650, 284], 'どちらも「届」', C.orange);
+      if (t >= B(2) + 1280 && t < B(3)) s += say([650, 284], '1 通だけ：直った', C.green);
+      if (t >= B(3) + 900 && t < B(4)) s += say([650, 284], `正しいのは ${n} / ${TESTS.length}`, C.red);
+      if (t >= B(4) + 1410) s += say([650, 284], `全部試す：${n} / ${TESTS.length}`, C.green);
+      s += concl(t, B(5), '回帰試験 ＝ 直した後に、前にできた事も全部確かめ直すこと', '1 つ直って、別の所が壊れるのを見つける', 480, '直すたびに、同じ問いを全部試す', B(0) + 1400);
       s += reason(t, '同じ点を、ほかの答えも使っているから', '「届」の点を変えると、「明日届く？」と「届いた靴を返品」の、両方の答えが変わることがある');
-      s += note(N3[0], 460, 296, '具体例　見本を足す', [`「届」と書いた返品 ${ADD_R.length} 件`, '→「届いた靴を返品」が直る'], C.blue, ap(t, B(2) + 1200, 400));
-      s += note(N3[1], 460, 296, '具体例　壊れた所', [['「明日届く？」が間違いに', C.red], `数は ${hits(T1)} / 4 のまま`], C.red, ap(t, B(3) + 1200, 400));
-      s += note(N3[2], 460, 296, '具体例　もう一度直す', [`配送係の見本も ${ADD_D.length} 件`, [`→ ${hits(T3)} / 4 が正しい`, C.green]], C.green, ap(t, B(4) + 1450, 300));
+      s += note(N3[0], 460, 296, '具体例　見本を足す', [`「届」と書いた返品 ${ADD_R.length} 件`, '→「届いた靴を返品」が直る'], C.blue, ap(t, B(2) + 1360, 400));
+      s += note(N3[1], 460, 296, '具体例　壊れた所', [`「届」が ${T2[1][0]} 点対 ${T2[1][1]} 点に`, ['→「明日届く？」が間違い', C.red], `数は ${hits(T1)} / 4 のまま`], C.red, ap(t, B(3) + 1200, 400));
+      s += note(N3[2], 460, 296, '具体例　もう一度直す', [`配送係の見本も ${ADD_D.length} 件`, `「届」が ${T3[1][0]} 点対 ${T3[1][1]} 点に`, [`→ ${hits(T3)} / 4 が正しい`, C.green]], C.green, ap(t, B(4) + 1450, 300));
       return s; }) };
 
   // 8：まとめ
@@ -396,7 +408,7 @@
     ['学習と推論', '学習は見本で中の数を決めること。推論はその数で答えを出すこと'],
     ['規則との違いと、間違い', '書き切れるなら規則で足りる。見本に無い書き方では、間違えることがある'],
     ['回帰試験', '直した後に、前にできた事も全部確かめ直すこと']];
-  const S_SUM = { kind: 'sum', short: 'まとめ', title: 'まとめ：見本から学ぶ仕組み、5 つの要点', cam: CAM, dur: B(4) + 1500,
+  const S_SUM = { kind: 'sum', short: 'まとめ', title: 'まとめ：見本から学ぶ仕組み、5 つの要点', cam: CAM, dur: B(4) + 1800,
     aim: '見本から学ぶ仕組みを、手がかり・学習・推論・間違い・試験で言える',
     layout: { samples: [130, 440, .8], feat: [348, 440, .84], table: [572, 440, .88], sheet: [836, 440, .88] },
     metrics: { say: 'メールの文', ans: '係の名前' },
@@ -412,17 +424,18 @@
     changes: [['+', '見本から学ぶ仕組みを、5 つの要点で説明できる']],
     draw: fixed((t) => { const m = at('samples'), f = at('feat'), b = at('table'), q = at('sheet'); if (!m || !f || !b || !q) return scene();
       const st = t < B(1) ? Math.max(0, Math.min(4, Math.floor((t - 900) / 260))) : 4, v = t < B(1) ? null : feat(NEW).map((x, i) => (t >= B(1) + 200 + i * 250 ? x : null));
-      const added = t >= B(4) + 450, fixedUp = t >= B(4) + 650; // 要点 5：見本を足す → 学習し直す → 4 つとも試す、の順
+      const added = t >= B(4) + 400, wiped = t >= B(4) + 520, fixedUp = t >= B(4) + 820; // 要点 5：見本を足す → 前の○×を消す → 学習し直す → 4 つとも試す、の順
       const tb = fixedUp ? T3 : t < B(2) ? T0 : [T0, train(step1), train(step2), train(step3), T1][Math.min(4, Math.floor((t - B(2)) / 170))];
-      const r = t < B(3) ? [] : t < B(4) ? [true, true, true, t >= B(3) + 500 ? false : null] : !fixedUp ? R1 : R3.map((x, i) => (t >= B(4) + 800 + i * 90 ? x : null));
-      let s = link(m, f, 92, 84) + link(f, b, 84, 100) + link(b, q, 100, 112) + scene({ of: { samples: added ? { list: [...SAMPLES, ...ADD_R, ...ADD_D], st: 99 } : { st }, feat: { v }, table: { t: tb, hl: t >= B(2) + 850 && t < B(3) ? 1 : -1 }, sheet: { r, hl: t >= B(3) + 500 && t < B(4) ? [3] : [] } } });
-      const below = (ob, w) => tagS(ob.x, 548, w, { dot: ob.c, size: 17, term: ob.term }); s += below(m, '見本') + below(f, '特徴量') + below(b, '中の数') + below(q, '確かめる問い');
-      s += send(t, B(4), 430, [80, 352], [m.x + 20, 352], '見本を足す', C.blue, { term: 'sample' });
+      const r = t < B(3) ? [] : !wiped ? R1.map((x, i) => (t >= B(3) + 150 + i * 180 ? x : null)) : R3.map((x, i) => (t >= B(4) + 920 + i * 90 ? x : null)); // 1 問ずつ試す
+      let s = link(m, f, 92, 84) + link(f, b, 84, 100) + link(b, q, 100, 112) + scene({ of: { samples: added ? { list: [...SAMPLES, ...ADD_R, ...ADD_D], st: 99 } : { st }, feat: { v }, table: { t: tb, hl: t >= B(2) + 850 && t < B(3) ? 1 : -1 }, sheet: { r, hl: t >= B(3) + 690 && t < B(4) ? [3] : [] } } });
+      const below = (ob, w) => tagS(ob.x, 548, w, { op: nameIn(), dot: ob.c, size: 17, term: ob.term }); s += below(m, '見本') + below(f, '特徴量') + below(b, '中の数') + below(q, '確かめる問い');
+      if (t >= B(2) + 980 && t < B(3)) s += tagS(b.x, 264, '答え：配送係', { dot: C.green, size: 17, term: 'output' }); // 推論：光った行の点で、答えが出る
+      s += send(t, B(4), 380, [80, 352], [m.x + 20, 352], '見本を足す', C.blue, { term: 'sample' });
       s += note(20, 56, 304, '① 機械学習とは', ['見本から、分け方を', '自分で作る（正解つき）'], C.blue, ap(t, 2150, 400));
       s += note(348, 56, 304, '② 特徴量', ['判断の手がかりを、', '数で表した物'], C.orange, ap(t, B(1) + 1100, 400));
-      s += note(676, 56, 304, '③ 学習と推論', ['学習：中の数を決める', '推論：数で答えを出す'], C.orange, ap(t, B(2) + 1100, 400));
+      s += note(676, 56, 304, '③ 学習と推論', ['学習：中の数を決める', '推論：数で答えを出す'], C.orange, ap(t, B(2) + 1200, 400));
       s += note(184, 158, 304, '④ 規則との違い・間違い', ['書き切れるなら規則', ['見本に無い書き方は苦手', C.red]], C.red, ap(t, B(3) + 1100, 400));
-      s += note(512, 158, 304, '⑤ 回帰試験', ['直した後に、前にできた', '事も全部確かめ直す'], C.green, ap(t, B(4) + 1250, 400));
+      s += note(512, 158, 304, '⑤ 回帰試験', ['直した後に、前にできた', '事も全部確かめ直す'], C.green, ap(t, B(4) + 1300, 400));
       return s; }) };
 
   const STEPS = [S_WHAT, S_FEAT, S_TRAIN, S_INFER, S_RULE, S_MISS, S_REG, S_SUM];
@@ -451,6 +464,7 @@
   // ---- やってみる：誤分類を見つけ、見本を足して直し、回帰試験を通す（この頁の中だけの模擬）。最後に、直した記録が残る ----
   const POOL = [...ADD_R, ...ADD_D]; // 足せる見本。正解は、自分で付ける
   const nowTable = (s) => train([...SAMPLES, ...s.tr]);
+  const restOf = (s) => ADD_R.filter((_, i) => !s.tr.some((v) => v[2] === i)).length; // 店長に頼まれた返品のメール 3 件のうち、まだ学習していない数
   const fresh = (s) => { const l = s && s.log && s.log[s.log.length - 1]; return l && l[0] === s.tr.length ? l[1] : null; }; // いまの点数表で試した結果。学習し直したら、試すまで無い
   const tr = { cam: [0, 0, 820, 600], layout: {}, ps: 'you@pc:~/mail$', who: '店長', req: '返品のメールが、配送係に届いてしまった。間違えた理由を見つけて。直す時は、店に来た返品のメール 3 件を、全部見本に足して。前にできた事が壊れていないかも確かめて、記録を残して。',
     cards: ['test', 'why 1', 'why 2', 'why 3', 'why 4', 'list', 'add 1 返品係', 'learn', 'record', 'reset'], refs: [],
@@ -458,10 +472,10 @@
     init: () => ({ lines: [{ o: '# この端末はこの頁の中だけの模擬。test で 4 つの問いを試し、why 番号 で点を見る', k: 'd' }], hist: [], f: {}, add: [], tr: [], log: [] }),
     metrics: (s) => ({ say: `見本 ${SAMPLES.length + ((s && s.tr) || []).length} 件`, ans: fresh(s) ? `${fresh(s).filter(Boolean).length} / ${TESTS.length}` : 'まだ試していない' }),
     run(cmd, s) { const c = cmd.replace(/[\s　]+/g, ' ').trim(), o = (x, k) => ({ o: x, k }); let m;
-      const t = nowTable(s), wait = s.add.length !== s.tr.length;
-      if (c === 'test') { const r = check(t), n = hits(t); if (n < TESTS.length) s.f.found = true; s.f.pass = n === TESTS.length && s.tr.length > 0; s.log.push([s.tr.length, r]);
-        const prev = s.log.length > 1 ? s.log[s.log.length - 2][1] : null;
-        return { out: [...TESTS.map(([x], i) => o(`${i + 1} ${x} → ${ansOf(t, x)}　${r[i] ? '正しい' : '間違い'}${prev && prev[i] && !r[i] ? '（前は正しかった）' : ''}`, r[i] ? undefined : 'e')), o(`結果：${n} / ${TESTS.length} が正しい`, 'h'), ...(wait ? [o('# 足した見本は、まだ学習していない。learn で学習し直す', 'd')] : [])] }; }
+      const t = nowTable(s), wait = s.add.length !== s.tr.length, rest = restOf(s);
+      if (c === 'test') { const r = check(t), n = hits(t); s.f.found = true; s.f.pass = n === TESTS.length && !rest; s.log.push([s.tr.length, r]); // 先に直した時も、直す前の間違いを並べて見せる
+        const prev = s.log.length > 1 ? s.log[s.log.length - 2][1] : null, late = !prev && s.tr.length > 0;
+        return { out: [...TESTS.map(([x], i) => o(`${i + 1} ${x} → ${ansOf(t, x)}　${r[i] ? '正しい' : '間違い'}${(prev || (late && R1)) && (prev || R1)[i] && !r[i] ? '（前は正しかった）' : late && !R1[i] && r[i] ? '（直す前は、間違い）' : ''}`, r[i] ? undefined : 'e')), o(`結果：${n} / ${TESTS.length} が正しい`, 'h'), ...(wait ? [o('# 足した見本は、まだ学習していない。learn で学習し直す', 'd')] : n === TESTS.length && rest ? [o(`# 店長の頼みは、返品のメールを 3 件とも足すこと。あと ${rest} 件（list）`, 'd')] : [])] }; }
       m = /^why ([1-4])$/.exec(c);
       if (m) { const [x, a] = TESTS[+m[1] - 1], f = feat(x), was = s.tr.length > 0 && R1[+m[1] - 1] === false; if (pick(t, x) !== a || was) s.f.why = true; // 先に直した時も、直す前の点を並べて見せる
         return { out: [o(`${x}　特徴量 ${f.join('・')}`, 'h'), ...WORDS.flatMap((w, i) => (f[i] ? [o(`「${w}」：返品係 ${t[i][0]} 点・配送係 ${t[i][1]} 点`)] : [])), o(`結果：${sum1(score(t, x))} → ${ansOf(t, x)}（正解は${TEAMS[a]}）`, pick(t, x) === a ? 'h' : 'e'), ...(was ? [o(`直す前：${sum1(score(T1, x))} → ${ansOf(T1, x)}（間違い）`, 'e')] : [])] }; }
@@ -470,17 +484,17 @@
       if (m) { const i = +m[1] - 1, a = TEAMS.indexOf(m[2]); if (s.add.some((v) => v[2] === i)) return { out: [o(`見本 ${i + 1} は、もう足した`, 'e')] };
         if (a !== POOL[i][1]) return { out: [o(`「${POOL[i][0]}」は、${m[2]}の用かな。もう一度読む`, 'e'), o('理由：正解を間違えた見本は、間違った分け方を教えてしまう', 'd')] };
         s.add.push([POOL[i][0], a, i]); return { out: [o(`足した：${POOL[i][0]} → ${m[2]}`), o('# まだ点数表は変わっていない。learn で学習し直す', 'd')] }; }
-      if (c === 'learn') { if (!wait) return { out: [o('新しい見本が無い。先に add で足す', 'e')] }; s.tr = s.add.slice(); s.f.pass = false; const n = nowTable(s), rest = ADD_R.filter((_, i) => !s.tr.some((v) => v[2] === i)).length; if (!rest) s.f.learn = true;
+      if (c === 'learn') { if (!wait) return { out: [o('新しい見本が無い。先に add で足す', 'e')] }; s.tr = s.add.slice(); s.f.pass = s.f.record = false; const n = nowTable(s), rest = restOf(s); if (!rest) s.f.learn = true;
         return { out: [o(`見本 ${SAMPLES.length + s.tr.length} 件で学習し直した`), ...WORDS.map((w, i) => o(`「${w}」：返品係 ${n[i][0]} 点・配送係 ${n[i][1]} 点`, 'h')), o('結果：中の数が変わった。直った所だけでなく、test で全部試す', 'h'), ...(rest ? [o(`# 足していない返品のメールが、あと ${rest} 件ある（list）`, 'd')] : [])] }; }
-      if (c === 'record') { if (!s.f.pass) return { out: [o('まだ記録できない。test で 4 / 4 になってから出す', 'e')] }; s.f.record = true; const r0 = R1;
+      if (c === 'record') { if (fresh(s) && s.tr.length && rest) return { out: [o(`まだ記録できない。店に来た返品のメールが、あと ${rest} 件ある（list で見て、add で足す）`, 'e')] }; if (!s.f.pass) return { out: [o('まだ記録できない。test で 4 / 4 になってから出す', 'e')] }; s.f.record = true; const r0 = R1;
         return { out: [o('直した記録（会社で、そのまま使える形）'), o(`起きた事：「${HARD}」が配送係へ行った`, 'h'), o('わけ：「届」の見本が、配送係だけに片寄っていた', 'h'), o('足した見本：'), ...s.tr.map(([x, a]) => o(`   ${x} → ${TEAMS[a]}`)), o('回帰試験（直す前 → 直した後）：'), ...TESTS.map(([x], i) => o(`   ${x}：${r0[i] ? '○' : '×'} → ${check(t)[i] ? '○' : '×'}`)), o('次に決める事：正解を付ける人・試す日・使い始めを決める人', 'h')] }; }
-      if (c === 'reset') { Object.assign(s, { add: [], tr: [], log: [] }); s.f.pass = false; return { out: [o('足した見本を消し、はじめの 4 件で学習した所へ戻した')] }; }
+      if (c === 'reset') { Object.assign(s, { add: [], tr: [], log: [] }); s.f.pass = s.f.learn = s.f.record = false; return { out: [o('足した見本を消し、はじめの 4 件で学習した所へ戻した')] }; }
       if (c === 'help') return { out: [o('test ／ why 番号（1〜4） ／ list ／ add 番号 係 ／ learn ／ record ／ reset。例：add 1 返品係')] };
       return { out: [o('使えるのは test・why 番号・list・add 番号 係・learn・record・reset（help で例が出る）', 'e')] }; },
     draw: inked((s) => { const t = nowTable(s), last = fresh(s) || [], pass = last.length > 0 && last.every(Boolean);
       return thing('table', 200, 470, 1.05, { t }) + namer('table', 200, 580, '点数表：中の数') + thing('sheet', 590, 470, 1.05, { r: last, hl: last.flatMap((v, i) => (v ? [] : [i])) }) + namer('sheet', 560, 580, '確かめる問い') +
         note(30, 50, 350, `見本　${SAMPLES.length + s.tr.length} 件`, [...SAMPLES, ...s.tr].reduce((a, [, k]) => { a[k]++; return a; }, [0, 0]).map((v, i) => `${TEAMS[i]}：${v} 件`).concat(s.add.length !== s.tr.length ? [['まだ学習していない見本がある', C.red]] : []), C.blue) +
-        note(430, 50, 360, '回帰試験', last.length ? [[`${last.filter(Boolean).length} / ${TESTS.length} が正しい`, last.every(Boolean) ? C.green : C.red], last.every(Boolean) ? '全部通った。記録を残す' : '間違いの点を why で見る'] : ['test で、4 つの問いを試す'], pass ? C.green : last.length ? C.red : C.gray); }) };
+        note(430, 50, 360, '回帰試験', last.length ? [[`${last.filter(Boolean).length} / ${TESTS.length} が正しい`, last.every(Boolean) ? C.green : C.red], last.every(Boolean) ? (restOf(s) ? `頼まれた返品のメールが、あと ${restOf(s)} 件` : '全部通った。記録を残す') : '間違いの点を why で見る'] : ['test で、4 つの問いを試す'], pass ? C.green : last.length ? C.red : C.gray); }) };
 
   const quiz = [{ k: 'pick', q: '機械学習の説明として、正しいのは？', opts: ['コンピュータが、見本から、分け方を自分で作ること', '人が「もし〜なら」を全部書いておくこと', '見本を使わず、文の意味を最初から知っていること'], ans: 0, why: '人が書くのは規則。機械学習は、見本から分け方を作る。' },
     { k: 'pick', q: '「返品」「届」「サイズ」が手がかりの時、「サイズが違うので返品」の特徴量は？（この順に、ある 1・ない 0）', opts: ['0・1・0', '1・0・1', '1・1・1'], ans: 1, why: '「返品」と「サイズ」があり、「届」は無い。手がかりを、数で表した物が特徴量。' },

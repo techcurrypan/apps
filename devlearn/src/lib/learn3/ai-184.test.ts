@@ -234,7 +234,7 @@ it('判定 9 回目の直し：エージェントの例は客のわけで道が�
 	expect(src).not.toContain("rows: ['1 周目', '2 周目', '止める']");
 	expect(src).toContain("'次は？'");
 	// ステップ 4：人が送る前に読む時と、自動で返す時を言い分ける
-	expect(say(3, 4)).toContain('自動で返す');
+	expect(say(3, 6)).toContain('自動で返す'); // 図が演じる動き 5 でなく、確かめ方を言う結論で言う（判定 18 回目）
 	// 先に問いで試す事は、図に無いので「くわしく読む」で言う（判定 17 回目）
 	expect(lesson.steps[3]?.paras.map((q) => q.h).join('')).toContain(
 		'答えの分かっている問いで先に試し'
@@ -434,8 +434,10 @@ type Tr17 = {
 it('判定 17 回目の直し：返品係は出た所で AI だと言う。動き・札・文が同じ事を言う（B-8・B-21・R-5）', () => {
 	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
 	expect(lesson.steps[0]?.now[1]?.[2]).toContain('「返品係」は、返品を受け付ける AI');
-	expect(lesson.steps[3]?.now[4]?.[2]).toMatch(/返事の文を.*新しく書きました.*人が読んでから送/);
-	expect(src).toContain("['返事の文を、新しく書く', '人が読んでから送る']");
+	expect(lesson.steps[3]?.now[4]?.[2]).toMatch(
+		/返事の下書きを.*新しく書きました.*店員が読んでから/
+	);
+	expect(src).toContain("['返事の下書きを書く', '店員が読んでから送る']");
 	expect(lesson.steps[6]?.callout?.[1]).not.toContain('「変わらない所」は');
 });
 
@@ -444,4 +446,44 @@ it('場面が入れ替わる 0.9 秒の間は、物を動かさない（R-6。�
 	expect(src).not.toMatch(/B\(0\) - \d/);
 	expect(src).not.toMatch(/P\(t, [2-8]\d\d, /);
 	expect(src).not.toMatch(/\(t - [1-8]\d\d\) \/ /);
+});
+
+it('判定 18 回目の直し：動く所は 1 つずつ。消える物は、前のステップの最後の中身のまま消える（R-5・R-6・25.4・B-20）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	const step = (n: string) => src.split(`const S_${n} = `)[1]?.split('\n  const S_')[0] ?? '';
+	// ステップ 5：ハーネスの表は、紙がハーネスを通る時に替わる（モデルの札と同じ瞬間に替えない）
+	expect(step('AGENT')).not.toMatch(/rows = .*B\(2\) \+ 550/);
+	expect(step('AGENT')).not.toMatch(/const n = .*B\(5\) \+ 950/);
+	// ステップ 6：答えの紙は、返品係の画面から出て、右の外の客へ向かう
+	expect(step('ROLE')).not.toContain('[770, 330]');
+	// 境目：消えていく物の中身と、名前の札
+	expect(step('ROLE')).toContain("board: { rows: ['次は？'] }");
+	expect(step('KIND')).toContain('board: { n: 3 }');
+	expect(step('AGENT')).toContain('chart: { k: 1, lit: true }');
+	expect(step('SUM')).toContain("guide: { ver: '1.2' }");
+	// 人が読む返事は、店員の下書き。自動で返す時の確かめ方も、右の短い文で言う
+	const kind = lesson.steps[3];
+	expect(kind?.now[3]?.[2]).toContain('店員');
+	expect(kind?.now[6]?.[2]).toMatch(/返品係のように自動で返す.*先に試し/);
+	expect(src).toContain("label: 'この店の仕事'");
+	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
+	// やってみる：指標は、いま見ている相談を置いた部品
+	const tr = (lesson as unknown as { tr: Tr18 }).tr;
+	const s = tr.init();
+	expect(tr.metrics(s).part).toBe('？');
+	tr.run('put 1 モデル', s);
+	expect(tr.metrics(s).part).toBe('モデル');
+	tr.run('show 2', s);
+	expect(tr.metrics(s).part).toBe('？');
+});
+type Tr18 = Tr17 & { metrics: (s: object) => { part: string } };
+
+it('物の名前は物の真下、答えと結果の札は真上に置く（B-5）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	const see = src.slice(src.indexOf('const S_LAYER'), src.indexOf('const S_SUM'));
+	const names = [...see.matchAll(/tagS\((?:\w+\.)?x, (\d+), (?:'|w)/g)].map((m) => +(m[1] ?? 0));
+	expect(names.length).toBeGreaterThanOrEqual(16);
+	for (const v of names) expect(v).toBe(440);
+	expect(see).toContain('say([x, 202], w, c'); // 「変わる」「残す」は結果なので、真上
+	expect(see).toContain('say([h.x, 228], ');
 });
