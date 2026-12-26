@@ -365,7 +365,7 @@ it('物の名前は物の真下、点と答えの札は真上に置く（B-5）'
 
 it('判定 3 回目の直し：例はこのモデルで確かめられ、動き 1 つで言う事は 1 つ（B-13・B-27・B-28・B-32・R-5・R-6・25.4）', () => {
 	const src = readFileSync(SRC, 'utf8');
-	const { tables, score, pick } = lesson.calc;
+	const { tables, score } = lesson.calc;
 	const T = tables as number[][][];
 	// ステップ 1 の「返したい」は、3 つの手がかりだけでは分けられない。その事と、どうすれば分かるかをステップ 2 で言う
 	for (const x of ['返したい', '戻したい', '合わない'])
@@ -395,10 +395,28 @@ it('判定 3 回目の直し：例はこのモデルで確かめられ、動き 
 	]);
 	expect(sum?.layout).toHaveProperty('rule');
 	expect(sum?.now[4]?.[2]).toMatch(/戻/);
-	// 要点 5 の例は、直した後の表でも本当に間違える
-	expect(pick(T[2] ?? [], '届いた靴を返したい')).toBe(1);
-	expect(src).toContain("const MISS = '届いた靴を返したい'");
 	expect(src).not.toMatch(/5 つの要点/);
 	for (const q of lesson.steps) expect(q.now.length).toBeLessThanOrEqual(7);
+	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
+});
+
+it('判定 4 回目の直し：費用は表の物。0 に戻してから足す。まとめは新しい例を出さず、来た物は左の外から入る（B-5・B-13・B-23・B-27・R-5・R-6）', () => {
+	const src = readFileSync(SRC, 'utf8');
+	const step = (n: string) => src.split(`const S_${n} = `)[1]?.split('\n  const S_')[0] ?? '';
+	// ステップ 4：お金は、係の上ではなく、点数表の下の札に置く
+	expect(step('INFER')).not.toMatch(/coins\(\[[dk]\.x/);
+	expect(step('INFER')).toContain("'点数表（モデル）にかかる費用'");
+	// ステップ 3・4：表を 0 に戻す所を、札で言ってから、見本を動かす
+	expect(step('TRAIN')).toContain("'0 から始める'");
+	expect(step('INFER')).toContain("'0 から作る'");
+	// ステップ 7：4 問で安心だと言わない
+	expect(src).not.toContain('安心して使い始め');
+	expect(lesson.steps[6]?.now[5]?.[2]).toContain('もっと多くの問い');
+	// まとめ：間違いの例は、ステップ 6 と同じ文と、直す前の表
+	expect(src).not.toContain('届いた靴を返したい');
+	expect(step('SUM')).toContain("'直す前の表'");
+	expect(step('SUM')).toContain('OUT_L, hi(b, -20), HARD');
+	expect(step('SUM')).toContain("OUT_L, hi(g), '12,000 円'");
+	expect(step('SUM')).toContain("'人が、返品係へ戻す'");
 	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
 });

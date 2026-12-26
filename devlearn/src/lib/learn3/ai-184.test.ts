@@ -517,3 +517,25 @@ it('判定 19 回目の直し：1 つずつ動いてから札が出る。試す�
 	expect(out('put １ モデル', s)).toContain('正しい'); // 全角の数字でも通る
 	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
 });
+
+it('判定 20 回目の直し：理由は「なぜ」に答え、図と文が同じ事を言う。会社の立場は部品「人」の内訳ではない（B-28・R-4・R-5・U-05）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	// ステップ 7：責任が変わらないわけ（売るのは店）を、文・札・くわしく読むの 3 つで言う
+	const change = lesson.steps[6];
+	expect(change?.now[1]?.[2]).toMatch(/靴を売るのも店.*責任も店/);
+	expect(change?.paras.map((q) => q.h).join('')).toContain('お金を受け取るのも、モデルではなく店');
+	expect(src).toContain('靴を売ってお金を受け取るのは店。だから、責任も店のまま');
+	// ステップ 3：図には守りもハーネスもあるので、「モデルだけだと」と条件を言う
+	expect(lesson.steps[2]?.now[1]?.[2]).toMatch(/^モデルだけだと/);
+	expect(src).toContain("'モデルだけだと、「受け付けました」と書いても登録は無い");
+	// ステップ 6：上の欄に、部品「人」を出さない
+	expect(src).not.toContain("part: '人の立場'");
+	expect(lesson.steps[5]?.now[0]?.[2]).toContain('6 つの部品とは別の、会社の分け方');
+	// 答えと結果の札にも、指を置くと説明が出る
+	expect(src).toContain("mark: { t: '答えと結果の札'");
+	expect(src).toContain("term = 'mark'");
+	for (const n of lesson.steps.flatMap((q) => q.now)) {
+		expect(n[1].length).toBeLessThanOrEqual(30);
+		expect(n[2].length).toBeLessThanOrEqual(70);
+	}
+});
