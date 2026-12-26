@@ -15,6 +15,7 @@ type Lesson = {
 		layout: Record<string, number[]>;
 		paras: { h: string }[];
 		now: [number, string, string][];
+		metrics: Record<string, string>;
 		callout: [string, string];
 	}[];
 	calc: {
@@ -34,10 +35,10 @@ type Lesson = {
 	tr: {
 		init: () => State;
 		run: (cmd: string, s: State) => { out: { o: string }[] };
-		tasks: { ok: (s: State) => boolean }[];
+		tasks: { t: string; ok: (s: State) => boolean }[];
 		metrics: (s: State) => { say: string; ans: string };
 	};
-	quiz: { q: string; k: string; role?: string; ans?: number; opts?: string[] }[];
+	quiz: { q: string; k: string; role?: string; ans?: number; opts?: string[]; items?: string[] }[];
 };
 
 const SRC = 'src/learn3/lessons/ai-038.js';
@@ -74,7 +75,7 @@ it('とは → 特徴量 → 学習 → 推論 → 規則との違い → 限界
 	expect(lesson.id).toBe('ai-038');
 	expect(lesson.steps.map((s) => s.short)).toEqual([
 		'機械学習とは',
-		'手がかりの数',
+		'手がかりを数に',
 		'点数を決める',
 		'答えを出す',
 		'規則との違い',
@@ -171,11 +172,25 @@ it('やってみる：見つける → わけ → 足して学習 → 全部通�
 	expect(done()).toEqual([true, true, true, true, true]);
 });
 
-it('やってみる：見本 1 件だけでも直せる（道は 1 つでない）', () => {
+it('やってみる：どの順に打っても行き止まりにならない。試していない結果を記録に出さない（判定 1 回目）', () => {
+	// 先に直してから why を打っても、直す前の点が並んで出て、課題が済む
 	const s = lesson.tr.init();
-	run(s, 'test', 'why 4', 'add 1 返品係', 'learn');
+	run(s, 'test', 'list', 'add 1 返品係', 'learn');
+	expect(lesson.tr.tasks.map((t) => t.ok(s))[2]).toBe(false); // 店に来た返品のメールは 3 件とも足す
+	run(s, 'add 2 返品係', 'add 3 返品係', 'learn');
+	const why = run(s, 'why 4');
+	expect(why).toContain('直す前');
+	expect(why).toContain('返品係 1 点・配送係 2 点');
+	run(s, 'add 4 配送係', 'add 5 配送係', 'learn');
 	expect(run(s, 'test')).toContain('4 / 4');
-	expect(run(s, 'record')).toContain('直した記録');
+	run(s, 'record');
+	expect(lesson.tr.tasks.every((t) => t.ok(s))).toBe(true);
+	// 4 / 4 の後に学習し直したら、もう一度 test するまで記録は出ない
+	const u = lesson.tr.init();
+	run(u, 'test', 'why 4', 'add 1 返品係', 'learn');
+	expect(run(u, 'test')).toContain('4 / 4');
+	run(u, 'add 2 返品係', 'learn');
+	expect(run(u, 'record')).toContain('まだ記録できない');
 });
 
 it('思い出す：答えの番号は選択肢の中にあり、同じ位置に片寄らない。talk と qa がある（B-25・B-32）', () => {
@@ -235,9 +250,9 @@ it('本人の見直し 2 回目：図だけで分かる・言い切りすぎな�
 		expect(new Set(Object.values(s.layout).map((v) => v[1])).size).toBe(1);
 	// ステップ 4：表はモデルの中の物。理由は、何の理由かを図の札でも言う
 	expect(src).toContain("'モデルの中の点数表'");
-	expect(src).toContain("reason(t, '分けて呼ぶのは、する事が違うから'");
+	expect(src).toContain("reason(t, '分けて呼ぶのは、する時も費用も違うから'");
 	// 間違える・動く は「ことがある」
-	expect(lesson.steps[5]?.now[1]?.[2]).toContain('間違えることがあります');
+	expect(lesson.steps[5]?.now[0]?.[2]).toContain('間違えることがあります');
 	expect(lesson.steps[6]?.now[1]?.[2]).toContain('変わることがあります');
 	// 思い出すの図に、3 問目（学習で変わる物は）の答えを書かない。指標は中身を言う
 	expect(src.split('const drawQuiz')[1]?.split('\n')[0]).not.toContain('中の数');
@@ -245,4 +260,46 @@ it('本人の見直し 2 回目：図だけで分かる・言い切りすぎな�
 	// 囲みの題と中身が合う
 	expect(lesson.steps[4]?.callout[0]).toBe('試験での問われ方');
 	expect(lesson.steps[6]?.callout[1]).toContain('前にできた事が、できなくなる');
+});
+
+it('判定 1 回目の直し：だれが・なぜ・どうなったかが、文と図の両方で分かる（B-8・B-21・B-27・B-28・R-5・U-45）', () => {
+	const src = readFileSync(SRC, 'utf8');
+	// ステップ 1：だれが分け方を作るか。規則は、出た所で意味を言う
+	expect(lesson.steps[0]?.aim).toContain('コンピュータが');
+	expect(lesson.steps[0]?.now[1]?.[2]).toContain('「もし〜なら」の決まり（規則）');
+	// ステップ 4：理由は、結論の言い換えでなく、する時と費用
+	expect(lesson.steps[3]?.now[1]?.[2]).toMatch(/時々.*メールのたび.*費用/);
+	// ステップ 6：「届」と書いた返品の見本が無かった。計算でも本当に無い
+	expect(lesson.calc.samples.some(([x, a]) => a === 0 && x.includes('届'))).toBe(false);
+	expect(lesson.steps[5]?.now[1]?.[2]).toContain('返品の見本には無かった');
+	expect(lesson.steps[6]?.now[2]?.[2]).toContain('「届」と書いた返品の見本');
+	expect(src).toContain("'間違い：返品の話'");
+	// 言い過ぎない・説明の無い言い方を使わない
+	expect(src).not.toMatch(/見本に無い書き方では間違える[^こ]/);
+	expect(src).not.toContain('金額の線');
+	// やってみる：どの課題も、予想とわけを先に書かせる
+	for (const t of lesson.tr.tasks) expect(t.t).toMatch(/予想/);
+	for (const t of lesson.tr.tasks.slice(0, 4)) expect(t.t).toContain('わけ');
+});
+
+it('判定 1 回目の直し（もう 1 人）：動きの順と、図・指標・説明が食い違わない（B-14・B-15・B-26・R-5・R-6・U-05）', () => {
+	const src = readFileSync(SRC, 'utf8');
+	// 右上の指標に、図より先に結果を出さない：数・係の名前・問いの文を書かない
+	for (const s of lesson.steps)
+		for (const v of Object.values(s.metrics))
+			expect(v).not.toMatch(/\d \/ \d|^(配送係|返品係)|明日届く/);
+	// 試すの指標は「—」にしない（results の 3 つ目が、指標の名前）
+	const keys = (lesson.lab.results({ r: 0, d: 0, q: 3 }) as string[][]).map((x) => x[2]);
+	expect(keys).toEqual(expect.arrayContaining(['say', 'ans']));
+	// 場面が入れ替わる 0.9 秒の間は、物を渡さない
+	expect(src).not.toMatch(/send\(t, [0-8]\d{0,2}, /);
+	// 「同じ点なら決められない」は、試すで出る前に見るで教える
+	expect(say(3)).toContain('同じ点なら');
+	// 機械学習の型は 1 つではない。定義の所と、発表の文で断る
+	expect(lesson.steps[0]?.now[0]?.[2]).toContain('この回は、正解つきの見本');
+	expect(lesson.quiz.find((q) => q.role === 'talk')?.items?.[0]).toContain(
+		'正解つきの見本で学ぶ形'
+	);
+	// 「手がかり」は、特徴量のもとの意味だけに使う
+	expect(say(5)).not.toContain('直す手がかり');
 });

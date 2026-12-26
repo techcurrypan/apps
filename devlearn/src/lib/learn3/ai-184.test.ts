@@ -235,7 +235,10 @@ it('判定 9 回目の直し：エージェントの例は客のわけで道が�
 	expect(src).toContain("'次は？'");
 	// ステップ 4：人が送る前に読む時と、自動で返す時を言い分ける
 	expect(say(3, 4)).toContain('自動で返す');
-	expect(say(3, 4)).toContain('問い');
+	// 先に問いで試す事は、図に無いので「くわしく読む」で言う（判定 17 回目）
+	expect(lesson.steps[3]?.paras.map((q) => q.h).join('')).toContain(
+		'答えの分かっている問いで先に試し'
+	);
 	// ステップ 3：理由の困り事は、後の 3 つの例で防ぐ物だけ
 	expect(src).not.toContain('90 日');
 	// ステップ 1：頼みは「返品したい」の 1 通で、受付まで進む。ステップ 2：受付の前に、客が「返品して」と頼む
@@ -399,4 +402,46 @@ it('判定 16 回目の直し：文に無い出来事を図に出さない。動
 	expect(q?.opts?.[q.ans ?? -1]).toBe('A 社が AI 開発者、B 社が AI 提供者');
 	// 打つ見本に、間違いの答えを出さない
 	expect(src).not.toContain('put 1 守り');
+});
+
+it('判定 17 回目の直し：自分の会社の相談を、本当に表へ書き足せる。まとめの棒も台に載る（B-3・B-32）', () => {
+	const tr = (lesson as unknown as { tr: Tr17 }).tr;
+	const s = tr.init();
+	const out = (c: string) =>
+		tr
+			.run(c, s)
+			.out.map((o) => o.o)
+			.join(' | ');
+	expect(out('add 道具 在庫の数を調べてほしい')).toContain('先に');
+	['モデル', 'データ', '道具', 'ハーネス', '守り', '人'].forEach((w, i) =>
+		out(`put ${i + 1} ${w}`)
+	);
+	expect(out('table')).toContain('add 場所 相談');
+	expect(out('add 倉庫 在庫の数')).toContain('という場所は無い');
+	expect(out('add 道具 在庫の数を調べてほしい')).toContain('書き足した');
+	const t = out('table');
+	expect(t).toContain('7 在庫の数を調べてほしい → 道具');
+	expect(t.match(/次に決める事/g)?.length).toBe(7);
+	expect(readFileSync('src/learn3/lessons/ai-184.js', 'utf8')).toMatch(
+		/要点 2[^\n]*\n[^\n]*rprism\(rrectPts\(-54, -18, 108, 36, 10\)/
+	);
+});
+type Tr17 = {
+	init: () => object;
+	run: (c: string, s: object) => { out: { o: string }[] };
+};
+
+it('判定 17 回目の直し：返品係は出た所で AI だと言う。動き・札・文が同じ事を言う（B-8・B-21・R-5）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	expect(lesson.steps[0]?.now[1]?.[2]).toContain('「返品係」は、返品を受け付ける AI');
+	expect(lesson.steps[3]?.now[4]?.[2]).toMatch(/返事の文を.*新しく書きました.*人が読んでから送/);
+	expect(src).toContain("['返事の文を、新しく書く', '人が読んでから送る']");
+	expect(lesson.steps[6]?.callout?.[1]).not.toContain('「変わらない所」は');
+});
+
+it('場面が入れ替わる 0.9 秒の間は、物を動かさない（R-6。第 21 回の判定 1 回目と同じ所）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	expect(src).not.toMatch(/B\(0\) - \d/);
+	expect(src).not.toMatch(/P\(t, [2-8]\d\d, /);
+	expect(src).not.toMatch(/\(t - [1-8]\d\d\) \/ /);
 });
