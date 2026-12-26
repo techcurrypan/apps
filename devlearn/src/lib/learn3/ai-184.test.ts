@@ -208,7 +208,7 @@ it('判定 7 回目の直し：比べてから入れ替える。輪を回すの�
 it('判定 8 回目の直し：エージェントは結果で道が分かれる。図と文と試すが食い違わない（R-5・B-8・B-21・B-26）', () => {
 	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
 	const say = (i: number, j: number) => lesson.steps[i]?.now[j]?.[2] ?? '';
-	expect(say(1, 4)).toContain('つなぐのは、ハーネスです（次で見ます）');
+	expect(say(1, 4)).toContain('つなぐのは、ハーネスです');
 	expect(say(4, 4)).toContain('道が変わります');
 	// 用が済んだら、モデルの札も替わる
 	expect(src).toContain("'用は済んだ'");
@@ -344,7 +344,7 @@ it('最後の動きの赤い 1 文は、右の短い文と同じ事を言う（B
 			/手順が決まった仕事なら、決めた通りに動かす方が確か/
 		],
 		[5, '1 つの会社が、2 つ以上を兼ねることもある', /2 つ以上を兼ねることもあります/],
-		[6, 'モデルは、替えられる形で組む', /モデルは替えられる形で組み/]
+		[6, 'モデルは、替えられる形で組む', /モデルを替えられる形で組み/]
 	];
 	for (const [i, red, right] of pairs) {
 		expect(src).toContain(`'${red}'`);
@@ -500,8 +500,8 @@ it('判定 19 回目の直し：1 つずつ動いてから札が出る。試す�
 	// ステップ 6：モデルは提供者の所まで、返品係は利用者の所まで届く
 	expect(step('ROLE')).toContain("[v.x + 42, 306], 'モデル'");
 	expect(step('ROLE')).toContain("[u.x + 42, 306], '返品係'");
-	// ステップ 7：モデルの動きが終わってから、ガイドラインが動く
-	expect(step('CHANGE')).toContain('-30 * hump(t, B(0) + 500, 350)');
+	// ステップ 7：結論で動くのはモデルだけ（判定 24 回目）。ガイドラインは動き 5 で動く
+	expect(step('CHANGE')).toContain('-hop(t, B(4) + 100, 34)');
 	// 登録が進まないわけは、道具につなぐ物が無い事。試すの答えも同じ
 	expect(lesson.steps[2]?.now[1]?.[2]).toContain('道具につなぐ物が無い');
 	const lab = (hand: number) =>
@@ -542,8 +542,8 @@ it('判定 21 回目の直し：届く前の物を置かない。答えは出し
 	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
 	const step = (n: string) => src.split(`const S_${n} = `)[1]?.split('\n  const S_')[0] ?? '';
 	// ステップ 6：モデルも返品係も、届いた時に現れる
-	expect(step('ROLE')).toContain('empty: t < B(3) + 600');
-	expect(step('ROLE')).toContain('none: t < B(3) + 1250');
+	expect(step('ROLE')).toMatch(/empty: .*: t < B\(3\) \+ 600/);
+	expect(step('ROLE')).toMatch(/none: .*: t < B\(3\) \+ 1250/);
 	expect(lesson.steps[5]?.paras.map((q) => q.h).join('')).toMatch(
 		/できているモデルを使って.*開発者も兼ね/
 	);
@@ -600,7 +600,7 @@ it('判定 23 回目の直し：動き終わってから印と札。戻す時は
 	// 結論で演じた姿を戻す所には、札がある
 	for (const n of ['AROUND', 'KIND', 'CHANGE']) expect(step(n)).toContain('はじめから');
 	// ステップ 3：失敗の札は、道具が動いてから。返金は、受付が済んだ所から始める
-	expect(step('AROUND')).toContain('failed ? `登録 ${tries} 回目：失敗`');
+	expect(step('AROUND')).toContain("failed ? '3 回とも失敗' : '登録'");
 	expect(step('AROUND')).toContain("say([b.x, 224], '別の客：受付ずみ'");
 	expect(lesson.steps[2]?.now[1]?.[2]).toContain('責任');
 	// ステップ 4：読むのは人
@@ -613,4 +613,36 @@ it('判定 23 回目の直し：動き終わってから印と札。戻す時は
 	// 試す：止めた頼み・答えるだけの頼みでは、受付の表に印が付かない
 	expect(src).toContain('board: { on: doneOf(q) }');
 	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
+});
+
+it('判定 24 回目の直し：図に無い物の話をしない。札と図が逆にならない。まとめで、作る AI と当てる AI を 1 つのモデルに見せない（B-14・B-27・R-5）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	const step = (n: string) => src.split(`const S_${n} = `)[1]?.split('\n  const S_')[0] ?? '';
+	// ステップ 6：結論で作って届け、その返品係の答えがおかしい、と続ける。具体例の前に、札で言って戻す
+	expect(step('ROLE')).toContain('const made = t < B(2)');
+	expect(step('ROLE')).toContain("'はじめから：作る前'");
+	expect(step('ROLE')).toContain("'30 日以内なら可'");
+	// ステップ 4：過去の棒は、毎月の件数の紙が届いてから立つ
+	expect(step('KIND')).toContain('past: t < B(3) ? 1 : P(t, B(5) + 600, 200)');
+	// まとめ：2 つの別の AI として出す
+	expect(step('SUM')).toContain("'生成 AI：文'");
+	expect(step('SUM')).toContain("'予測の AI：来月の数'");
+	// 図に出る順と、文の順をそろえる。守りは答えも止める
+	expect(lesson.steps[4]?.now[1]?.[2]).toMatch(/^「きつい」「色が違う」/);
+	expect(lesson.steps[2]?.now[0]?.[2]).toContain('危ない頼みや答えを止める');
+	for (const n of lesson.steps.flatMap((q) => q.now)) expect(n[2].length).toBeLessThanOrEqual(70);
+});
+
+it('判定 24 回目の直し（もう 1 人）：1 つの動きの出来事を 3 つまでに。止めた結果は、止めた物の真上。まとめの札は図の並びと同じ順（B-5・B-13・R-6・R-8）', () => {
+	const src = readFileSync('src/learn3/lessons/ai-184.js', 'utf8');
+	const step = (n: string) => src.split(`const S_${n} = `)[1]?.split('\n  const S_')[0] ?? '';
+	expect(step('AROUND')).not.toContain('tries');
+	expect(step('MAP')).toContain("say([g[0] + 22, 296], '通さない'");
+	expect(step('MAP')).not.toContain('住所：通さない');
+	expect(step('CHANGE')).not.toContain("'1.0 版から'");
+	const set = /around: \{ k: 'group', set: \[(.*?)\]/.exec(src)?.[1];
+	expect(set).toBe("'gate', 'board', 'person'");
+	expect(step('SUM')).toContain("'左：止める・回す・決める', '右：考える・知る・動く'");
+	expect(src).toContain('回すハーネス・止める守り・決める人が組み合わさって');
+	expect(lesson.steps[6]?.now[6]?.[2]).toContain('資料と問いをモデルの外に置き');
 });
