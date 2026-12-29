@@ -29,7 +29,8 @@ type Plan = {
 };
 
 const plan = JSON.parse(readFileSync('docs/ai-curriculum.json', 'utf8')) as Plan;
-const flat = (s: string): string => s.replace(/<[^>]*>/g, '').replace(/\s/g, '');
+/** 印（<b> など）だけを除く。コードの比べる記号（t < B(1)）から後ろの本文まで消さない */
+const flat = (s: string): string => s.replace(/<\/?[a-zA-Z][^<>]*>/g, '').replace(/\s/g, '');
 
 /** 言葉が文の中にあるか。「A・B」は両方、「A (B)」はどちらかの書き方があればよい */
 export function has(text: string, term: string, as?: string[]): boolean {
@@ -121,6 +122,7 @@ describe('検査 74・75：作ったレッスンで、言葉が説明され、�
 describe('has（言葉が出ているかの見方）', () => {
 	it('空白と印を除いて見る。「・」は全部、かっこはどちらか', () => {
 		expect(has('<b>AI効果</b>とは', 'AI 効果')).toBe(true);
+		expect(has("t < B(1) ? 0 : 1; '特徴量とは'; (a) => 1", '特徴量')).toBe(true);
 		expect(has('SVM は', 'サポートベクターマシン (SVM)')).toBe(true);
 		expect(has('適合率だけ', '適合率・再現率')).toBe(false);
 	});
