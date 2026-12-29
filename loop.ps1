@@ -1,6 +1,8 @@
 # Run Claude Code (Claude Opus 5.6) until all phases are done.
 # Stops only when two fresh runs in a row say ALLDONE, or a spec decision is needed (DECISIONNEEDED).
-# Everything else (usage limit, model or network errors, runs that made no progress) waits and retries.
+# Also stops when the login has ended (sign in again with: claude auth login).
+# A usage limit waits until the reset time that Claude Code shows, then resumes.
+# Everything else (model or network errors, runs that made no progress) waits and retries.
 # Waits grow 20 -> 40 -> 60 min while the same problem repeats, and go back to 20 after a commit.
 # Keeps the PC awake while running. Every run's output is saved to a log file.
 # Usage:
@@ -83,10 +85,15 @@ foreach ($a in @("judge", "reviewer", "examiner")) {
         exit 1
     }
 }
-# The new guard: lint before every push, and no reading of .env files.
+# The new guard: lint, type check and tests before every push, and no reading of .env files.
 $guardFile = Join-Path $Repo ".claude\hooks\guard.mjs"
-if (-not (Select-String -LiteralPath $guardFile -SimpleMatch '["lint", 300_000' -Quiet)) {
-    Write-Host ("No lint check before push in {0}. Put the new version of this file there first." -f $guardFile) -ForegroundColor Red
+if (-not (Select-String -LiteralPath $guardFile -SimpleMatch '["test", 300_000' -Quiet)) {
+    Write-Host ("No test check before push in {0}. Put the new version of this file there first." -f $guardFile) -ForegroundColor Red
+    exit 1
+}
+$judgeFile = Join-Path $Repo ".claude\agents\judge.md"
+if (-not (Select-String -LiteralPath $judgeFile -SimpleMatch '26.9' -Quiet)) {
+    Write-Host ("No 3-round rule (26.9) in {0}. Put the new version of this file there first." -f $judgeFile) -ForegroundColor Red
     exit 1
 }
 $settingsFile = Join-Path $Repo ".claude\settings.json"
@@ -119,6 +126,41 @@ function Wait-Backoff($why) {
     $min = $WaitSteps[[Math]::Min($script:waitIndex, $WaitSteps.Count - 1)]
     $script:waitIndex++
     Write-Host ("{0}  {1} Waiting {2} min, then resuming." -f (Get-Date -Format 'MM/dd HH:mm'), $why, $min) -ForegroundColor Yellow
+    Start-Sleep -Seconds ($min * 60)
+}
+
+# Minutes until the time in "resets 5:40am" or "resets Jan 2, 3pm" (the last one in the text). 0 = no time found.
+function Get-ResetMinutes($text) {
+    $all = [regex]::Matches($text, "(?i)resets\s+(?:at\s+)?(?:([a-z]{3})[a-z]*\s+(\d{1,2}),?\s+(?:at\s+)?)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)")
+    if ($all.Count -eq 0) { return 0 }
+    $g = $all[$all.Count - 1].Groups
+    $hour = ([int]$g[3].Value) % 12
+    if ($g[5].Value -ieq "pm") { $hour += 12 }
+    $minute = 0
+    if ($g[4].Success) { $minute = [int]$g[4].Value }
+    $now = Get-Date
+    if ($g[1].Success) {
+        $names = @("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+        $month = [array]::IndexOf($names, $g[1].Value.ToLowerInvariant()) + 1
+        if ($month -lt 1) { return 0 }
+        $at = Get-Date -Year $now.Year -Month $month -Day ([int]$g[2].Value) -Hour $hour -Minute $minute -Second 0
+        if ($at -lt $now.AddDays(-30)) { $at = $at.AddYears(1) }
+    } else {
+        $at = $now.Date.AddHours($hour).AddMinutes($minute)
+        if ($at -lt $now) { $at = $at.AddDays(1) }
+        # Without a date the reset is only hours away. A longer wait means that the time has just passed.
+        if (($at - $now).TotalHours -gt 12) { return 2 }
+    }
+    $min = [int][Math]::Ceiling(($at - $now).TotalMinutes) + 2
+    if ($min -lt 2) { return 2 }
+    return [Math]::Min($min, 360)   # look again at least every 6 hours
+}
+
+function Wait-Limit($text) {
+    $min = Get-ResetMinutes $text
+    if ($min -le 0) { Wait-Backoff "Usage limit."; return }
+    $until = (Get-Date).AddMinutes($min)
+    Write-Host ("{0}  Usage limit. Waiting until {1}, then resuming." -f (Get-Date -Format 'MM/dd HH:mm'), $until.ToString('MM/dd HH:mm')) -ForegroundColor Yellow
     Start-Sleep -Seconds ($min * 60)
 }
 
@@ -162,6 +204,24 @@ try {
             Write-Host "2. Write your decision in the same item (which option, and why if needed)." -ForegroundColor Magenta
             Write-Host "3. Run .\loop.ps1 again." -ForegroundColor Magenta
             break
+        }
+        # The messages of Claude Code itself come last, so look at the end only (a report may talk about limits too).
+        $tail = (($out.Trim() -split "`r?`n") | Where-Object { $_.Trim() } | Select-Object -Last 3) -join "`n"
+        if ($tail -match "(?i)failed to authenticate|claude auth login|please run /login|not logged in|oauth token has expired") {
+            Write-Host ""
+            Write-Host "The login has ended. Sign in again, then start the loop again:" -ForegroundColor Red
+            Write-Host "  claude auth login" -ForegroundColor Red
+            Write-Host "  .\loop.ps1" -ForegroundColor Red
+            break
+        }
+        if ($tail -match "(?i)hit your .{0,20}limit|usage limit reached|session limit reached") {
+            if ($before -ne $after) {
+                $doneCount = 0
+                $noProgress = 0
+                $waitIndex = 0
+            }
+            Wait-Limit $tail
+            continue
         }
         if ($before -ne $after) {
             # The run made a commit: keep going, and reset the waits.

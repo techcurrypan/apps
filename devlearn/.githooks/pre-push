@@ -1,5 +1,5 @@
 #!/bin/sh
-# git push の前に、CI と同じ「秘密情報の検査」と「書式と lint」を通す（D-48・U-76）。
+# git push の前に、CI と同じ「秘密情報の検査」「書式と lint」「型の検査」「単体テスト」を通す（D-48・D-49）。
 # 手で打つ push のための物。初めに 1 回だけ、リポジトリの根で：git config core.hooksPath devlearn/.githooks
 # Claude Code の push は .claude/hooks/guard.mjs が同じ検査をするので、ここでは重ねない。
 [ "$CLAUDECODE" = "1" ] && exit 0
@@ -14,7 +14,7 @@ done
 
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
 cd "$(git rev-parse --show-toplevel)/devlearn" || exit 1
-for name in secrets lint; do
+for name in secrets lint check test; do
 	echo "push の前の検査：npm run $name"
 	if ! npm run -s "$name"; then
 		echo ""

@@ -118,10 +118,13 @@ if (tool === "Bash" || tool === "PowerShell") {
 		deny("秘密のファイル（.env・.dev.vars）は読まない・触らない（CLAUDE.md 第 5 章・D-48）。値が要る時は、利用者に設定してもらう。");
 
 	if (/\bgit\s+(?:-\S+\s+(?:\S+\s+)?)*push\b/.test(c)) {
-		// CI と同じ「書式と lint」を、push の前に通す（D-48・U-76）。合計が settings.json の timeout（420 秒）を超えないこと
+		// CI と同じ「書式と lint」を、push の前に通す（D-48・U-76）。合計が settings.json の timeout を超えないこと
 		const checks = [
 			["secrets", 90_000, "npm run secrets が通らないので push しない（CLAUDE.md 第 5 章）。"],
 			["lint", 300_000, "npm run lint が通らないので push しない（CI の「書式と lint」で落ちる。D-48）。書式だけなら npm run format で直る。"],
+			// 型の検査と単体テストも CI と同じ物（D-49）。合計 990 秒。settings.json の timeout は 1020 秒
+			["check", 300_000, "npm run check（型の検査）が通らないので push しない（CI で落ちる。D-49）。"],
+			["test", 300_000, "npm run test が通らないので push しない（CI で落ちる。D-49）。図を直した時は、テストの数字も合わせる。"],
 		];
 		for (const [name, timeout, why] of checks) {
 			try {

@@ -35,7 +35,7 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.mjs\"",
-            "timeout": 420
+            "timeout": 1020
           }
         ]
       }
