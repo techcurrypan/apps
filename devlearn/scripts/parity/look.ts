@@ -20,7 +20,9 @@ const TICK = 50;
 /** 場面が入れ替わる間（25.4）は、物が一度に滑るので測らない */
 const SCENE = 900;
 const LINE = 0.95;
-const PAGES = 8;
+/** 並べて開く頁とブラウザの数。手元で急ぐ時は --browsers 8（時刻を直に置くので、結果は変わらない） */
+const PAGES = Number(opt('--pages') ?? 8);
+const BROWSERS = Number(opt('--browsers') ?? 3);
 
 const pathOf = (id: string) =>
 	TRIAL.some((l) => l.id === id) ? trialPath(id).replace(/\.html$/, '') : `lesson/${id}`;
@@ -100,7 +102,7 @@ async function lesson(browsers: Browser[], id: string) {
 }
 
 if (FRAMES) mkdirSync(FRAMES, { recursive: true });
-const browsers = await Promise.all([0, 1, 2].map(() => chromium.launch()));
+const browsers = await Promise.all(Array.from({ length: BROWSERS }, () => chromium.launch()));
 let failed = 0;
 for (const id of ids) {
 	if (![...DONE, ...TRIAL].some((l) => l.id === id)) throw new Error(`done.ts に無い：${id}`);
