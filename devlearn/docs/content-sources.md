@@ -267,4 +267,10 @@ AI のレッスン（`src/learn3/lessons/ai-*.js`）を作る前に読み直し�
 | ai-023 | Holtzman ほか「The Curious Case of Neural Text Degeneration」（2019、v2 2020-02） | https://arxiv.org/abs/1904.09751 | 2026-12-30 | 一番の語だけを選ぶと、味気なく、同じ言い回しをくり返す |
 | ai-023 | Hoffmann ほか「Training Compute-Optimal Large Language Models」（2022-03） | https://arxiv.org/abs/2203.15556 | 2026-12-30 | 計算をむだなく使うには、大きさと練習のトークンを同じ割合で増やす（大きさが 2 倍なら、トークンも 2 倍） |
 | ai-023 | Brown ほか「Language Models are Few-Shot Learners」（2020、v4 2020-07-22） | https://arxiv.org/abs/2005.14165 | 2026-12-30 | 自己回帰の LLM。見本をいくつか見せて頼む（要約だけ読んだ） |
+| ai-095 | Jurafsky・Martin「Speech and Language Processing」第 3 版の草稿（2026-08-19 版）4・11・13 章 | https://web.stanford.edu/~jurafsky/slp3/ | 2026-12-31 | 感情分析の定義。質問応答は、資料を渡す形と渡さない形。点は、完全一致と語の F 値。機械翻訳は対訳で練習し、忠実さと自然さを分けて人が見る |
+| ai-095 | Papineni ほか「BLEU」（2002） | https://aclanthology.org/P02-1040.pdf | 2026-12-31 | 続いた語の並びの適合率。同じ語は人の訳にある数まで。短すぎる訳は点を下げる。1 文ごとの点は人の採点とずれるので、たくさんの文で見る |
+| ai-095 | Lin「ROUGE」（2004） | https://aclanthology.org/W04-1013.pdf | 2026-12-31 | 人の要約の語の並びが、どれだけ残ったか（再現率）。BLEU は適合率が元 |
+| ai-095 | Rajpurkar ほか「SQuAD」（2016） | https://arxiv.org/abs/1606.05250 | 2026-12-31 | 答えが、文章の中の一続きの部分になる質問応答 |
+| ai-095 | Pang・Lee・Vaithyanathan「Thumbs up?」（2002） | https://aclanthology.org/W02-1011.pdf | 2026-12-31 | 映画の感想の良い・悪いは、話題で分けるより難しい。悪い語が無い悪口がある |
+| ai-095 | Maynez ほか「On Faithfulness and Factuality in Abstractive Summarization」（2020） | https://arxiv.org/abs/2005.00661 | 2026-12-31 | 試した全てのモデルの要約に、元の文書に無い内容がかなりの量で混ざる |
 | AI の目次 | JDLA「E資格 試験出題範囲（シラバス 2026）」第 1.0 版（2025-10-14。2026 年 8 月試験 E2026#2 から適用） | https://www.jdla.org/certificate/engineer/ （頁の中の PDF） | 2026-12-25 | 言葉の漏れが無いか、出題対象外（グレーの網掛け）はどれか。文は写さず、言葉の名前だけを目次に使う |
