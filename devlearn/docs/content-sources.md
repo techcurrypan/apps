@@ -265,6 +265,6 @@ AI のレッスン（`src/learn3/lessons/ai-*.js`）を作る前に読み直し�
 | ai-023 | Chowdhery ほか「PaLM」（2022-04、v5 2022-10-05） | https://arxiv.org/abs/2204.02311 | 2026-12-30 | 540B・62B・8B の 3 つ。7800 億トークンで練習。デコーダだけの Transformer。BIG-bench の課題の約 25% で、62B から 540B に急な伸び |
 | ai-023 | Liu ほか「Pre-train, Prompt, and Predict」（2021-07） | https://arxiv.org/abs/2107.13586 | 2026-12-30 | プロンプトベース学習の定義。仕事を、空いた所に語を入れる形に直す。頼みを表す数の並びを練習で決める方法もある |
 | ai-023 | Holtzman ほか「The Curious Case of Neural Text Degeneration」（2019、v2 2020-02） | https://arxiv.org/abs/1904.09751 | 2026-12-30 | 一番の語だけを選ぶと、味気なく、同じ言い回しをくり返す |
-| ai-023 | Hoffmann ほか「Training Compute-Optimal Large Language Models」（2022-03） | https://arxiv.org/abs/2203.15556 | 2026-12-30 | 決まった計算の量なら、大きさを 2 倍にする時は練習のトークンも 2 倍にする |
+| ai-023 | Hoffmann ほか「Training Compute-Optimal Large Language Models」（2022-03） | https://arxiv.org/abs/2203.15556 | 2026-12-30 | 計算をむだなく使うには、大きさと練習のトークンを同じ割合で増やす（大きさが 2 倍なら、トークンも 2 倍） |
 | ai-023 | Brown ほか「Language Models are Few-Shot Learners」（2020、v4 2020-07-22） | https://arxiv.org/abs/2005.14165 | 2026-12-30 | 自己回帰の LLM。見本をいくつか見せて頼む（要約だけ読んだ） |
 | AI の目次 | JDLA「E資格 試験出題範囲（シラバス 2026）」第 1.0 版（2025-10-14。2026 年 8 月試験 E2026#2 から適用） | https://www.jdla.org/certificate/engineer/ （頁の中の PDF） | 2026-12-25 | 言葉の漏れが無いか、出題対象外（グレーの網掛け）はどれか。文は写さず、言葉の名前だけを目次に使う |

@@ -242,3 +242,13 @@ it('右の短い文は 70 字まで。同じステップの物は同じ高さ。
 	const shown = src.split('\n').filter((l) => !l.trim().startsWith('//'));
 	expect(shown.filter((l) => /Google|OpenAI|Microsoft|scikit/.test(l))).toEqual([]);
 });
+
+it('判定 1 回目の直し：模型と本物の違い・当てる力の例・見本の残り方・大きさと文の割合が、正しい', () => {
+	expect(src).not.toMatch(/練習だけをくり返して|決まった計算の量なら|前の見本を使えません/);
+	expect(say(3)).toMatch(/この模型は直前の 1 語だけ、本物の LLM は前の文の全部/);
+	expect(say(6)).toMatch(/どちらも正解を一番にしました.*6 割と 9 割/);
+	expect(lesson.steps[7]?.callout[1]).toContain('新しい会話を始めた時');
+	// まとめの動き 4 は、温度と一緒に割合も変わる。動き 2 の枠は、文脈の長さのステップと同じ 4 つ分
+	expect(src).toContain("bars(T > 1 ? next('新しい', T) : NEW");
+	expect(src).toContain('{ win: [0, 4] }');
+});
