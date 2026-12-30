@@ -12,6 +12,7 @@ type Lesson = {
 	steps: {
 		short: string;
 		aim: string;
+		callout: [string, string];
 		layout: Record<string, number[]>;
 		now: [number, string, string][];
 		metrics: Record<string, string>;
@@ -23,7 +24,9 @@ type Lesson = {
 		train: Row[];
 		valid: Row[];
 		test: Row[];
+		learn: Row[];
 		orders: Row[];
+		live: Row[];
 		border: (d: Row[]) => number;
 		byBorder: (d: Row[], b: number) => number;
 		byHeart: (d: Row[], learned: Row[]) => number;
@@ -33,7 +36,10 @@ type Lesson = {
 		ann: number[][];
 		same: (a: number[], b: number[]) => number;
 	};
-	lab: { results: (p: Record<string, number>) => [string, string][] };
+	lab: {
+		results: (p: Record<string, number>) => [string, string][];
+		preds: { q: string; why: string }[];
+	};
 	tr: {
 		init: () => State;
 		run: (cmd: string, s: State) => { out: { o: string }[] };
@@ -107,13 +113,14 @@ it('質：欠けを 0 と読むと境目がずれて 4 ミリ を外し、整え
 });
 
 it('整える：重なりで割合が変わり、革靴は革靴の見本で境目が変わる', () => {
-	const { dirty, clean, leather, border } = lesson.calc;
+	const { dirty, leather, border } = lesson.calc;
 	const known = dirty.filter((r) => r[0] !== null);
 	expect(known.filter((r) => r[1]).length).toBe(2);
 	expect(known.length).toBe(3);
-	expect(clean.filter((r) => r[1]).length / clean.length).toBe(0.5);
 	expect(border(leather)).toBe(3);
-	expect(say(4)).toContain('3 件中 2 件');
+	// 重複は、注文 2 の返品を 2 件と数える間違い。空で外した注文 3 も返品なので、「本当は 2 件中 1 件」とは言わない
+	expect(say(4)).toContain('2 件と数え');
+	expect(say(4)).not.toContain('件中');
 	expect(say(4)).toContain('革靴');
 });
 
@@ -138,9 +145,13 @@ it('分ける：丸暗記は訓練で満点でも、検証で負ける。3 つ�
 });
 
 it('漏れ：返金日を使うと試験は満点、本番で落ちる。外すと両方が同じ点', () => {
-	const { orders, clean, border, byBorder, byRefund } = lesson.calc;
-	expect([byRefund(orders, true), byRefund(orders, false)]).toEqual([4, 2]);
-	expect(byBorder(orders, border(clean))).toBe(3);
+	const { learn, orders, live, border, byBorder, byRefund } = lesson.calc;
+	expect(border(learn)).toBe(5); // 画面の訓練データから、画面の境目が出る
+	expect([byRefund(orders, true), byRefund(live, false)]).toEqual([4, 2]);
+	expect([byBorder(orders, 5), byBorder(live, 5)]).toEqual([3, 3]);
+	// 学んだ注文と、試験の注文は別（満点のわけを「同じ表で試したから」と取り違えない）
+	expect(orders.filter((o) => learn.some((l) => l[0] === o[0]))).toEqual([]);
+	expect(say(6)).toContain('学んだ注文とは別');
 	for (const w of ['4 件中 2 件', '4 件中 3 件']) expect(say(6)).toContain(w);
 });
 
@@ -151,7 +162,9 @@ it('試す：直し方を変えると、境目・割合・本番の点が変わ�
 	expect(see(1, 1, 0)['本番の点']).toBe('4 件中 3 件');
 	expect(see(1, 1, 1)['試験の点']).toBe('4 件中 4 件');
 	expect(see(1, 1, 1)['本番の点']).toBe('4 件中 2 件');
-	expect(see(1, 0, 0)['返品の割合']).not.toBe(see(1, 1, 0)['返品の割合']);
+	expect(see(1, 0, 0)['集めた表の返品']).toBe('4 件中 3 件');
+	expect(see(1, 1, 0)['集めた表の返品']).toBe('3 件中 2 件');
+	expect(lesson.lab.preds[0]?.q).toContain('欠損値を外した表'); // 0 と読む時は、本番の点が下がらない
 	expect(see(2, 1, 0)).toEqual(see(2, 1, 0));
 });
 
@@ -160,6 +173,15 @@ it('やってみる：4 つの問題を見つけて直し、分けると、点�
 	expect(run(s, 'show')).toContain('返金日');
 	expect(run(s, 'fix')).toContain('まだ');
 	expect(run(s, 'find 4 重複')).toContain('違う');
+	for (const [c, w] of [
+		['find 注文 重複', 'K2'],
+		['find 差 欠損値', '空の行の番号'],
+		['find 2 重複', '後から出た']
+	] as const) {
+		expect(run(s, c)).toContain('惜しい');
+		expect(run(s, c)).toContain(w);
+		expect(run(s, c)).not.toContain('空も無い');
+	}
 	run(s, 'find 4 欠損値', 'find 3 重複', 'find 返金日 漏れ', 'find 種類 偏り');
 	expect(run(s, 'split 4 2 2')).toContain('先に');
 	run(s, 'fix');
@@ -194,4 +216,11 @@ it('右の短い文は 70 字まで。同じステップの物は同じ高さ。
 	}
 	const shown = src.split('\n').filter((l) => !l.trim().startsWith('//'));
 	expect(shown.filter((l) => /Google|OpenAI|Microsoft|scikit/.test(l))).toEqual([]);
+});
+
+it('印が要るのは正解を当てる学び方だと断る。囲みの文を太字で切らない。アノテーションを使って答えさせる', () => {
+	expect(say(3)).toContain('教師あり学習');
+	expect(src).not.toContain('印の無い 3 枚は、使えない');
+	for (const s of lesson.steps.slice(0, -1)) expect(s.callout[1]).not.toContain('<b>');
+	expect(lesson.quiz.some((q) => q.q.includes('アノテーション'))).toBe(true);
 });
