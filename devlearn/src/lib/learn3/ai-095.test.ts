@@ -235,6 +235,9 @@ it('判定 1 回目の直し：頁の中の数・例・札が、互いに食い�
 	expect(say(4)).toMatch(/人の要約.*ROUGE/);
 	// F 値：2 つの割合が何を何で割った数かを言う
 	expect(say(3)).toMatch(/AI の 2 語.*正解の 3 語.*F 値/);
+	// 判定 2 回目：点を付ける答えは、前の動きの「30 日まで」とは別の AI の答えだと断る
+	expect(say(3)).toMatch(/別の AI は「30 日」/);
+	expect(src).toContain('下：別の AI の答え');
 	expect((2 * 2) / (2 + 3)).toBe(0.8);
 	// 札は、気持ちの札だけが感情分析
 	expect(say(7)).toContain('気持ちの札なら感情分析');
