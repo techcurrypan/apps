@@ -231,3 +231,28 @@ it('右の短い文は 70 字まで。同じステップの物は同じ高さ。
 	const shown = src.split('\n').filter((l) => !l.trim().startsWith('//'));
 	expect(shown.filter((l) => /Google|OpenAI|Microsoft|DeepSeek|InstructGPT/.test(l))).toEqual([]);
 });
+
+it('判定 1 回目の直し：条件をそろえ、増えた数を「変わらない」と言わない', () => {
+	const s = lesson.tr.init();
+	// 店の決まりは、どのモデルにも同じに渡してある（モデルが自分で知っていたのではない）
+	for (const k of ['A', 'B', 'C', 'D'])
+		expect(run(s, `ask ${k}`)).toMatch(/店の決まり.*30 日.*同じ/);
+	expect(say(0)).toContain('渡した店の決まり');
+	// 見分け方は、4 つとも同じ頼み。手順の有る無しだけで、推論モデルと決めない
+	expect(src).not.toContain('12 日');
+	expect(say(6)).toContain('頼まれなくても');
+	expect(src).toContain('ふつうの LLM も、頼めば手順を書きます');
+	expect(src).toContain('手順を見せない推論モデル');
+	// 数百万は上限ではない。2022 年の論文の段に、事前学習を入れない
+	expect(src).not.toContain('手本は多くても');
+	expect(src).toContain('1 段目を終えた LLM に');
+	run(s, 'guess A 指示まで', 'guess B ベース', 'guess C 推論', 'guess D 好みまで');
+	run(s, 'pick 1 B', 'pick 2 B', 'pick 3 A');
+	expect(run(s, 'train 0')).toContain('練習の前と同じ');
+	for (const [k, v] of [
+		[1, lesson.calc.share(0, 1)[0]],
+		[2, 54],
+		[3, 66]
+	])
+		expect(run(s, `train ${k}`)).toMatch(new RegExp(`30% から ${v}% に増えた.*次の一手`));
+});
