@@ -168,3 +168,15 @@ it('右の短い文は 70 字まで。同じステップの物は同じ高さ。
 		for (const v of Object.values(s.metrics)) expect(v).not.toMatch(/\d/);
 	}
 });
+
+it('判定 1 回目の直し：種類を当てる前に、メールの正解つきの見本で学ぶ。探索を否定しない。会社の名前を出さない', () => {
+	const now = lesson.steps[1]?.now.map((n) => n[1]) ?? [];
+	const learn = now.findIndex((w) => w.includes('メールの見本'));
+	expect(learn).toBeGreaterThan(0);
+	expect(now[learn + 1]).toContain('種類');
+	const src = readFileSync(SRC, 'utf8');
+	expect(src).toContain("'見本：メールと係'");
+	expect(src).not.toMatch(/試さない道は選べない|試していないので選べない/);
+	const shown = src.split('\n').filter((l) => !l.trim().startsWith('//'));
+	expect(shown.filter((l) => /Google|OpenAI|Microsoft/.test(l))).toEqual([]);
+});
