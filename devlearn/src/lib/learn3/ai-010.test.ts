@@ -29,6 +29,7 @@ type Lesson = {
 		micro: number;
 		macro: number;
 		best: (miss: number, alarm: number) => number[];
+		ran: (v: number[]) => string;
 	};
 	lab: {
 		results: (p: Record<string, number>) => [string, string][];
@@ -247,4 +248,28 @@ it('右の短い文は 70 字まで。同じステップの物は同じ高さ。
 	}
 	const shown = src.split('\n').filter((l) => !l.trim().startsWith('//'));
 	expect(shown.filter((l) => /Google|OpenAI|Microsoft|scikit/.test(l))).toEqual([]);
+});
+
+it('判定 1 回目の直し：一番小さい境目は、離れた所を「〜」でつながない（つまみの 300 通り）', () => {
+	const { best, ran } = lesson.calc;
+	expect(ran(best(1000, 1000))).toBe('60・75〜80');
+	expect(ran(best(2000, 500))).toBe('30・60');
+	for (let miss = 1000; miss <= 10000; miss += 1000)
+		for (let alarm = 100; alarm <= 3000; alarm += 100) {
+			const v = best(miss, alarm);
+			const back = ran(v)
+				.split('・')
+				.flatMap((x) => {
+					const [a = 0, b = a] = x.split('〜').map(Number);
+					return Array.from({ length: (b - a) / 5 + 1 }, (_, i) => a + i * 5);
+				});
+			expect(back).toEqual([...v]);
+		}
+});
+
+it('判定 1 回目の直し：適合率は「あり」の答えの正しさと言い、板は真陽性と書く。境目の数は 50 と比べたと断る', () => {
+	expect(src).not.toMatch(/[＝：、]\s?答えの正しさ/);
+	expect(lesson.steps[3]?.aim).toContain('「あり」');
+	expect(say(5).match(/50 (から|の時と比べて)/g)?.length).toBeGreaterThanOrEqual(2);
+	expect(src).toContain("'境目を 50 から 30 に'");
 });
