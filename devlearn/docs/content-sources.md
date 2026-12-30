@@ -254,4 +254,9 @@ AI のレッスン（`src/learn3/lessons/ai-*.js`）を作る前に読み直し�
 | ai-092 | scikit-learn 1.10.0「Preprocessing data」 | https://scikit-learn.org/stable/modules/preprocessing.html | 2026-12-30 | ワンホットは、1 つだけが 1 で残りが 0 |
 | ai-092 | Jurafsky・Martin「Speech and Language Processing」第 3 版の草稿（2026-08-19 版）2・3・11・19・20 章 | https://web.stanford.edu/~jurafsky/slp3/ | 2026-12-30 | 形態素は意味を持つ最小の単位、n-gram は n 語の並び、idf ＝ log10(N/df)、全部に出る語は 0、tf は対数を使う形も多い、語が同じでないと見つからない問題、構文のあいまいさと係り受け |
 | ai-092 | MeCab（0.996） | https://taku910.github.io/mecab/ | 2026-12-30 | 日本語の形態素解析。辞書と品詞を使い、語を辞書に足せる |
+| ai-093 | Mikolov ほか「Efficient Estimation of Word Representations in Vector Space」（2013-01、v3 2013-09） | https://arxiv.org/abs/1301.3781 | 2026-12-30 | CBOW はまわりの語から今の語、スキップグラムは今の語からまわりの語を当てる。王 − 男 ＋ 女 に一番近いのは女王。300・640 次元などで実験 |
+| ai-093 | Mikolov ほか「Distributed Representations of Words and Phrases…」（2013-10） | https://arxiv.org/abs/1310.4546 | 2026-12-30 | ネガティブサンプリング。はずれの数は、小さいデータで 5〜20、大きいデータで 2〜5。はずれは出る回数の 3/4 乗に比例して選ぶ |
+| ai-093 | Bojanowski ほか「Enriching Word Vectors with Subword Information」（2016-07、v2 2017-06） | https://arxiv.org/abs/1607.04606 | 2026-12-30 | fastText。語を < と > で囲み、3〜6 字の並びと語そのものの並びを足す。練習に無い語も作れる |
+| ai-093 | word2vec の作者の手引き | https://code.google.com/archive/p/word2vec/ | 2026-12-30 | スキップグラムは遅いが、まれな語に強い。CBOW は速い。見る幅は、スキップグラム約 10・CBOW 約 5 |
+| ai-093 | Jurafsky・Martin「Speech and Language Processing」第 3 版の草稿（2026-08-19 版）5 章 | https://web.stanford.edu/~jurafsky/slp3/ | 2026-12-30 | 語の計算は、使った語を除いて探す必要があり、得意でない関係もある。文の偏りも写る。1 つの語に並びは 1 つ |
 | AI の目次 | JDLA「E資格 試験出題範囲（シラバス 2026）」第 1.0 版（2025-10-14。2026 年 8 月試験 E2026#2 から適用） | https://www.jdla.org/certificate/engineer/ （頁の中の PDF） | 2026-12-25 | 言葉の漏れが無いか、出題対象外（グレーの網掛け）はどれか。文は写さず、言葉の名前だけを目次に使う |
