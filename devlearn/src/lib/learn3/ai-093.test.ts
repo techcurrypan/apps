@@ -225,6 +225,30 @@ it('やってみる：練習して近い語を調べ、足す語を選び、前�
 		expect(run(s, c)).not.toMatch(/NaN|undefined|Infinity/);
 });
 
+it('search の理由は、本当に漏れた口コミだけを挙げる。pairs は、見る幅を言う。点は、地図とは別の並びを使うと断る', () => {
+	const REV = ['靴の底がはがれた', '裏がめくれた'];
+	for (const q of [
+		'裏',
+		'めくれた',
+		'底',
+		'値段',
+		'裏 値段',
+		'底 裏',
+		'が',
+		'靴',
+		'はがれた めくれた'
+	]) {
+		const out = run(lesson.tr.init(), `search ${q}`);
+		const [found = '', why = ''] = out.split('理由：');
+		expect(why).not.toBe('');
+		for (const r of REV) expect(why.includes(r)).toBe(!found.includes(r));
+	}
+	expect(run(lesson.tr.init(), 'pairs 5')).toContain('前後 2 語まで');
+	expect(lesson.tr.tasks[0]?.t).toContain('前後 2 語まで');
+	expect(src).toContain('地図に出した並びとは別の並び');
+	expect(src).toContain('${w[1]} → ${w[2]} の、差の向きを足す');
+});
+
 it('教える言葉は、思い出す・試す・やってみるで使って答えさせる（B-31）', () => {
 	const asked = lesson.quiz.map((q) => q.q + (q.opts ?? []).join()).join();
 	for (const w of [
