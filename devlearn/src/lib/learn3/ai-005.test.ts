@@ -177,6 +177,8 @@ it('判定 1 回目の直し：種類を当てる前に、メールの正解つ�
 	const src = readFileSync(SRC, 'utf8');
 	expect(src).toContain("'見本：メールと係'");
 	expect(src).not.toMatch(/試さない道は選べない|試していないので選べない/);
+	// 2 回目：「見本」の説明は、気温の見本とメールの見本の両方に合う
+	expect(src.match(/sample: \{[^}]*\}/)?.[0]).toMatch(/気温.*メール/);
 	const shown = src.split('\n').filter((l) => !l.trim().startsWith('//'));
 	expect(shown.filter((l) => /Google|OpenAI|Microsoft/.test(l))).toEqual([]);
 });
