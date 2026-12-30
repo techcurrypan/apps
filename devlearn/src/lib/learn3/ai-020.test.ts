@@ -202,7 +202,7 @@ it('やってみる：点・重み・隠す・組の数を確かめ、渡し方�
 
 it('判定 1 回目の直し：網・割る数・隠す・例の数の断りが、見える文にある', () => {
 	expect(say(0)).toContain('網（計算をつないだ仕組み）');
-	expect(src).not.toMatch(/語の数の並び|数十個より/);
+	expect(src).not.toMatch(/語の数の並び|数十個より|語の並びと同じ個数/);
 	expect(say(2)).toContain('手で決めた例');
 	expect(say(4)).toMatch(/1 つのクエリは、4 つの数の並び.*語の数で割るのでは、ありません/);
 	expect(say(6)).not.toContain('仕事の AI では、隠しません');
