@@ -232,3 +232,33 @@ it('右の短い文は 70 字まで。同じステップの物は同じ高さ。
 	const shown = src.split('\n').filter((l) => !l.trim().startsWith('//'));
 	expect(shown.filter((l) => /Google|OpenAI|Microsoft|scikit/.test(l))).toEqual([]);
 });
+
+it('判定 1 回目の直し：試すの数が同じに見えるのに、片方だけを「一番近い」と言わない。1.00 は、向きが同じ時だけ', () => {
+	for (let w = 0; w < 4; w++)
+		for (let x = 1; x <= 12; x++)
+			for (let y = 0; y <= 7; y++) {
+				const r = lesson.lab.results({ w, x, y });
+				const near = lesson.calc.nearest(w, [x, y]);
+				const shown = Object.fromEntries(r.slice(1, 4).map(([k, v]) => [k[0], v]));
+				const best = shown[near[0] ?? ''];
+				for (const k of ['A', 'B', 'C']) expect(shown[k] === best).toBe(near.includes(k));
+				if (w === 3)
+					for (const [k, c] of Object.entries(lesson.calc.cust))
+						if (Number(shown[k]) === 1) expect(lesson.calc.cos([x, y], c)).toBeCloseTo(1, 9);
+			}
+});
+
+it('判定 1 回目の直し：同点の k は、図にも「同点」と残す', () => {
+	const s = lesson.tr.init() as State & { k: Record<string, string> };
+	expect(run(s, 'knn 2')).toContain('同点');
+	expect(s.k[2]).toBe('同点');
+});
+
+it('判定 1 回目の直し：平方根の意味を言う。幅をそろえるのは、単位が混ざる時だけ・測り方を選んだ後', () => {
+	expect(lesson.steps[1]?.callout[1]).toContain('2 回かけると');
+	const o = lesson.quiz.find((q) => q.k === 'order' && !q.role) as unknown as { items: string[] };
+	const i = o.items.findIndex((x) => x.includes('測り方'));
+	const j = o.items.findIndex((x) => x.includes('単位'));
+	expect(i).toBeGreaterThan(-1);
+	expect(j).toBe(i + 1);
+});
