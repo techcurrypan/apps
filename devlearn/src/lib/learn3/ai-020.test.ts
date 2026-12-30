@@ -168,6 +168,7 @@ it('やってみる：点・重み・隠す・組の数を確かめ、渡し方�
 		'目的',
 		'選ぶ物',
 		'わけ',
+		'本物の AI の成績ではない',
 		'長い規約',
 		'できない事',
 		'気を付ける事',
@@ -197,6 +198,15 @@ it('やってみる：点・重み・隠す・組の数を確かめ、渡し方�
 		'reset'
 	])
 		expect(run(s, c)).not.toMatch(/NaN|undefined|Infinity/);
+});
+
+it('判定 1 回目の直し：網・割る数・隠す・例の数の断りが、見える文にある', () => {
+	expect(say(0)).toContain('網（計算をつないだ仕組み）');
+	expect(src).not.toMatch(/語の数の並び|数十個より/);
+	expect(say(2)).toContain('手で決めた例');
+	expect(say(4)).toMatch(/1 つのクエリは、4 つの数の並び.*語の数で割るのでは、ありません/);
+	expect(say(6)).not.toContain('仕事の AI では、隠しません');
+	expect(lesson.quiz.at(-1)?.opts?.[0]).toContain('網の形で決まります');
 });
 
 it('教える言葉は、思い出すで使って答えさせる（B-31）', () => {
