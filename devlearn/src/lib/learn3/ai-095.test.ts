@@ -223,3 +223,32 @@ it('右の短い文は 70 字まで。同じステップの物は同じ高さ。
 	const shown = src.split('\n').filter((l) => !l.trim().startsWith('//'));
 	expect(shown.filter((l) => /Google|OpenAI|Microsoft|scikit/.test(l))).toEqual([]);
 });
+
+it('判定 1 回目の直し：頁の中の数・例・札が、互いに食い違わない', () => {
+	// 感情分析：初めに数える札は、AI の付けた札（良い 7・悪い 3）
+	const ai = (w: string) => lesson.calc.REVIEWS.filter((r) => r[1] === w).length;
+	expect([ai('良い'), ai('悪い')]).toEqual([7, 3]);
+	expect(src).toContain('急ぐのは、${');
+	expect(src).not.toContain("'4 件' : '？'");
+	// BLEU・ROUGE は、右の短い文だけを読んでも分かる（B-20・B-31）
+	expect(say(6)).toMatch(/AI の訳.*BLEU/);
+	expect(say(4)).toMatch(/人の要約.*ROUGE/);
+	// F 値：2 つの割合が何を何で割った数かを言う
+	expect(say(3)).toMatch(/AI の 2 語.*正解の 3 語.*F 値/);
+	expect((2 * 2) / (2 + 3)).toBe(0.8);
+	// 札は、気持ちの札だけが感情分析
+	expect(say(7)).toContain('気持ちの札なら感情分析');
+	expect(lesson.steps[7]?.callout[1]).toContain('話題');
+	// 試す：決めた札に無い答えは、よい答えとしない
+	const see = Object.fromEntries(lesson.lab.results({ j: 0, c: 1 }));
+	expect(see['人が見ると']).toContain('決めた札に無い');
+	// やってみる：依頼 2 は社内の係が読む訳。仕分け表に、見逃しを残す
+	const s = lesson.tr.init();
+	const all = [
+		...['1 感情分析', '2 機械翻訳', '3 質問応答', '4 文書要約'].map((x) => `sort ${x}`),
+		...['sort 5 機械翻訳＋感情分析', 'score A', 'score B', 'pick A'],
+		...['measure 1 合った割合', 'measure 4 語の重なり', 'sheet']
+	];
+	expect(run(s, ...all)).toMatch(/1\. 感情分析[^|]*見逃し.*5\. 機械翻訳[^|]*見逃し/);
+	expect(lesson.tr.tasks[3]?.t).not.toContain('客に見せて');
+});
