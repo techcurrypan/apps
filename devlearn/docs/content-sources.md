@@ -273,4 +273,6 @@ AI のレッスン（`src/learn3/lessons/ai-*.js`）を作る前に読み直し�
 | ai-095 | Rajpurkar ほか「SQuAD」（2016） | https://arxiv.org/abs/1606.05250 | 2026-12-31 | 答えが、文章の中の一続きの部分になる質問応答 |
 | ai-095 | Pang・Lee・Vaithyanathan「Thumbs up?」（2002） | https://aclanthology.org/W02-1011.pdf | 2026-12-31 | 映画の感想の良い・悪いは、話題で分けるより難しい。悪い語が無い悪口がある |
 | ai-095 | Maynez ほか「On Faithfulness and Factuality in Abstractive Summarization」（2020） | https://arxiv.org/abs/2005.00661 | 2026-12-31 | 試した全てのモデルの要約に、元の文書に無い内容がかなりの量で混ざる |
+| ai-111 | Ouyang ほか「Training language models to follow instructions with human feedback」（2022-03） | https://arxiv.org/abs/2203.02155 | 2026-12-31 | 3 つの段：人が書いた手本で練習（約 1.3 万の頼み）→ 答えを人が順位付けし、点を付けるモデルを作る（3.3 万）→ その点が上がるように練習（3.1 万）。約 40 人。大きさ 13 億の物の答えが、1750 億の元のモデルより好まれた。資料に無い事を書く割合は 41% → 21%。単純な誤りや、前提の誤った質問への弱さは残る。好みは、選んだ人たちの好み |
+| ai-111 | DeepSeek-R1（2025-01） | https://arxiv.org/abs/2501.12948 | 2026-12-31 | 確かめられる正解で点を付ける強化学習だけで、見直しや確かめのある考え方が育つ。点を付けるモデルの穴を突く答え（報酬のごまかし）が出る。文章を書くような、正解を決めにくい仕事には、人の付けた見本も使う |
 | AI の目次 | JDLA「E資格 試験出題範囲（シラバス 2026）」第 1.0 版（2025-10-14。2026 年 8 月試験 E2026#2 から適用） | https://www.jdla.org/certificate/engineer/ （頁の中の PDF） | 2026-12-25 | 言葉の漏れが無いか、出題対象外（グレーの網掛け）はどれか。文は写さず、言葉の名前だけを目次に使う |
