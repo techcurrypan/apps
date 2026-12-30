@@ -245,3 +245,28 @@ it('右の短い文は 70 字まで。同じステップの物は同じ高さ。
 	const shown = src.split('\n').filter((l) => !l.trim().startsWith('//'));
 	expect(shown.filter((l) => /Google|OpenAI|Microsoft|scikit/.test(l))).toEqual([]);
 });
+
+it('判定 1 回目の直し：語の単位・切り方・除いた語の返事・IDF の出し方・種類の数を、取り違えさせない', () => {
+	const now = (i: number) => lesson.steps[i].now.map((n) => n[2]).join('');
+	expect(now(1)).toContain('ここ・で・は・きもの'); // 「ここでは」を 1 語にしない
+	expect(now(2)).toMatch(/前の語に付け/); // 「靴の」を、形態素解析の 1 語と思わせない
+	expect(now(3)).toContain('たくさんの文'); // 1 つの文から取れる個数と、集めた時の種類を分ける
+	expect(now(6)).toMatch(/÷ 出る件数.*何回かけ.*log₁₀.*0\.70/);
+	const s = lesson.tr.init();
+	run(s, 'df 靴');
+	run(s, 'df 底');
+	for (const w of ['の', 'が', 'た', 'です'])
+		for (const c of [`df ${w}`, `calc ${w} 1`, `choose ${w}`, `search ${w}`])
+			expect(run(s, c)).toMatch(/つなぎの語.*除いた/);
+	for (const c of ['df はがれ', 'search はがれた'])
+		expect(run(s, c)).toContain('元の形「はがれる」');
+	expect(run(s, 'df 靴の')).toContain('1 つの語ではない');
+	expect(run(s, 'df 青い')).toContain('1 回も出ない');
+	expect(run(s, 'search 裏 底')).toMatch(/数えなかった語：裏/);
+	// 口コミの文にある字を「1 回も出ない」と言わない
+	for (const d of lesson.calc.docs)
+		for (let i = 0; i < d.t.length; i++)
+			for (let j = i + 1; j <= d.t.length; j++)
+				if (!/[\s。]/.test(d.t.slice(i, j)))
+					expect(run(s, `df ${d.t.slice(i, j)}`)).not.toContain('1 回も出ない');
+});
