@@ -253,3 +253,43 @@ it('板の名前から引く説明は、全て言葉の表にあり、名前ご�
 	expect(names.length).toBeGreaterThan(20);
 	expect(names.filter((n) => !((n ?? '') in TERM_OF))).toEqual([]);
 });
+
+it('判定 1 回目の不合格を直した：初出の検算、1 枚の升目、OCR は字も取り出す、頼みと渡し方、素通りの例、PDF', () => {
+	const { calc, lab, tr } = lesson;
+	// 1-6：「検算」は、初めて出た所で意味を言う
+	expect(say(0)).toMatch(/検算（[^）]+計算し直す事）/);
+	// 2-3・2-4：升目の数は、1 枚の数と分かる
+	expect(src).not.toMatch(/T2\('幅 (500|1,600)', '10 枚で', \[\['升目'/);
+	expect(say(1)).toMatch(/1 枚の升目は 450 から 4,640/);
+	// 2 のくわしく読む：スキャンしただけの PDF に、文字が別に渡るとは言わない
+	expect(src).not.toContain('紙をスキャンした書類（PDF など）も');
+	expect(src).toContain('紙をスキャンしただけの PDF');
+	// 3-2：OCR は「合計」の字も取り出す
+	expect(say(2)).not.toContain('数が並ぶだけ');
+	expect(src).not.toContain("q2('11,000　1,000', '6,000　4,000')");
+	// 9-1：升目に分けるのは、頼みの文に書く事ではない
+	expect(src).toContain("['渡す画像', '渡し方', '読んだ結果']");
+	expect(calc.TERM_OF['渡し方']).toBe('image');
+	// 7 のくわしく読む：検算を通る例は、本当に通る（明細 1 と 2 の入れ替え、1 行と税と合計がそろって小さい）
+	const b = calc.BILLS[0] as Bill;
+	expect(calc.sums({ ...b, a: b.b, b: b.a })).toEqual([]);
+	expect(calc.sums({ ...b, b: 0, tax: b.a / 10, tot: b.a + b.a / 10 })).toEqual([]);
+	expect(calc.sums({ ...b, b: 0, tot: b.a + b.tax })).not.toEqual([]);
+	expect(src).toContain('明細 1 と明細 2 を入れ替えて');
+	// 試す：札の文は、その大きさで本当に残る読み違いだけを言う
+	const draw = (lab as unknown as { note2: (q: Record<string, number>) => string[] }).note2;
+	expect(draw({ z: 2, c: 1, l: 0 }).join()).toMatch(/^(?!.*日付).*名前/);
+	expect(draw({ z: 1, c: 1, l: 0 }).join()).toContain('名前と日付');
+	expect(draw({ z: 2, c: 0, l: 1 }).join()).not.toContain('日付');
+	// やってみる：直した後は「読んだ値」と呼ばない。読み違えた欄は、必ず板に出る
+	const s = tr.init();
+	for (const c of ['rule 税 明細の10%', 'rule 合計 明細+税', 'sum', 'look 4']) tr.run(c, s);
+	const see = (tr as unknown as { seen: (s: State) => { keys: string[]; name: string } }).seen;
+	expect(see(s)).toMatchObject({ name: '読んだ値' });
+	expect(see(s).keys).toContain('a');
+	tr.run('act 4 直す', s);
+	expect(see(s).name).toBe('直した値');
+	expect(tr.run('list', s).out[0]?.o).toContain('直した');
+	tr.run('look 6', s);
+	expect(see(s).keys).toContain('tax');
+});
