@@ -311,5 +311,13 @@ AI のレッスン（`src/learn3/lessons/ai-*.js`）を作る前に読み直し�
 | ai-192 | 画像と書類の公式の頁（Gemini） | https://aistudio.google.com/docs/image-understanding ・ https://aistudio.google.com/docs/document-processing | 2027-01-01 | 頁を読んだ。正しい向き、ぼけない画像を渡す。細かい字は解像度を上げる |
 | ai-192 | 図表を読む力の測り方（CharXiv。2024 年） | https://arxiv.org/abs/2406.18521 | 2027-01-01 | 頁を読んだ。図 2,323 枚。考える問いで、その時の最良が 47.1%、人が 80.5% |
 | ai-192 | 適格請求書に書く事・端数（国税庁 No.6625・No.6371。令和 8 年 4 月 1 日現在） | https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6625.htm ・ https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6371.htm | 2027-01-01 | 頁を読んだ。書く事の一覧。端数は 1 枚につき税率ごとに 1 回、丸め方は任意。令和 9 年 4 月 1 日から 2 年間、飲食料品の税率が下がるので、例は 10% の品だけにした |
+| ai-114 | 誤りを減らす公式の頁（Claude） | https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations | 2027-01-01 | 頁を読んだ。事実と違う文・渡した文脈と食い違う文を書く事がある。「分からない」と言ってよいと書く、元の文を抜き出させる、根拠を付けさせ、見つからない文は取り下げさせる、何度か走らせて比べる、渡した資料だけに限る。減るが、無くならない。大事な情報は必ず確かめる |
+| ai-114 | 根拠の場所を付ける機能の公式の頁（Claude） | https://platform.claude.com/docs/en/build-with-claude/citations | 2027-01-01 | 頁を読んだ。付いた場所は、渡した資料の中に本当にある場所を指すと保証する。中身が答えと合うかの保証ではない |
+| ai-114 | モデルの一覧の公式の頁（Claude） | https://platform.claude.com/docs/en/about-claude/models/overview | 2027-01-01 | 頁を読んだ。「知識が確かな所まで」と「学んだ文の最後」を分けて書く |
+| ai-114 | 検索を使う公式の頁（Gemini） | https://ai.google.dev/gemini-api/docs/google-search | 2027-01-01 | 頁を読んだ。知識の期限より後の事を、今の頁を探して答え、出典を付ける |
+| ai-114 | 誤りが起きるわけの論文と、出した会社の説明（2025 年） | https://arxiv.org/abs/2509.04664 ・ https://openai.com/index/why-language-models-hallucinate/ | 2027-01-01 | 要旨と説明の頁を読んだ。学び方と試験の点の付け方が、当てる事をほめる。短い事実を聞く試験で、答えない 52%・正解 22%・誤り 26% と、答えない 1%・正解 24%・誤り 75%。誕生日は 365 分の 1。答えの決まらない問いがあるので、正解は 100% にならない。答えを控えれば誤りは避けられる |
+| ai-114 | 米国の標準の機関の文書（NIST AI 600-1。2024 年 7 月） | https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf | 2027-01-01 | 2.2 と 2.7 を読んだ。「作話」と呼び、ありそうな語を当てる作りの、自然な結果とする。渡した物や前の文と食い違う出力も含む。作った出典やわけも含む。機械への頼りすぎにも触れる |
+| ai-114 | 米国の裁判所の命令（2023 年 6 月 22 日） | https://www.nhd.uscourts.gov/sites/default/files/pdf/Mata-v-Avianca-sanctions-order.PDF | 2027-01-01 | 命令を読んだ。AI の作った無い判例を出し、5,000 ドルを命じられた。AI に本物かと聞くと、ある、と答えた。人と会社の名前は画面に出さない |
+| ai-114 | 判例を探す専門の道具を測った論文（2024 年） | https://arxiv.org/abs/2405.20362 | 2027-01-01 | 要旨を読んだ。資料を探して答える道具でも、17〜33% で誤り。一般の対話の道具より少ない |
 | 第 7 部の調べ足し | Claude・OpenAI の、モデルの提供終了の公式の頁 | https://platform.claude.com/docs/en/about-claude/model-deprecations ・ https://platform.openai.com/docs/deprecations | 2026-12-31 | 終わる日と、代わりのモデルが先に知らされる。終わった後の頼みは失敗する |
 | AI の目次 | JDLA「E資格 試験出題範囲（シラバス 2026）」第 1.0 版（2025-10-14。2026 年 8 月試験 E2026#2 から適用） | https://www.jdla.org/certificate/engineer/ （頁の中の PDF） | 2026-12-25 | 言葉の漏れが無いか、出題対象外（グレーの網掛け）はどれか。文は写さず、言葉の名前だけを目次に使う |
