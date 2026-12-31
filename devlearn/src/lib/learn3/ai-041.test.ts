@@ -252,3 +252,31 @@ it('板の名前から引く説明は、全て言葉の表にあり、名前ご�
 	expect(names.length).toBeGreaterThan(20);
 	expect(names.filter((n) => !((n ?? '') in TERM_OF))).toEqual([]);
 });
+
+it('判定 1 回目の直し：直らないのは「無い時の答えを選べない形」だけ。係が見る物を、少なく言わない', () => {
+	expect(lesson.steps[5]?.callout[1]).toMatch(/null も「その他」も選べない形/); // やってみるの 3・4 は 1 回で直る
+	expect(say(2)).not.toMatch(/文字の数/); // 字数と読まれる
+	expect(lesson.steps[1]?.now[2]?.[2]).toMatch(/3 とそのまま.*"3" のように/); // 図の値とそろえる
+	expect(src).not.toMatch(/検査：\$\{b\.c \? `\$\{b\.r\} 回`/); // 「検査：0 回」は、検査をしていないと読まれる
+	expect(src).toMatch(/守る API と、断る・無視する API/); // 数の大きさ・字の長さは、API で分かれる
+	const q = lesson.quiz.find((x) => x.q.includes('もう人が見なくても'));
+	for (const w of ['数が合わない', 'その他', '日が無い', '直らない'])
+		expect(q?.opts?.[q.ans ?? 0]).toContain(w);
+	const s = lesson.tr.init();
+	const out = run(
+		s,
+		'rule 品 選択肢',
+		'rule 数 整数',
+		'rule 日 日付か空',
+		'check',
+		'ask 2 伝える',
+		'ask 3 伝える',
+		'ask 4 伝える',
+		'ask 6 伝える',
+		'compare',
+		'ask 5 人へ',
+		'sheet'
+	);
+	expect(out).toMatch(/結論：[^|]*合わない物[^|]*「その他」[^|]*日が無い物[^|]*直らない物/);
+	expect(out).toMatch(/係が見るのは 3 通/);
+});
