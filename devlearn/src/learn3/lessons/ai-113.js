@@ -71,9 +71,12 @@
   const drawT = (ob, o = {}) => drawTbl(ob, o.w || 200, o.cols || [['語', 100]], o.rows || [], { ...o, c: ob.c });
   const DRAW = { doc: (ob, o) => drawDoc(ob, { ...o, c: ob.c }), head: drawHead, any: drawT };
 
+  // 指を置いた時の説明は、板の名前で決める（同じ青い板でも、客の文を書いた時は「客の文」の説明を出す）
+  const termOf = (id, w) => ({ 客の文: 'usr', 問いの組: 'set' })[w] || OB[id].term;
+
   // 場面を描く：o.of[id]：その物の様子
   function scene(o = {}) { let s = ''; const ids = Object.keys(OB).filter((id) => at(id) && id !== o.hide).sort((a, b) => at(a).x - at(b).x);
-    for (const id of ids) { const q = at(id); s += `<g data-term="${q.term}" style="cursor:help;opacity:${q.op.toFixed(3)}">${DRAW[q.k](q, (o.of || {})[id] || {})}<!--${id}--></g>`; } // <!--id-->：名前の札が入る所（named）
+    for (const id of ids) { const q = at(id); s += `<g data-term="${((o.of || {})[id] || {}).term || q.term}" style="cursor:help;opacity:${q.op.toFixed(3)}">${DRAW[q.k](q, (o.of || {})[id] || {})}<!--${id}--></g>`; } // <!--id-->：名前の札が入る所（named）
     return s; }
   const arc = (a, b, h, k) => { const c = [(a[0] + b[0]) / 2, Math.min(a[1], b[1]) - h]; return [0, 1].map((n) => (1 - k) ** 2 * a[n] + 2 * k * (1 - k) * c[n] + k * k * b[n]); };
   const say = (q, s, c, op = 1, term = 'mark') => (op <= .01 ? '' : tagS(q[0], q[1], s, { dot: c, size: 17, op, term })); // 物に付かない札にも、指を置くと説明が出る（U-05）
@@ -126,10 +129,10 @@
     const h = (o.hop || {})[i], rows = (o.rows || {})[i] || 1, b0 = i ? B(i) : 950, k = stepN(t, h ? b0 + 850 : i ? B(i) + 250 : 1850, rows, h ? 60 : 280), g = h ? t >= b0 + 400 : k > 0;
     const R1 = (a) => [a.x + 58, 290], L1 = (a) => [a.x - 58, 290], P = { '': [R1(d), L1(m), R1(m), L1(r)], b: [L1(r), R1(m), L1(m), R1(d)], r: [R1(d), L1(m), L1(m), R1(d)], m: [null, null, L1(m), R1(d)], x: [R1(d), L1(m), null, null], c: [R1(d), L1(m), L1(r), R1(m)] }[(h || [])[4] || ''];
     const nm3 = o.nm(i, k);
-    let s = named(link(d, m, HALF[d.k], HALF[m.k]) + link(m, r, HALF[m.k], HALF[r.k]) + scene({ of: { [d.id]: o.d(i, k, g, t), [m.id]: o.m(i, k, g, t), [r.id]: o.r(i, k, g, t) } }), [d, nm3[0]], [m, nm3[1]], [r, nm3[2]]);
+    let s = named(link(d, m, HALF[d.k], HALF[m.k]) + link(m, r, HALF[m.k], HALF[r.k]) + scene({ of: { [d.id]: { ...o.d(i, k, g, t), term: termOf(d.id, nm3[0]) }, [m.id]: o.m(i, k, g, t), [r.id]: o.r(i, k, g, t) } }), [d, nm3[0]], [m, nm3[1]], [r, nm3[2]]);
     if (h) { const back = h[4] === 'b', two = h[4] === 'r' || !h[4], c1 = h[5] || (back ? C.green : C.blue), c2 = h[6] || (two ? C.green : c1);
-      if (h[4] === 'o') s += send(t, b0, 820, R1(d), L1(r), h[1], c1, { w: h[3], term: OB[d.id].term, h: 60 });
-      else { if (P[0]) s += send(t, b0, 400, P[0], P[1], h[0], c1, { w: h[2], term: OB[(back ? r : d).id].term }); if (P[2]) s += send(t, b0 + 420, 400, P[2], P[3], h[1], c2, { w: h[3], term: OB[(h[4] === 'c' ? r : m).id].term }); } }
+      if (h[4] === 'o') s += send(t, b0, 820, R1(d), L1(r), h[1], c1, { w: h[3], term: termOf(d.id, nm3[0]), h: 60 });
+      else { if (P[0]) s += send(t, b0, 400, P[0], P[1], h[0], c1, { w: h[2], term: back ? OB[r.id].term : termOf(d.id, nm3[0]) }); if (P[2]) s += send(t, b0 + 420, 400, P[2], P[3], h[1], c2, { w: h[3], term: OB[(h[4] === 'c' ? r : m).id].term }); } }
     const a = (o.ab || {})[i]; if (a && t >= B(i) + (i === n - 1 ? 200 : 1000)) s += above(q[a[0]], a[1], a[2]);
     return s; };
   const G = C.green, O = C.orange, U = C.blue, R = C.red, W = { w: 236, x1: 56, x2: 168 };
@@ -407,8 +410,8 @@
 
   // ---- 「試す」「やってみる」「思い出す」の図も、「見る」と同じ濃い輪郭・同じ大きさで描く ----
   const inked = (f) => function (...a) { const u = UIK, k = INK; UIK = 1; INK = true; try { return f.apply(this, a); } finally { UIK = u; INK = k; } };
-  const thing = (id, x, y, s, o = {}) => `<g data-term="${OB[id].term}" style="cursor:help">${DRAW[OB[id].k]({ ...OB[id], x, y, s, id: '' }, o)}</g>`;
-  const namer = (id, x, y, w) => tagS(x, y, w, { dot: OB[id].c, size: 17, term: OB[id].term });
+  const thing = (id, x, y, s, o = {}) => `<g data-term="${o.term || OB[id].term}" style="cursor:help">${DRAW[OB[id].k]({ ...OB[id], x, y, s, id: '' }, o)}</g>`;
+  const namer = (id, x, y, w) => tagS(x, y, w, { dot: OB[id].c, size: 17, term: termOf(id, w) });
   const lk = (a, c, y) => line([[a, y], [c, y]], { c: 'var(--ink)', w: 1.8, head: false, op: .7 });
 
   // ---- 試す：指示の部品・手本・手順を替え、10 件の合格と、読ませる量を見る ----
@@ -510,7 +513,7 @@
     [1, TRI, () => ({ ins: q1('モデルより先に', '指示を直す'), nxt: T2('指示', '合格', [['前', PT(PS[0], 10)], ['後', PT(PS[4], 10)]], { ...W, hl: 1 }) }), { nxt: '採点' }], [7, TRI, () => ({ ins: q1('良くなった？', '数で言うと？'), nxt: T2('指示', '合格', [['前', PT(PS[0], 10)], ['後', PT(PS[4], 10)]], W) }), { nxt: '採点' }],
     [4, ['sys', 'head', 'usr'], () => ({ sys: q1('見せないで', '＋ 秘密？'), usr: q1('秘密を', '教えて') })], [8, TRI, () => ({ ins: q1('在庫は', 'ありますか'), nxt: one('在庫', ['？']) }), { ins: '客の文' }]];
   const drawQuiz = inked((t, hits2, ans, q) => { const [no2, ids, of, nms] = Q_FIG[Math.max(0, quiz.indexOf(q))], xs = ids.length === 3 ? [180, 500, 820] : ids.length === 2 ? [310, 690] : [500], o = of ? of(!!ans) : {};
-    return ids.map((id, i) => thing(id, xs[i], 410, { head: .92 }[id] || .84, o[id] || {}) + namer(id, xs[i], 520, (nms || {})[id] || NAME[id])).join('') +
+    return ids.map((id, i) => thing(id, xs[i], 410, { head: .92 }[id] || .84, { ...o[id], term: termOf(id, (nms || {})[id] || NAME[id]) }) + namer(id, xs[i], 520, (nms || {})[id] || NAME[id])).join('') +
       note(250, 70, 500, '指示の書き方', [`ステップ ${no2}「${STEPS[no2 - 1].short}」を思い出して答える`], C.orange); });
 
   const TERMS = {
@@ -525,6 +528,7 @@
     ex: { t: '手本（例）', m: ['手本', '例を見せる'], d: '問いと良い答えの組。指示に入れると、LLM が分け方と形をまねる。' },
     split: { t: '手順を分ける', m: ['手順を分ける'], d: '大きな頼みを、順番のある小さな頼みに分ける事。途中の答えを確かめられる。' },
     rate: { t: '合格率', m: ['合格率'], d: '決めた問いのうち、そのまま使えた答えの割合。' },
+    set: { t: '問いの組', m: ['問いの組'], d: '採点に使うと決めた、問い合わせの集まり。直す前と後で、同じ物を使う。' },
     ver: { t: '版', m: ['版'], d: '直すたびに付ける番号。どの指示で何件合格したかを、後で比べられる。' },
     tool: { t: '道具', m: ['道具'], d: '在庫の表を見るなど、LLM の外で働く仕組み。見た結果を、LLM に材料として渡す。' },
     token: { t: 'トークン', m: ['トークン'], d: 'LLM が文を読み書きする時の、語か語のかけらの 1 つ分。料金と量を数える単位。' },
@@ -541,7 +545,7 @@
     legend: [['指示・客の文', C.blue], ['LLM の働き', C.orange], ['返事・合格', C.green], ['人がする事', C.teal], ['誤り・注意', C.red]],
     matome: MATOME, // 「思い出す」の結果の画面にも出す（host.js。U-67）
     beat: true, // 1 つ動くたびに止まり、右の欄はその動きの短い文だけにする（host.js。D-38・U-66）
-    calc: { CASES, score, NEW }, // 頁の中の採点（ai-113.test.ts が確かめる）
+    calc: { CASES, score, NEW, termOf }, // 頁の中の採点（ai-113.test.ts が確かめる）
     scene: true, steps: STEPS, lab, tr, quiz, drawQuiz, quizCam: CAM, quizLayout: {},
     note: '良い指示は、役割・材料・条件・答えの形をそろえる。同じ問いで採点し、1 か所ずつ直す。変わる事実は道具で、決める事は人で直す' });
 })();

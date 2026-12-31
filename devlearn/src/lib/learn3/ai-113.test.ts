@@ -21,6 +21,7 @@ type Lesson = {
 		CASES: [string, string, string, string][];
 		score: (parts: string, ex: number, split: number) => Score;
 		NEW: { n: number; ok: number };
+		termOf: (id: string, name: string) => string;
 	};
 	lab: {
 		results: (p: Record<string, number>) => [string, string][];
@@ -239,4 +240,13 @@ it('判定 1 回目の直し：条件と出力の条件の関係、直らない�
 	// 3 回に分ける動きは、1 往復ずつ見せるので長い
 	const at = lesson.steps[5]?.now.map((n) => n[0]) ?? [];
 	expect((at[4] ?? 0) - (at[3] ?? 0)).toBeGreaterThan(3000);
+});
+
+it('板の名前と、指を置いた時の説明が合う：客の文・問いの組に「指示」の説明を出さない（判定 2 回目）', () => {
+	const { termOf } = lesson.calc;
+	expect(termOf('ins', '指示')).toBe('ins');
+	expect(termOf('ins', '客の文')).toBe('usr');
+	expect(termOf('ins', '問いの組')).toBe('set');
+	// 名前で引いた説明を、板・名前の札・渡る札・思い出すの図の全てで使う
+	expect(src).not.toMatch(/data-term="\$\{OB\[id\]\.term\}"|term: OB\[(d\.id|id)\]\.term/);
 });
