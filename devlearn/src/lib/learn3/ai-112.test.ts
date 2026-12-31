@@ -229,3 +229,23 @@ it('右の短い文は 70 字まで。同じステップの物は同じ高さ。
 		shown.filter((l) => /Google|OpenAI|Microsoft|Anthropic|Gemini|Claude|GPT/.test(l))
 	).toEqual([]);
 });
+
+it('判定 1 回目の直し：見積書は 1 つの仕事の数でそろえ、計算は LLM にさせない', () => {
+	const s = lesson.tr.init();
+	expect(run(s, 'count 1')).toContain('数えた平均');
+	for (const c of ['count 3', 'count 4']) expect(run(s, c)).toContain('返ってきた記録');
+	run(s, 'count 2', 'side 1 入力', 'side 2 入力', 'side 3 出力');
+	expect(run(s, 'side 4 出力')).toContain('別の仕事');
+	run(s, 'fit 1 入らない', 'fit 2 入る', 'month 36000');
+	expect(run(s, 'list')).toContain('1 つも渡さない');
+	run(s, 'cut A', 'cut B');
+	const sheet = run(s, 'sheet');
+	expect(sheet).toMatch(/長さの上限：1 件は 4,000 トークン/);
+	expect(sheet).not.toMatch(/17 万|22 万/);
+	// 件数と単価から月額を出すのは、人の計算（ステップ 7・8 に LLM を置かない）
+	for (const i of [6, 7])
+		expect(Object.keys(lesson.steps[i]?.layout ?? {})).toEqual(['doc', 'unit', 'nxt']);
+	// 3 倍になるわけは 3 回答えるから。渡し直しは、その上に足される分
+	expect(lesson.calc.month() * 3).toBe(108000);
+	expect(say(7)).toMatch(/3 回答えると、3 倍の 108,000 円.*渡し直す.*118,800 円/);
+});
