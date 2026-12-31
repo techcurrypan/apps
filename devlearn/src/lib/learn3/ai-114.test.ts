@@ -235,3 +235,22 @@ it('板の名前から引く説明は、全て言葉の表にあり、名前ご�
 	expect(names.length).toBeGreaterThan(20);
 	expect(names.filter((n) => !((n ?? '') in TERM_OF))).toEqual([]);
 });
+
+it('判定 1 回目の直し：0 にならない理由は「気付かずに書く誤り」。控えた 52% を悪い例にしない。直した後は、直した文を返す', () => {
+	const s8 = lesson.steps[7];
+	expect(s8?.now[1]?.[2]).toMatch(/古い答え.*条件/);
+	expect(src).not.toMatch(/どこにも書いていない事は、大きなモデル|控えすぎ/);
+	expect(src).toMatch(/控えれば、誤りは避けられる/); // 出典の言う事を、逆にしない
+	expect(say(7)).toMatch(/52%.*人が調べます/);
+	expect(src).not.toContain('返事を信じました');
+	expect(say(5)).not.toContain('3 つを重ねても');
+	const s = lesson.tr.init();
+	for (const [n, h] of ['合う', '合う', '合う', '違う', '違う', '合う', '無い', '合う'].entries())
+		run(s, `look ${n + 1}`, `say ${n + 1} ${h}`);
+	run(s, 'fix 4 直す', 'fix 7 消して聞く');
+	expect(run(s, 'look 4')).toMatch(/10 日以内です/);
+	expect(run(s, 'look 4')).not.toContain('30 日');
+	expect(run(s, 'say 4 違う')).toContain('もう');
+	expect(run(s, 'ask 7')).not.toContain('はい');
+	expect(run(lesson.tr.init(), 'look 7')).toContain('第 6 条で終わっている');
+});
