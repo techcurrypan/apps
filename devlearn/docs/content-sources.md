@@ -305,5 +305,11 @@ AI のレッスン（`src/learn3/lessons/ai-*.js`）を作る前に読み直し�
 | ai-041 | 構造化出力の公式の頁（Claude。困った時・形の決まりの頁も） | https://platform.claude.com/docs/en/build-with-claude/structured-outputs | 2026-12-31 | 頁を読んだ。形に合う字だけを選ばせる。長さの上限で切れた答えと、断りの答えは、形に合わない事がある。値が無いかもしれない項目は null を許す（許さないと、作る事がある）。文字の長さの決まりは受け取るが守らせない。数の範囲は 400 の誤りで断る。初めての形は準備で遅い |
 | ai-041 | 構造化出力の公式の頁（OpenAI） | https://platform.openai.com/docs/guides/structured-outputs | 2026-12-31 | 頁を読んだ。JSON モードが守るのは JSON として読める事だけ。構造化出力は、スキーマの形まで守る。数の範囲と字の長さも使える（追加で学習させたモデルを除く）。断りと途中切れは残る。業務の決まりは自分で調べる |
 | ai-041 | 構造化出力の公式の頁（Gemini） | https://ai.google.dev/gemini-api/docs/structured-output | 2026-12-31 | 頁を読んだ。形が正しくても、中身が正しいとは限らないので、使う側で確かめる。使えるのはスキーマの一部（数の範囲は使え、字の長さは無視する）。大きすぎる・深すぎる形は断られる事がある |
+| ai-192 | 画像の公式の頁（Claude） | https://platform.claude.com/docs/en/build-with-claude/vision | 2027-01-01 | 頁を読んだ。画像は縦横 28 画素の升目 1 つが 1 トークン（⌈幅/28⌉×⌈高さ/28⌉）。大きすぎる画像は縮める。低い画質・回転・200 画素未満で誤りが出る。個数はおおよそ。人の名前当ては断る。CT・MRI の診断向けでない。大事な使い道では必ず確かめる |
+| ai-192 | PDF の公式の頁（Claude） | https://platform.claude.com/docs/en/build-with-claude/pdf-support | 2027-01-01 | 頁を読んだ。頁ごとの画像と、取り出した文字の両方を渡す。頁は上を上に |
+| ai-192 | 画像の公式の頁（OpenAI） | https://developers.openai.com/api/docs/guides/images-vision | 2027-01-01 | 頁を読んだ。医療の画像に向かない。ラテン文字でない字・小さい字・回転・線の種類の違うグラフが苦手。個数はおおよそ。升目は 32 画素 |
+| ai-192 | 画像と書類の公式の頁（Gemini） | https://aistudio.google.com/docs/image-understanding ・ https://aistudio.google.com/docs/document-processing | 2027-01-01 | 頁を読んだ。正しい向き、ぼけない画像を渡す。細かい字は解像度を上げる |
+| ai-192 | 図表を読む力の測り方（CharXiv。2024 年） | https://arxiv.org/abs/2406.18521 | 2027-01-01 | 頁を読んだ。図 2,323 枚。考える問いで、その時の最良が 47.1%、人が 80.5% |
+| ai-192 | 適格請求書に書く事・端数（国税庁 No.6625・No.6371。令和 8 年 4 月 1 日現在） | https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6625.htm ・ https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6371.htm | 2027-01-01 | 頁を読んだ。書く事の一覧。端数は 1 枚につき税率ごとに 1 回、丸め方は任意。令和 9 年 4 月 1 日から 2 年間、飲食料品の税率が下がるので、例は 10% の品だけにした |
 | 第 7 部の調べ足し | Claude・OpenAI の、モデルの提供終了の公式の頁 | https://platform.claude.com/docs/en/about-claude/model-deprecations ・ https://platform.openai.com/docs/deprecations | 2026-12-31 | 終わる日と、代わりのモデルが先に知らされる。終わった後の頼みは失敗する |
 | AI の目次 | JDLA「E資格 試験出題範囲（シラバス 2026）」第 1.0 版（2025-10-14。2026 年 8 月試験 E2026#2 から適用） | https://www.jdla.org/certificate/engineer/ （頁の中の PDF） | 2026-12-25 | 言葉の漏れが無いか、出題対象外（グレーの網掛け）はどれか。文は写さず、言葉の名前だけを目次に使う |
