@@ -264,3 +264,24 @@ it('板の名前から引く説明は、全て言葉の表にあり、名前ご�
 		names.filter((n) => !['使う人', '社員'].includes(n ?? '') && !((n ?? '') in TERM_OF))
 	).toEqual([]);
 });
+
+it('誤解しやすい 4 つを、短い文で言い切る（判定 1 回目の不合格）', () => {
+	const now = (i: number, k: number) => lesson.steps[i]?.now[k]?.[2] ?? '';
+	const s = lesson.tr.init();
+	// ② は、届いて動く事だけでなく、人の代わりに直接答える事も含む。社内規程の質問は「はい」
+	expect(now(5, 0)).toMatch(/人の代わりに/);
+	expect(now(5, 3)).toMatch(/係の代わりに.*② は「はい」/);
+	expect(run(s, 'put 4 既製')).toMatch(/係の代わりに.*② は「はい」/);
+	// 止まったわけ（つなぐ許し）と、直した物が合う
+	expect(now(6, 3)).toMatch(/許しでつないで.*許しを付け直し/);
+	for (const c of ['1 既製', '2 既製', '3 ノーコード', '4 ノーコード', '5 自作', '6 RPA'])
+		run(s, `put ${c}`);
+	expect(run(s, 'cost 20')).toMatch(/同じ事ができる時だけ/);
+	expect(run(s, 'cost 100')).toMatch(/同じ事ができる時だけ/);
+	expect(run(s, 'act B 引き継ぐ')).toMatch(/許しを付け直す.*理由.*許しでつないで/);
+	// 人数で増える既製の費用と、1 つの仕組みの自作の費用を、そのまま替えられる物として並べない
+	expect(now(7, 3)).toMatch(/自作 1 つ.*同じ事ができる時だけ/);
+	// 直せないのは製品や部品の中身。組んだ流れは直せる
+	expect(now(7, 0)).toMatch(/製品や部品の中身は、自分で直せません/);
+	expect(src).not.toContain("['自分で直す', v(1, 'できない')]");
+});
