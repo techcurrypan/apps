@@ -287,5 +287,11 @@ AI のレッスン（`src/learn3/lessons/ai-*.js`）を作る前に読み直し�
 | ai-040 | Gemini API の鍵の公式の頁 | https://ai.google.dev/gemini-api/docs/api-key | 2026-12-31 | 鍵はパスワードと同じに扱う。もれると、使える量を他人に使われ、思わぬ請求が来る。環境変数を勧める |
 | ai-040 | HTTP の仕様（RFC 6585・RFC 9110） | https://www.rfc-editor.org/rfc/rfc6585 ・ https://www.rfc-editor.org/rfc/rfc9110 | 2026-12-31 | 429 は「決まった時間に頼みが多すぎる」。`Retry-After` は待つ秒か時刻 |
 | ai-040 | OWASP の秘密情報の管理の手引き・AWS の「Timeouts, retries, and backoff with jitter」（2019-12-05） | https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html ・ https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/ | 2026-12-31 | 環境変数は、記録や止まった時の写しに出る事があるので、本番は保管庫がよい。一斉の送り直しを避けて、ずれを足す。2 回すると困る仕事は、2 回目を無しにできる作りにする |
+| ai-113 | Claude の指示の書き方の公式の頁 | https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices | 2026-12-31 | はっきり具体的に書き、わけも添える。仕事を知らない同僚に見せて確かめる。例は 3〜5 個、種類をちらし、印で囲む。役割は 1 文でも効く。「しない」より「する」を書く。頼みを分けるのは、途中を見たい時や決まった順で進めたい時 |
+| ai-113 | OpenAI の指示の書き方の公式の頁 | https://platform.openai.com/docs/guides/prompt-engineering | 2026-12-31 | 作る側の指示は、客の文より優先される。例を入れて新しい仕事を教える（few-shot）。答えは毎回同じとは限らない。モデルの版を固定し、採点を作って比べる |
+| ai-113 | Gemini の指示の作り方の公式の頁 | https://ai.google.dev/gemini-api/docs/prompting-strategies | 2026-12-31 | 例を入れる事を勧める。条件と答えの形を書く。大きな頼みは、分けてつなぐ |
+| ai-113 | 形を決めて返させる働きの公式の頁（Claude・OpenAI） | https://platform.claude.com/docs/en/build-with-claude/structured-outputs ・ https://platform.openai.com/docs/guides/structured-outputs | 2026-12-31 | 形を渡して、その形で返させる。断った時や、長さの上限で切れた時は、形に合わない事がある |
+| ai-113 | OWASP の LLM07:2025 System Prompt Leakage | https://genai.owasp.org/llmrisk/llm072025-system-prompt-leakage/ | 2026-12-31 | システムプロンプトを、秘密の置き場や守りの仕組みとして使わない。鍵や接続の情報を入れない |
+| ai-113 | 論文「Language Models are Few-Shot Learners」（2020 年） | https://arxiv.org/abs/2005.14165 | 2026-12-31 | 重みを変えずに、頼みの文の中の例だけで仕事を伝える。例が無い物を zero-shot、少しの例を few-shot と呼ぶ |
 | 第 7 部の調べ足し | Claude・OpenAI の、モデルの提供終了の公式の頁 | https://platform.claude.com/docs/en/about-claude/model-deprecations ・ https://platform.openai.com/docs/deprecations | 2026-12-31 | 終わる日と、代わりのモデルが先に知らされる。終わった後の頼みは失敗する |
 | AI の目次 | JDLA「E資格 試験出題範囲（シラバス 2026）」第 1.0 版（2025-10-14。2026 年 8 月試験 E2026#2 から適用） | https://www.jdla.org/certificate/engineer/ （頁の中の PDF） | 2026-12-25 | 言葉の漏れが無いか、出題対象外（グレーの網掛け）はどれか。文は写さず、言葉の名前だけを目次に使う |
