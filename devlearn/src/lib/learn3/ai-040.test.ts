@@ -22,6 +22,7 @@ type Lesson = {
 		burst: (r: number, l: number, mode: number) => Burst;
 		SPD: { first: number; per: number; n: number };
 		whole: () => number;
+		USE: { one: number; cap: number };
 	};
 	lab: {
 		results: (p: Record<string, number>) => [string, string][];
@@ -218,4 +219,29 @@ it('右の短い文は 70 字まで。同じステップの物は同じ高さ。
 	expect(
 		shown.filter((l) => /Google|OpenAI|Microsoft|Anthropic|Gemini|Claude|GPT/.test(l))
 	).toEqual([]);
+});
+
+it('判定 1 回目の直し：決まりの紙の数と仕事の分け方が、「見る」の説明と合う', () => {
+	const { LIM, USE, burst } = lesson.calc;
+	expect(USE.cap).toBeLessThanOrEqual(LIM.req);
+	expect(USE.cap * USE.one).toBeLessThanOrEqual(LIM.tok);
+	const s = lesson.tr.init();
+	const steps =
+		'find 1,fix B,fix C,sort 400 直す,sort 401 直す,sort 429 待つ,sort 503 待つ,wait 1 20,wait 2 1 2 4,stream 1 使う,stream 2 使わない';
+	run(s, ...steps.split(','));
+	const sheet = run(s, 'sheet');
+	expect(sheet).toMatch(/3,300 トークン.*25 件で 82,500.*25 件まで/);
+	expect(sheet).toMatch(/仕事 1：客の画面.*仕事 2：.*人が読み/);
+	expect(sheet).toMatch(/仕事 1 はストリーミング。仕事 2 は、全部できてから/);
+	expect(sheet).toMatch(/429 か 400/);
+	expect(burst(300, 60, 1).rej).toBe(960); // 試すの札：待たない時と待つ時を、並べて言う
+	expect(burst(300, 60, 2).rej).toBeLessThan(960);
+	expect(src).not.toContain('少ない回数で済む');
+});
+
+it('判定 1 回目の直し：返事は、頼んだプログラムへ戻る。来ない返事は、札にしない。サーバは初出で言う', () => {
+	expect(src).not.toMatch(/答え無し|秒、無し/);
+	for (const w of ["'返事', '頼み', '返事', 'r'", "'返事', '頼み', '200', 'r'", "'鍵', '200', 'r'"])
+		expect(src).toContain(w);
+	expect(say(3)).toMatch(/サーバ（[^）]*コンピュータ）/);
 });
