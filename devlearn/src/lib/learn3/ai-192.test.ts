@@ -290,6 +290,9 @@ it('判定 1 回目の不合格を直した：初出の検算、1 枚の升目�
 	tr.run('act 4 直す', s);
 	expect(see(s).name).toBe('直した値');
 	expect(tr.run('list', s).out[0]?.o).toContain('直した');
+	const again = (tr.run('look 4', s).out ?? []).map((x) => x.o).join();
+	expect(again).toContain('直した値は、紙の通り');
+	expect(again).not.toContain('読んだ値は、紙の通り');
 	tr.run('look 6', s);
 	expect(see(s).keys).toContain('tax');
 });

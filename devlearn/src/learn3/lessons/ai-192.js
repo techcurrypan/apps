@@ -471,7 +471,7 @@
         return next(o('検算の結果（税と合計を計算し直す）', 'h'), ...N10.map((n) => { const x = cur(s, n), v = sums(x); return o(`${n}. ${v.length ? `合わない：${v.map((k) => (k === '税' ? `税は ${Y((x.a + x.b) / 10)} のはず、答えは ${Y(x.tax)}` : `合計は ${Y(x.a + x.b + x.tax)} のはず、答えは ${Y(x.tot)}`)).join('、')}` : '合う'}`, v.length ? 'e' : undefined); }), o(`合わない ${ng.length} 枚`, 'h'), step()); }
       m = /^look (\d+)$/.exec(c);
       if (m) { const n = Number(m[1]), p2 = BILLS[n - 1]; if (!p2) return next(o('番号は 1〜10 で入れる。例：look 2', 'e')); if (!s.f.sum) return early(); s.see = n; s.l[n] = true; const x = cur(s, n), df = Object.keys(FIELD).filter((k) => x[k] !== p2[k]);
-        return next(o(`${n} 枚目の紙に書いてある値`, 'h'), o(line1(p2)), df.length ? o(`読んだ値と違う欄：${df.map((k) => `${FIELD[k]}（紙 ${val(p2[k])}、答え ${val(x[k])}）`).join('、')}`, 'e') : o('読んだ値は、紙の通り')); }
+        return next(o(`${n} 枚目の紙に書いてある値`, 'h'), o(line1(p2)), df.length ? o(`読んだ値と違う欄：${df.map((k) => `${FIELD[k]}（紙 ${val(p2[k])}、答え ${val(x[k])}）`).join('、')}`, 'e') : o(s.a[n] === '直す' ? '直した値は、紙の通り' : '読んだ値は、紙の通り')); }
       if (/^look/.test(c)) return next(o('look 番号。例：look 2', 'e'));
       m = /^act (\d+) (\S+)$/.exec(c);
       if (m) { const n = Number(m[1]), h = m[2], p2 = BILLS[n - 1]; if (!p2) return next(o('番号は 1〜10 で入れる。例：act 2 直す', 'e')); if (!HANDS.includes(h)) return next(o(`手は ${HANDS.join('・')} のどれか。例：act 2 直す`, 'e')); if (!s.f.sum) return early();
