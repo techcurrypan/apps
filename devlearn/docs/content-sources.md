@@ -319,5 +319,16 @@ AI のレッスン（`src/learn3/lessons/ai-*.js`）を作る前に読み直し�
 | ai-114 | 米国の標準の機関の文書（NIST AI 600-1。2024 年 7 月） | https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf | 2027-01-01 | 2.2 と 2.7 を読んだ。「作話」と呼び、ありそうな語を当てる作りの、自然な結果とする。渡した物や前の文と食い違う出力も含む。作った出典やわけも含む。機械への頼りすぎにも触れる |
 | ai-114 | 米国の裁判所の命令（2023 年 6 月 22 日） | https://www.nhd.uscourts.gov/sites/default/files/pdf/Mata-v-Avianca-sanctions-order.PDF | 2027-01-01 | 命令を読んだ。AI の作った無い判例を出し、5,000 ドルを命じられた。AI に本物かと聞くと、ある、と答えた。人と会社の名前は画面に出さない |
 | ai-114 | 判例を探す専門の道具を測った論文（2024 年） | https://arxiv.org/abs/2405.20362 | 2027-01-01 | 要旨を読んだ。資料を探して答える道具でも、17〜33% で誤り。一般の対話の道具より少ない |
+| ai-193 | ガードレールの公式の頁（Amazon Bedrock） | https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html ・ https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-how.html | 2027-01-01 | 頁を読んだ。入力を先に調べ、止めたら決めた文を返し、モデルは動かさず、その費用もかからない。通ったら、出力を調べ、決めた文に替えるか、隠す |
+| ai-193 | 強さの公式の頁（Amazon Bedrock） | https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-content-filters-overview.html | 2027-01-01 | 頁を読んだ。危ない見込みを 4 段に分ける。強い設定ほど、見込みの低い物まで止める |
+| ai-193 | 個人の情報を隠す公式の頁（Amazon Bedrock） | https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html | 2027-01-01 | 頁を読んだ。全部を止めるか、種類の名前に置き替える。見込みで見つけるので、前後の文に左右される。形の決まりも足せる |
+| ai-193 | 安全の設定の公式の頁（Gemini） | https://aistudio.google.com/docs/safety-settings | 2027-01-01 | 頁を読んだ（ai.google.dev から転送）。重さではなく、見込みで止める。追加の見張りは、初めは切 |
+| ai-193 | 見張りを足すソフトの公式の頁（OpenAI Agents SDK） | https://openai.github.io/openai-agents-python/guardrails/ | 2027-01-01 | 頁を読んだ。同時に動かすと速いが、止める前に費用がかかる事がある。先に調べれば、動かない。出口の見張りは、必ず答えの後 |
+| ai-193 | 内容を見分ける公式の頁（Claude） | https://platform.claude.com/docs/en/about-claude/use-case-guides/content-moderation | 2027-01-01 | 頁を読んだ。危なさを段に分け、高い物は自動で止め、真ん中が多い人は、人が見る。適合率と再現率で測る |
+| ai-193 | 破らせる頼みを防ぐ公式の頁（Claude） | https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks | 2027-01-01 | 頁を読んだ。軽いモデルで先に見分ける、道具の結果も調べる、何度も試す人を止める、権限を小さくする |
+| ai-193 | 攻撃の一覧（OWASP LLM01:2025） | https://genai.owasp.org/llmrisk/llm01-prompt-injection/ | 2027-01-01 | 頁を読んだ。直接と、資料に隠す間接がある。確実に防ぐ方法があるかは、はっきりしない。権限を小さくする、重い操作は人が許す、攻めて試す |
+| ai-193 | 見張りのモデルの報告（Anthropic。2025 年 2 月） | https://www.anthropic.com/research/constitutional-classifiers | 2027-01-01 | 頁を読んだ。機械で作った頼み 1 万で、通った割合が 86% から 4.4% へ。断る割合は 0.38 ポイント増（統計の上では差と言えない）、計算は 23.7% 増 |
+| ai-193 | 次の作りの報告（Anthropic。2026 年 1 月） | https://www.anthropic.com/research/next-generation-constitutional-classifiers | 2027-01-01 | 頁を読んだ。計算はおよそ 1% 増、害の無い質問を断った割合は 0.05% |
+| ai-193 | 断りすぎを測る論文（XSTest。2023 年） | https://arxiv.org/abs/2308.01263 | 2027-01-01 | 要旨を読んだ。安全な質問 250 と、危ない質問 200。危ない文と似た語が出るだけで、安全な質問を断る LLM がある |
 | 第 7 部の調べ足し | Claude・OpenAI の、モデルの提供終了の公式の頁 | https://platform.claude.com/docs/en/about-claude/model-deprecations ・ https://platform.openai.com/docs/deprecations | 2026-12-31 | 終わる日と、代わりのモデルが先に知らされる。終わった後の頼みは失敗する |
 | AI の目次 | JDLA「E資格 試験出題範囲（シラバス 2026）」第 1.0 版（2025-10-14。2026 年 8 月試験 E2026#2 から適用） | https://www.jdla.org/certificate/engineer/ （頁の中の PDF） | 2026-12-25 | 言葉の漏れが無いか、出題対象外（グレーの網掛け）はどれか。文は写さず、言葉の名前だけを目次に使う |
