@@ -223,3 +223,20 @@ it('右の短い文は 70 字まで。同じステップの物は同じ高さ。
 		shown.filter((l) => /Google|OpenAI|Microsoft|Anthropic|Gemini|Claude|GPT/.test(l))
 	).toEqual([]);
 });
+
+it('判定 1 回目の直し：条件と出力の条件の関係、直らない物の分け方、合格の決め方、版の番号、客の文', () => {
+	expect(say(2)).toMatch(/「条件」と「答えの形」を合わせ/);
+	// 決まった事実は指示に書けば直り、変わる事実は道具で見る（ステップ 2 と食い違わない）
+	expect(say(7)).toMatch(/店の決まりは指示に書/);
+	expect(lesson.steps[7]?.aim).toContain('変わる事実');
+	expect(src).not.toMatch(/足りない事実(・計算|は、?道具)|'知らない事'/);
+	// 形を頼む前の版も合格があるので、合格の決め方は、問いごとに書く
+	expect(src).not.toMatch(/3 行・60 字まで・約束しない/);
+	expect(src).toContain('合格の決め方：問いごとに');
+	expect(src).toContain('版 2 から版 5');
+	// 決まりと客の文は、LLM の左右から別々に渡す
+	expect(Object.keys(lesson.steps[3]?.layout ?? {})).toEqual(['sys', 'head', 'usr']);
+	// 3 回に分ける動きは、1 往復ずつ見せるので長い
+	const at = lesson.steps[5]?.now.map((n) => n[0]) ?? [];
+	expect((at[4] ?? 0) - (at[3] ?? 0)).toBeGreaterThan(3000);
+});
