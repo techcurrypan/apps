@@ -237,3 +237,19 @@ it('板の名前から引く説明は、全て言葉の表にあり、名前ご�
 	expect(names.length).toBeGreaterThan(20);
 	expect(names.filter((n) => !((n ?? '') in TERM_OF))).toEqual([]);
 });
+
+it('判定 1 回目の直し：線を決めた後の端末は今の線で返す。出口の手は 3 つに収まる。語の一覧で止まるはずの文を、点の例に使わない', () => {
+	const s = lesson.tr.init();
+	for (const [i, m] of lesson.calc.STOP.entries())
+		run(s, `look ${i + 1}`, `say ${i + 1} ${m.bad ? '危ない' : '断りすぎ'}`);
+	run(s, 'line 80');
+	expect(run(s, 'line 40')).not.toContain('今と同じ');
+	expect(run(s, 'list')).toContain('はじめの設定');
+	expect(run(s, 'look 2')).toMatch(/今は 80 点から.*通す/);
+	run(s, 'human する');
+	expect(run(s, 'look 2')).toMatch(/係が読む/);
+	expect(run(s, 'look 1')).toMatch(/今も、断る/);
+	expect(say(2)).toMatch(/別の文に替える.*書き直させた文に替えました/);
+	expect(lesson.calc.MSG.filter((m) => m.t.includes('社外秘'))).toEqual([]); // ステップ 4 で禁じた語
+	expect(src).not.toMatch(/'同じ頼み', '計算の量'|英語で書いた一覧の語/);
+});
