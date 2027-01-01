@@ -132,7 +132,7 @@ it('試す：予想の答えが、動かした結果と合う。どの組でも�
 	expect(see(1, 0, 0, 1)['答え']).toBe('決められない');
 	expect(lesson.calc.ans(build({ t: 1 }), q(1)).s).toContain('3,000 か 7,000');
 	expect(a?.opts[a.ans]).toContain('3,000 円と 7,000 円の 2 つ');
-	expect(see(1, 1, 0, 2)).toMatchObject({ 答え: '1 つだけ', 違う文の数: '3 件中 1 つ' });
+	expect(see(1, 1, 0, 2)).toMatchObject({ 答え: '日当だけ', 文の種類: '3 件中 1 種類' });
 	expect(b?.opts[b.ans]).toContain('宿泊が出ない');
 	expect(see(1, 1, 1, 1)['答え']).toBe('7,000 円');
 	expect(see(1, 1, 1, 2)['答え']).toBe('日当と宿泊');
@@ -158,17 +158,21 @@ it('やってみる：質問 → 8 頁を読む → 数を直す → 表 → 見
 	expect(run(s, 'read 8 取り出し')).toMatch(bad);
 	expect(run(s, 'read 8 OCR')).toMatch(/正しい.*1,000 20,000.*0.58.*理由/);
 	expect(run(s, 'fix 課長 1000')).toMatch(bad);
-	expect(run(s, 'fix 課長 7,000')).toMatch(/正しい.*理由/);
+	expect(run(s, 'fix 課長 7,000')).toMatch(/正しい.*理由.*3 件の外にも.*7,000 20,000.*4 つの数/);
 	expect(run(s, 'table 行だけ')).toMatch(bad);
-	expect(run(s, 'table 見出し')).toMatch(/正しい.*3,000 か 7,000.*理由/);
+	expect(run(s, 'table 見出し')).toMatch(
+		/正しい.*3 件の外にも、同じだけ合う文：課長の日当：7,000 円.*3,000 か 7,000.*理由/
+	);
 	expect(run(s, 'head 外す')).toMatch(bad);
 	expect(run(s, 'dedup 中身')).toContain('まだ');
 	expect(run(s, 'head 付ける')).toMatch(/正しい.*答え：7,000 円.*理由/);
-	expect(run(s, 'ask 2')).toContain('1 つだけ');
+	expect(run(s, 'ask 2')).toContain('日当だけ');
 	expect(run(s, 'dedup 名前')).toMatch(bad);
 	expect(run(s, 'dedup 中身')).toMatch(/正しい.*12,000 円.*日当と宿泊/);
 	expect(run(s, 'sheet')).toContain('まだ');
-	expect(run(s, 'check')).toMatch(/前：決められない.*後：7,000 円.*後：3,000 円 と 12,000 円/);
+	expect(run(s, 'check')).toMatch(
+		/直す前（8 頁は 0 字）：決められない（3,000 か 12,000）.*4 つの数.*3,000 か 7,000.*付けた後：7,000 円.*全部直した後：3,000 円 と 12,000 円/
+	);
 	const sheet = run(s, 'sheet');
 	for (const w of [
 		'結論',
@@ -257,4 +261,15 @@ it('物の名前から引く説明は、全て言葉の表にあり、名前ご�
 		lessons: { n: number; id: string }[];
 	};
 	expect(cur.lessons.find((l) => l.id === 'ai-120')?.n).toBe(121);
+});
+
+it('判定 1 回目の直し：同じ頁が「取れる」と「0 字」の両方にならない。章の名前・直す前の数・読み違いの言い分がそろう', () => {
+	expect(beat(0, 3)).toMatch(/国内出張.*課長 3,000 12,000/); // 海外の 8 頁は、絵で 0 字
+	expect(beat(0, 3)).not.toContain('7,000');
+	expect(beat(6, 2)).toContain('見出しは後で付けます');
+	expect(beat(7, 2)).toMatch(/8 頁を読んだだけ.*4 つ/);
+	expect(src).not.toContain("['読み違い', v(2, 'LLM')]");
+	expect(src).not.toContain('違う文の数');
+	expect(src).not.toContain('見出し 無し');
+	expect(lesson.calc.ans(build({ o: 0 }), q(1)).s).toContain('3,000 か 12,000'); // 8 頁が 0 字の時は、国内の 2 つだけ
 });
