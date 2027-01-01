@@ -25,6 +25,7 @@ type Lesson = {
 		PICS: { n: string; v: V2 }[];
 		PARTS: V2[];
 		NOT: V2[];
+		labWhy: (p: Record<string, number>) => string[];
 		cos: (a: V2, b: V2) => number;
 		dot: (a: V2, b: V2) => number;
 		unit: (a: V2) => V2;
@@ -262,4 +263,34 @@ it('苦手な物：1 字違いの品番も、反対の事を言う文も、ほ�
 	const [q, a, b] = PARTS as [V2, V2, V2];
 	const [yes, no] = NOT as [V2, V2];
 	for (const x of [cos(q, a), cos(q, b), cos(yes, no)]) expect(x.toFixed(2)).toBe('0.99');
+});
+
+it('試す：外れたわけの文が、選んだ資料と食い違わない（判定 1 回目）', () => {
+	const see = (p: Record<string, number>) => Object.fromEntries(lesson.lab.results(p));
+	for (const w of [0, 1])
+		for (const d of [1, 2])
+			for (const n of [0, 1])
+				for (let q = 1; q <= 5; q++) {
+					const p = { w, d, n, q },
+						r = see(p),
+						why = lesson.calc.labWhy(p).join('');
+					expect(why.includes('選べない')).toBe(w === 1 && r['選んだ資料'] === '選べない');
+					if (w === 1 && r['選んだ資料'] !== '選べない' && r['選んだ資料'] !== r['正しい資料'])
+						expect(why).toMatch(/長い矢印.*正規化/);
+				}
+});
+
+it('判定 1 回目の直し：矢印の長さと数の個数を混ぜない。例の数は地図と同じ。答えは資料にある', () => {
+	expect(src).not.toMatch(/並びの長さ|長い並び|短い並び|並びは長さ|短く切/);
+	expect(src).not.toContain('ランチは何時');
+	const { DOCS, unit } = lesson.calc;
+	const [m, , c] = DOCS.map((d) => unit(d.v).map((x) => x.toFixed(1))) as [
+		string[],
+		string[],
+		string[]
+	];
+	expect([m[1], c[1]]).toEqual(['0.6', '0.6']); // 縦の数だけでは、区別できない
+	expect([m[0], c[0]]).toEqual(['0.8', '-0.8']);
+	expect(say(3)).toMatch(/0\.6.*0\.8.*−0\.8/);
+	expect(lesson.steps[6]?.callout.join('')).toMatch(/文だけ.*写真を渡せません/);
 });
