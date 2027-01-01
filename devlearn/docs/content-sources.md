@@ -386,6 +386,15 @@ AI のレッスン（`src/learn3/lessons/ai-*.js`）を作る前に読み直し�
 | ai-117 | 終わりの予定の公式の表（Gemini API） | https://ai.google.dev/gemini-api/docs/deprecations | 2027-01-01 | 頁を読んだ。2024-04-09 に出た埋め込みモデルが 2026-01-14 に止まった |
 | ai-117 | 埋め込みの公式の案内（Claude） | https://platform.claude.com/docs/en/build-with-claude/embeddings | 2027-01-01 | 頁を読んだ。質問か文書かを設定で渡す。最大 32,000 トークン |
 | ai-117 | 埋め込みモデルの移し方の公式の案内 | https://www.mongodb.com/docs/voyageai/tutorials/migrate-embedding-model.md | 2027-01-01 | 頁を読んだ。前の棚を残して新しい並びを作り、自分の資料で測ってから切り替える。同じ系列は比べられるが、作り直しを勧める |
+| ai-118 | HNSW の論文（2016 年。4 版は 2018 年） | https://arxiv.org/abs/1603.09320 | 2027-01-02 | 論文を読んだ。近い物どうしをつなぐ網を階に分け、上の階から下の階へ、質問に近い方へたどる。上の階に入るかは乱数で決まる。資料が増えても、比べる数は対数で増える。見つけた割合（再現率）は「見つけた本当の近傍の数 ÷ K」。頁の中の計算は alg. 2・5 と同じ形 |
+| ai-118 | HNSW の道具の設定の説明（hnswlib） | https://github.com/nmslib/hnswlib/blob/master/ALGO_PARAMS.md | 2027-01-02 | 頁を読んだ。ef は探す間の候補の数。大きいほど正確で遅い。k より小さくできない。全件比較と比べて再現率を測る |
+| ai-118 | ベクトル検索の部品の案内（pgvector） | https://github.com/pgvector/pgvector | 2027-01-02 | 頁を読んだ。初めは全件比較で、再現率は完全。HNSW の索引を足すと近似になり、再現率と速さを引き換える。ef_search の初めの値は 40、線の数 m は 16 |
+| ai-118 | 索引の選び方の案内（Faiss） | https://github.com/facebookresearch/faiss/wiki/Guidelines-to-choose-an-index | 2027-01-02 | 頁を読んだ。探す回数が少ない時は全件比較が一番よい。正確な結果を保証するのは Flat だけ。HNSW のメモリの目安は 1 つの並びで d × 4 ＋ M × 2 × 4 バイト（768 個・16 本で 3,072 ＋ 128）。全てメモリに置く |
+| ai-118 | 近い物を探す公式の案内（Elastic） | https://www.elastic.co/docs/solutions/search/vector/knn | 2027-01-02 | 頁を読んだ。全件比較は、少ない資料・先に絞った後・正確さが要る時に向く。近似は、速さと量が大事な時に向く |
+| ai-118 | 質問の並びで探す公式の案内（Cloudflare Vectorize） | https://developers.cloudflare.com/vectorize/best-practices/query-vectors/ | 2027-01-02 | 頁を読んだ。topK の初めの値は 5 |
+| ai-118 | ベクトル検索の公式の用語集（Google Cloud） | https://docs.cloud.google.com/vertex-ai/docs/vector-search/overview | 2027-01-02 | 頁を読んだ。再現率の例：近い 20 件を頼み、本当の近傍が 19 件なら 95% |
+| ai-118 | 近似の探し方を測り比べる論文（2018 年） | https://arxiv.org/abs/1807.05614 | 2027-01-02 | 要約を読んだ。近似の方法は、速さと質の引き換えで比べる |
+| ai-118 | 全件比較の時間（自分で測った） | `.cache/w118/time.mjs`（1 万 × 768 個の掛け算と足し算。Node v24.19.0、1 つの計算の列、30 回の中央の値） | 2027-01-02 | 10.8 ミリ秒。本文は「約 0.01 秒」。100 万の約 1 秒は 100 倍した見積もりで、測っていないと本文に書いた |
 | 第 7 部の調べ足し | Claude・OpenAI の、モデルの提供終了の公式の頁 | https://platform.claude.com/docs/en/about-claude/model-deprecations ・ https://platform.openai.com/docs/deprecations | 2026-12-31 | 終わる日と、代わりのモデルが先に知らされる。終わった後の頼みは失敗する |
 | 第 8 部の調べ足し | 絵と文の埋め込みの公式の頁（Gemini） | https://ai.google.dev/gemini-api/docs/embeddings | 2027-01-01 | 頁を読んだ。文・絵・動画・音・書類を、同じ場所の数の並びに直せるモデルがある |
 | 第 8 部の調べ足し | ファイル検索の公式の頁（Gemini） | https://ai.google.dev/gemini-api/docs/file-search | 2027-01-01 | 頁を読んだ。取り込み・分ける・しまう・探すを任せられる。出典も返る。しまった物は、消すまで残る |
