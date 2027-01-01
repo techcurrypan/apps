@@ -141,7 +141,9 @@ it('HNSW の進み方：3 歩で着き、11 の資料で、全件比較と同じ
 		'「出張の規程」「機械の点検表」「パスワードの変更」の順'
 	);
 	expect([r.n, hits(q(4), 3, 3)]).toEqual([11, 3]);
-	expect(say(4)).toMatch(/3 歩で「パスワードの変更」.*比べた資料は 11/);
+	expect(say(4)).toMatch(
+		/3 歩で「パスワードの変更」.*比べた資料は 11 です（両方の階にある 2 つは、1 回と数えます）/
+	);
 	// 1 歩ごとに、質問へ近づく（遠くなる方へは進まない）
 	const d = (i: number) =>
 		Math.hypot((DOCS[i]?.p[0] ?? 0) - (q(4)?.p[0] ?? 0), (DOCS[i]?.p[1] ?? 0) - (q(4)?.p[1] ?? 0));
@@ -288,4 +290,18 @@ it('物の名前から引く説明は、全て言葉の表にあり、名前ご�
 it('資料をつなぐ線は、明るい配色でも暗い配色でも見える色で描く', () => {
 	const src = readFileSync('src/learn3/lessons/ai-118.js', 'utf8');
 	expect(src).toContain("ln(pt(a), pt(b), 'var(--ink)'");
+});
+
+it('判定 1 回目の直し：再現率は「全件比較と同じ物が出た割合」と言い、比べた数の数え方と、実際に使った候補の数を見せる', () => {
+	const src = readFileSync('src/learn3/lessons/ai-118.js', 'utf8');
+	// 「正しい 3 件」は、答えに要る資料と取り違える。全件比較の 3 件と言う
+	expect(src).not.toMatch(/正しい (上位 )?3 件|正しい資料の 96%/);
+	// 上と下の階の両方にある資料は 1 回と数える（図の点の数と、比べた数が違うわけ）
+	expect(src).toMatch(/両方の階にある 2 つは、1 回と数えます/);
+	const q = lesson.calc.QS[3] as Q;
+	const r = lesson.calc.hnsw(q, 3, 3);
+	expect(r.u.length + r.l.length - r.u.filter((i) => r.l.includes(i)).length).toBe(r.n);
+	// 候補の数は k より小さくできない。k が上回った時は、実際に使った数を出す
+	expect(lesson.calc.labWhy({ m: 1, e: 0, k: 5, q: 2 }).join('')).toContain('5 で探した');
+	expect(lesson.calc.labWhy({ m: 1, e: 0, k: 3, q: 2 }).join('')).not.toContain('で探した');
 });
