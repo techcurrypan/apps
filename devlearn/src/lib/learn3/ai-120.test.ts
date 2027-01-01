@@ -267,7 +267,8 @@ it('判定 1 回目の直し：同じ頁が「取れる」と「0 字」の両�
 	expect(beat(0, 3)).toMatch(/国内出張.*課長 3,000 12,000/); // 海外の 8 頁は、絵で 0 字
 	expect(beat(0, 3)).not.toContain('7,000');
 	expect(beat(6, 2)).toContain('見出しは後で付けます');
-	expect(beat(7, 2)).toMatch(/8 頁を読んだだけ.*4 つ/);
+	expect(beat(7, 2)).toMatch(/数だけ直した.*4 つ/);
+	expect(cand(build({ o: 1 }), q(1))).toEqual([3000, 12000, 1000, 20000]); // 読んだだけだと、7,000 はまだ出ない
 	expect(src).not.toContain("['読み違い', v(2, 'LLM')]");
 	expect(src).not.toContain('違う文の数');
 	expect(src).not.toContain('見出し 無し');
