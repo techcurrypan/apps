@@ -229,7 +229,7 @@ it('判定 1 回目の直し：途中で測った数を図も使う。説明の�
 it('教える言葉は、「見る」と「試す〜思い出す」の両方に、目次の言葉で出る（B-31・検査 74・75）', () => {
 	const seen = lesson.steps.map((s, i) => say(i) + s.aim).join();
 	const asked = lesson.quiz.map((q) => q.q + (q.opts ?? []).join() + (q.why ?? '')).join();
-	for (const w of ['日本語対応', '最大の長さ', '接頭辞', '作り直しの費用']) {
+	for (const w of ['日本語対応', '最大の長さ', '質問用と文書用の接頭辞', '作り直しの費用']) {
 		expect(seen).toContain(w);
 		expect(asked).toContain(w);
 	}
