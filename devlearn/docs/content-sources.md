@@ -395,6 +395,15 @@ AI のレッスン（`src/learn3/lessons/ai-*.js`）を作る前に読み直し�
 | ai-118 | ベクトル検索の公式の用語集（Google Cloud） | https://docs.cloud.google.com/vertex-ai/docs/vector-search/overview | 2027-01-02 | 頁を読んだ。再現率の例：近い 20 件を頼み、本当の近傍が 19 件なら 95% |
 | ai-118 | 近似の探し方を測り比べる論文（2018 年） | https://arxiv.org/abs/1807.05614 | 2027-01-02 | 要約を読んだ。近似の方法は、速さと質の引き換えで比べる |
 | ai-118 | 全件比較の時間（自分で測った） | `.cache/w118/time.mjs`（1 万 × 768 個の掛け算と足し算。Node v24.19.0、1 つの計算の列、30 回の中央の値） | 2027-01-02 | 10.8 ミリ秒。本文は「約 0.01 秒」。100 万の約 1 秒は 100 倍した見積もりで、測っていないと本文に書いた |
+| ai-119 | ベクトル検索の部品の案内（pgvector） | https://github.com/pgvector/pgvector | 2027-01-02 | 頁を読んだ。今あるデータベースに足す部品。索引を付けなければ全部と比べる。WHERE で絞れる |
+| ai-119 | 札で絞る公式の案内（Cloudflare Vectorize） | https://developers.cloudflare.com/vectorize/reference/metadata-filtering/ | 2027-01-02 | 頁を読んだ。絞ってから上位 k 件を取る。札の登録より前に入れた物は、入れ直すまで絞れない |
+| ai-119 | しまう公式の案内（Cloudflare Vectorize） | https://developers.cloudflare.com/vectorize/best-practices/insert-vectors/ | 2027-01-02 | 頁を読んだ。upsert は同じ番号の物を上書きする。書き込みは受け付けた後に、別の仕事で検索へ反映する。25 万を 1 つずつ入れると 1 時間以上かかる例 |
+| ai-119 | ベクトルデータベースとは（Cloudflare） | https://developers.cloudflare.com/vectorize/reference/what-is-a-vector-database/ | 2027-01-02 | 頁を読んだ。並びをしまい、近い物を探す入れ物 |
+| ai-119 | 新しさを確かめる公式の案内（Pinecone） | https://docs.pinecone.io/guides/data/check-data-freshness | 2027-01-02 | 頁を読んだ。新しい内容が検索に出るまで、少し遅れる事がある。入っている数を調べて確かめる |
+| ai-119 | 中を片付ける仕組みの公式の案内（Qdrant） | https://qdrant.tech/documentation/ops-optimization/optimizer/ | 2027-01-02 | 頁を読んだ。消した物はまず印を付け、後でまとめて片付ける。印の付いた物は検索に出ない |
+| ai-119 | 近道の索引の道具（hnswlib） | https://github.com/nmslib/hnswlib | 2027-01-02 | 頁を読んだ。消した印を付けた物は、探した結果に出ない。並びの大きさに加え、道の分のメモリが要る |
+| ai-119 | 絞る順の公式の案内（Azure AI Search） | https://learn.microsoft.com/en-us/azure/search/vector-search-filters | 2027-01-02 | 頁を読んだ。先に絞る方を勧める。後で絞ると件数が k より減る事がある。2023 年 10 月ごろより前の索引は、初めが「後で絞る」。狭い条件では、先に絞ると遅くなりうる |
+| ai-119 | 消し方の公式の案内（Azure AI Search） | https://learn.microsoft.com/en-us/azure/search/search-how-to-delete-documents | 2027-01-02 | 頁を読んだ。元を先に消すと、検索の側に「親のいない文書」が残り、手で消す事になる |
 | 第 7 部の調べ足し | Claude・OpenAI の、モデルの提供終了の公式の頁 | https://platform.claude.com/docs/en/about-claude/model-deprecations ・ https://platform.openai.com/docs/deprecations | 2026-12-31 | 終わる日と、代わりのモデルが先に知らされる。終わった後の頼みは失敗する |
 | 第 8 部の調べ足し | 絵と文の埋め込みの公式の頁（Gemini） | https://ai.google.dev/gemini-api/docs/embeddings | 2027-01-01 | 頁を読んだ。文・絵・動画・音・書類を、同じ場所の数の並びに直せるモデルがある |
 | 第 8 部の調べ足し | ファイル検索の公式の頁（Gemini） | https://ai.google.dev/gemini-api/docs/file-search | 2027-01-01 | 頁を読んだ。取り込み・分ける・しまう・探すを任せられる。出典も返る。しまった物は、消すまで残る |
