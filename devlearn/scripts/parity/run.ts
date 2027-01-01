@@ -1,7 +1,7 @@
 // 試作と比べるテスト Q-1〜Q-8（learn-standard.md 第 22.4。D-28）。CI の「試作と比べる（Q-1〜Q-8）」と、配信の後に公開 URL で流す。
 //   npx tsx scripts/parity/run.ts --self                 試作を試作と比べる（道具の確かめ。全て通るはず）
 //   npx tsx scripts/parity/run.ts --base <URL>           本番の _proto/<題> を試作と比べる（Q-8）＋ done.ts のレッスンを Q-1〜Q-7
-//   オプション：--lessons net-101,k8s-101（done.ts の中から選ぶ）・--vp 1440x900（窓を 1 つに）・--skip-q8（手元で急ぐ時だけ）・--out <json>
+//   オプション：--jobs 3（同時に測るレッスンの数。1 で順に）・--lessons net-101,k8s-101（done.ts の中から選ぶ）・--vp 1440x900（窓を 1 つに）・--skip-q8（手元で急ぐ時だけ）・--out <json>
 // 線は docs/prototype/learn/limits.json（凍結）。時刻は Playwright の時計で止め、試作と本番を同じだけ進める。
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -48,6 +48,8 @@ const VPS: [number, number][] = opt('--vp')
 	? [opt('--vp')!.split('x').map(Number) as [number, number]]
 	: LIM.viewports;
 const ONLY = opt('--lessons')?.split(',');
+/** 同時に測るレッスンの数（CI の機械は 4 コアなので 3） */
+const JOBS = Number(opt('--jobs') ?? 3);
 
 type StepRec = {
 	step: number;
@@ -92,6 +94,17 @@ async function open(browser: Browser, url: string, vp: [number, number]): Promis
 		`window.__s.S.speed = ${LIM.measureSpeed}; document.querySelector('#speed').textContent = '${LIM.measureSpeed}×';`
 	);
 	return page;
+}
+
+/** n 個ずつ同時に動かし、結果を元の順で返す */
+async function pool<T, R>(xs: readonly T[], n: number, f: (x: T) => Promise<R>): Promise<R[]> {
+	const out: R[] = [];
+	let next = 0;
+	const work = async () => {
+		for (let i = next++; i < xs.length; i = next++) out[i] = await f(xs[i] as T);
+	};
+	await Promise.all(Array.from({ length: Math.max(1, Math.min(n, xs.length)) }, work));
+	return out;
 }
 
 async function svgPng(page: Page): Promise<Buffer> {
@@ -291,12 +304,19 @@ async function main() {
 				q8(`_proto/${p}`, await measure(browser, `${BASE}/_proto/${p}#still`, vp), proto[p] ?? []);
 		}
 		// Q-1〜Q-7：新しい画面のレッスン（--self では試作そのもの）
-		for (const l of lessons) {
+		// 測るのは JOBS 本ずつ同時（頁の時計は止めて進めるので、同時に測っても値は変わらない）。判定と並びは 1 本ずつ元の順
+		const measured = await pool(lessons, JOBS, (l) =>
+			SELF
+				? Promise.resolve(proto[l.id] ?? [])
+				: measure(
+						browser,
+						`${BASE}/${l.trial ? trialPath(l.id).replace(/\.html$/, '') : `lesson/${l.id}`}#still-auto`,
+						vp
+					)
+		);
+		for (const [at, l] of lessons.entries()) {
 			const from = rows.length;
-			const path = l.trial ? trialPath(l.id).replace(/\.html$/, '') : `lesson/${l.id}`;
-			const recs = SELF
-				? (proto[l.id] ?? [])
-				: await measure(browser, `${BASE}/${path}#still-auto`, vp);
+			const recs = measured[at] ?? [];
 			const sampleOf = SELF ? l.id : Object.entries(LIM.samples).find(([, v]) => v === l.id)?.[0];
 			const same = sampleOf ? proto[sampleOf] : undefined;
 			const ref = typeRef(l.type);
