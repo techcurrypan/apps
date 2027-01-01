@@ -405,6 +405,16 @@ AI のレッスン（`src/learn3/lessons/ai-*.js`）を作る前に読み直し�
 | ai-119 | 絞る順の公式の案内（Azure AI Search） | https://learn.microsoft.com/en-us/azure/search/vector-search-filters | 2027-01-02 | 頁を読んだ。先に絞る方を勧める。後で絞ると件数が k より減る事がある。2023 年 10 月ごろより前の索引は、初めが「後で絞る」。狭い条件では、先に絞ると遅くなりうる |
 | ai-119 | 消し方の公式の案内（Azure AI Search） | https://learn.microsoft.com/en-us/azure/search/search-how-to-delete-documents | 2027-01-02 | 頁を読んだ。元を先に消すと、検索の側に「親のいない文書」が残り、手で消す事になる |
 | ai-119 | 命令の公式の案内（Cloudflare Vectorize） | https://developers.cloudflare.com/vectorize/reference/client-api/ | 2027-01-02 | 頁を読んだ。upsert は足し合わせではなく、値も札も、前の物を全部置き換える |
+| ai-120 | 文字の取り出しの案内（pypdf） | https://pypdf.readthedocs.io/en/stable/user/extract-text.html | 2027-01-02 | 頁を読んだ。PDF には意味の層が無い。頁の上と下の決まった場所を外す方法。紙を写した頁は OCR が要る。OCR は読み違う |
+| ai-120 | 表・見出しを読む公式の案内（Azure Document Intelligence layout） | https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/prebuilt/layout | 2027-01-02 | 頁を読んだ。表の升の番号・見出しの升・まとめた升を返す。頁をまたぐ表は、後から 1 つにつなぐ。章と節のつながりも返す |
+| ai-120 | 字を読む公式の案内（Azure Document Intelligence read） | https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/prebuilt/read | 2027-01-02 | 頁を読んだ。写した紙や写真から、字を読む |
+| ai-120 | 確かさの公式の案内（Azure Document Intelligence） | https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/concept/accuracy-confidence | 2027-01-02 | 頁を読んだ。確かさは 0〜1。値を見て、そのまま使うか、人の確認へ回すかを決める |
+| ai-120 | OCR の写し方の案内（Tesseract） | https://tesseract-ocr.github.io/tessdoc/ImproveQuality.html | 2027-01-02 | 頁を読んだ。1 インチに 300 点以上の細かさ、傾きを直す事を勧める |
+| ai-120 | 道の選び方の案内（Unstructured） | https://docs.unstructured.io/open-source/concepts/partitioning-strategies | 2027-01-02 | 頁を読んだ。速い取り出し・形を見る読み方・OCR だけ、を資料で選ぶ |
+| ai-120 | PDF を絵としても読む公式の案内（Claude） | https://platform.claude.com/docs/en/build-with-claude/pdf-support | 2027-01-02 | 頁を読んだ。頁を絵にし、取り出した字と一緒に読む |
+| ai-120 | 重複を除く論文（Deduplicating Training Data Makes Language Models Better） | https://arxiv.org/abs/2107.06499 | 2027-01-02 | 頁を読んだ。61 語の英文が、ある資料に 6 万回より多く入っていた。2021 年 |
+| ai-120 | 表を取り出す道具の案内（pdfplumber） | https://github.com/jsvine/pdfplumber | 2027-01-02 | 頁を読んだ。紙を写した PDF より、機械で作った PDF に向く |
+| ai-120 | RAG の資料の準備の公式の案内（Azure） | https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-preparation-phase | 2027-01-02 | 頁を読んだ。代わりになる資料と質問を先に集めて、試す |
 | 第 7 部の調べ足し | Claude・OpenAI の、モデルの提供終了の公式の頁 | https://platform.claude.com/docs/en/about-claude/model-deprecations ・ https://platform.openai.com/docs/deprecations | 2026-12-31 | 終わる日と、代わりのモデルが先に知らされる。終わった後の頼みは失敗する |
 | 第 8 部の調べ足し | 絵と文の埋め込みの公式の頁（Gemini） | https://ai.google.dev/gemini-api/docs/embeddings | 2027-01-01 | 頁を読んだ。文・絵・動画・音・書類を、同じ場所の数の並びに直せるモデルがある |
 | 第 8 部の調べ足し | ファイル検索の公式の頁（Gemini） | https://ai.google.dev/gemini-api/docs/file-search | 2027-01-01 | 頁を読んだ。取り込み・分ける・しまう・探すを任せられる。出典も返る。しまった物は、消すまで残る |
