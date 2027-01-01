@@ -341,5 +341,14 @@ AI のレッスン（`src/learn3/lessons/ai-*.js`）を作る前に読み直し�
 | ai-115 | 公開モデルの要る機械（gpt-oss。2025 年） | https://github.com/openai/gpt-oss | 2027-01-01 | 頁を読んだ。小さい物は 16 GB、大きい物は 80 GB のメモリで動く |
 | ai-115 | オープンソース AI の定義 1.0（2024 年） | https://opensource.org/ai/open-source-ai-definition | 2027-01-01 | 頁を読んだ。使う・調べる・直す・配るの自由が要る。重みを配るだけでは、当たらない |
 | ai-115 | 予備へ替える仕組みの公式の頁（LiteLLM） | https://docs.litellm.ai/docs/proxy/reliability | 2027-01-01 | 頁を読んだ。失敗した時、決めた順に別のモデルへ替える |
+| ai-046 | 評価の作り方の公式の頁（Claude） | https://platform.claude.com/docs/en/test-and-evaluate/develop-tests | 2027-01-01 | 頁を読んだ。基準は具体的で測れる物にし、問いは本番の割合に似せ、端の例も入れる。採点はプログラム → LLM → 人の順に考える。LLM の採点は、信頼できるか確かめてから広げる |
+| ai-046 | 評価の進め方の公式の頁（OpenAI） | https://developers.openai.com/api/docs/guides/evaluation-best-practices | 2027-01-01 | 頁を読んだ。変えるたびに同じ問いを流し、感じで決めない。人の採点と照らす。LLM の採点には、並べた順と長さのくせがある。問いを増やし続ける |
+| ai-046 | 評価の窓口の終了の公式の頁（OpenAI） | https://developers.openai.com/api/docs/guides/evals ・ https://developers.openai.com/api/docs/guides/graders | 2027-01-01 | 頁を読んだ。評価の API と画面は 2026-11-30 に、採点の口は 2026-12-15 に終わった。移す手順がある |
+| ai-046 | エージェントの評価の解説（2026-01-09） | https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents | 2027-01-01 | 頁を読んだ。本物の失敗から 20〜50 問で始めてよい。回帰の問いは、ほぼ 100% を求める。2 人の専門家が同じ合否になる問いにする。75% の物が 3 回とも合格するのは約 42%。採点の方の誤りもあるので、記録を読む |
+| ai-046 | LLM による採点の論文（2023 年） | https://arxiv.org/abs/2306.05685 | 2027-01-01 | 頁を読んだ。強い LLM の採点と人の一致は 80% を超え、人どうしと同じくらい。順・長さのくせがある。順を入れ替えて 2 回聞く |
+| ai-046 | 自分の答えに甘いくせの論文（2024 年） | https://arxiv.org/abs/2404.13076 | 2027-01-01 | 頁を読んだ。LLM は、自分の書いた文を見分け、高く付ける事がある |
+| ai-046 | 評価の統計の報告（2024 年） | https://www.anthropic.com/research/statistical-approach-to-model-evals | 2027-01-01 | 頁を読んだ。点に標準誤差を添える。似た問いはまとめて扱う。同じ問いどうしの差で比べる |
+| ai-046 | 別の LLM で採点する公式の頁（Bedrock） | https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-judge.html | 2027-01-01 | 頁を読んだ。別の LLM が、点とわけを付ける |
+| ai-046 | 自動で流して止める公式の頁（promptfoo） | https://www.promptfoo.dev/docs/integrations/ci-cd/ | 2027-01-01 | 頁を読んだ。変えるたびに自動で流し、合格の割合が線より低いと止められる |
 | 第 7 部の調べ足し | Claude・OpenAI の、モデルの提供終了の公式の頁 | https://platform.claude.com/docs/en/about-claude/model-deprecations ・ https://platform.openai.com/docs/deprecations | 2026-12-31 | 終わる日と、代わりのモデルが先に知らされる。終わった後の頼みは失敗する |
 | AI の目次 | JDLA「E資格 試験出題範囲（シラバス 2026）」第 1.0 版（2025-10-14。2026 年 8 月試験 E2026#2 から適用） | https://www.jdla.org/certificate/engineer/ （頁の中の PDF） | 2026-12-25 | 言葉の漏れが無いか、出題対象外（グレーの網掛け）はどれか。文は写さず、言葉の名前だけを目次に使う |
