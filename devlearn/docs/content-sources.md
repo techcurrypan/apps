@@ -371,6 +371,21 @@ AI のレッスン（`src/learn3/lessons/ai-*.js`）を作る前に読み直し�
 | ai-116 | 文・絵・音声・動画を 1 つの地図に置くモデルの報告（2026 年） | https://arxiv.org/abs/2605.27295 | 2027-01-01 | 頁を読んだ。合う組を近く、合わない組を遠くに置いて学ぶ |
 | ai-116 | 埋め込みの地図の教材（Google） | https://developers.google.com/machine-learning/crash-course/embeddings/embedding-space | 2027-01-01 | 頁を読んだ。近い＝似ている。1 つずつの次元は、人に読めない事が多い |
 | ai-116 | 前後の説明を足す検索の解説（2024 年） | https://www.anthropic.com/engineering/contextual-retrieval | 2027-01-01 | 頁を読んだ。埋め込みは字の一致を外す事があり、品番などは言葉の検索が効く |
+| ai-117 | 日本語用の埋め込みモデルの説明の頁 | https://huggingface.co/cl-nagoya/ruri-v3-310m | 2027-01-01 | 頁を読んだ。最大 8,192 トークン・768 個。「検索クエリ: 」「検索文書: 」「トピック: 」を頭に付ける。公開の表で検索 81.89、同じ表の多言語用は 70.98 |
+| ai-117 | 多言語用の埋め込みモデルの説明の頁 | https://huggingface.co/intfloat/multilingual-e5-large | 2027-01-01 | 頁を読んだ。「query: 」「passage: 」を付けて学ばせたので、付けないと質が下がる。512 トークンを超えると切り捨て。1,024 個 |
+| ai-117 | 日本語の埋め込みを測るテストの論文（2026 年） | https://aclanthology.org/2026.lrec-1.588/ | 2027-01-01 | 頁を読んだ。5 種類の仕事・28 の資料の集まり |
+| ai-117 | 日本語の埋め込みを測るテストの置き場 | https://github.com/sbintuitions/JMTEB | 2027-01-01 | 頁を読んだ。同じテストの手順と、モデルごとの点 |
+| ai-117 | 多くの仕事で埋め込みを測る論文（2022 年） | https://arxiv.org/abs/2210.07316 | 2027-01-01 | 頁を読んだ。8 種類の仕事・58 の資料の集まり・33 のモデル。どの仕事でも一番の物は無い |
+| ai-117 | 日本語用モデルの論文（2024 年） | https://arxiv.org/abs/2409.07737 | 2027-01-01 | 頁を読んだ。日本語の文の組で学ぶと、日本語の検索が良くなる |
+| ai-117 | 多言語用モデルの論文（2024 年） | https://arxiv.org/abs/2402.05672 | 2027-01-01 | 頁を読んだ。多くの言語の文の組で学ぶ。質問用と文書用の目印 |
+| ai-117 | 埋め込みの公式の案内（OpenAI） | https://developers.openai.com/api/docs/guides/embeddings | 2027-01-01 | 頁を読んだ。最大 8,192 トークン。1 頁を約 800 トークンとする例 |
+| ai-117 | 料金の公式の表（OpenAI） | https://developers.openai.com/api/docs/pricing | 2027-01-01 | 頁を読んだ。100 万トークンで 0.02・0.10・0.13 ドル |
+| ai-117 | 料金の公式の表（Gemini API） | https://ai.google.dev/gemini-api/docs/pricing | 2027-01-01 | 頁を読んだ。文の埋め込みは 100 万トークンで 0.20 ドル |
+| ai-117 | 埋め込みの公式の案内（Gemini API） | https://ai.google.dev/gemini-api/docs/embeddings | 2027-01-01 | 頁を読んだ。目印の書き方、最大 8,192 トークン、版どうしは比べられない |
+| ai-117 | 埋め込みの公式の案内（Google Cloud） | https://docs.cloud.google.com/gemini/platform/models/embeddings/get-text-embeddings | 2027-01-01 | 頁を読んだ。1 つの文は 2,048 トークンまで。超えた分は黙って切り捨てる（設定で止められる）。全体の上限を超えると誤りを返す |
+| ai-117 | 終わりの予定の公式の表（Gemini API） | https://ai.google.dev/gemini-api/docs/deprecations | 2027-01-01 | 頁を読んだ。2024-04-09 に出た埋め込みモデルが 2026-01-14 に止まった |
+| ai-117 | 埋め込みの公式の案内（Claude） | https://platform.claude.com/docs/en/build-with-claude/embeddings | 2027-01-01 | 頁を読んだ。質問か文書かを設定で渡す。最大 32,000 トークン |
+| ai-117 | 埋め込みモデルの移し方の公式の案内 | https://www.mongodb.com/docs/voyageai/tutorials/migrate-embedding-model.md | 2027-01-01 | 頁を読んだ。前の棚を残して新しい並びを作り、自分の資料で測ってから切り替える。同じ系列は比べられるが、作り直しを勧める |
 | 第 7 部の調べ足し | Claude・OpenAI の、モデルの提供終了の公式の頁 | https://platform.claude.com/docs/en/about-claude/model-deprecations ・ https://platform.openai.com/docs/deprecations | 2026-12-31 | 終わる日と、代わりのモデルが先に知らされる。終わった後の頼みは失敗する |
 | 第 8 部の調べ足し | 絵と文の埋め込みの公式の頁（Gemini） | https://ai.google.dev/gemini-api/docs/embeddings | 2027-01-01 | 頁を読んだ。文・絵・動画・音・書類を、同じ場所の数の並びに直せるモデルがある |
 | 第 8 部の調べ足し | ファイル検索の公式の頁（Gemini） | https://ai.google.dev/gemini-api/docs/file-search | 2027-01-01 | 頁を読んだ。取り込み・分ける・しまう・探すを任せられる。出典も返る。しまった物は、消すまで残る |
