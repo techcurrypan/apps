@@ -263,3 +263,13 @@ it('物の名前から引く説明は、全て言葉の表にあり、名前ご�
 	};
 	expect(cur.lessons.find((l) => l.id === 'ai-119')?.n).toBe(120);
 });
+
+it('判定 1 回目の直し：直後の古い文は計算どおり 2 件、待った後は 0 件。更新は札も入れ直す。並べる問いの理由が、問いに合う', () => {
+	const old = (R: Row[]) => find(R, q(1), 3, 'before').filter(isOld);
+	expect(nm(old(ROWS))).toEqual(['日当', '領収書']);
+	expect(beat(7, 2)).toMatch(/上書きと 3 番の削除の直後.*「2,000 円」と「領収書」の 2 件/);
+	expect(old(RD)).toEqual([]);
+	expect(beat(7, 3)).toContain('領収書の条は消えました');
+	expect(beat(5, 0)).toContain('文・並び・札');
+	expect(lesson.quiz[0]?.why).toContain('全部を先に消すと');
+});

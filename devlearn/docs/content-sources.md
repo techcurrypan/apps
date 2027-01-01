@@ -404,6 +404,7 @@ AI のレッスン（`src/learn3/lessons/ai-*.js`）を作る前に読み直し�
 | ai-119 | 近道の索引の道具（hnswlib） | https://github.com/nmslib/hnswlib | 2027-01-02 | 頁を読んだ。消した印を付けた物は、探した結果に出ない。並びの大きさに加え、道の分のメモリが要る |
 | ai-119 | 絞る順の公式の案内（Azure AI Search） | https://learn.microsoft.com/en-us/azure/search/vector-search-filters | 2027-01-02 | 頁を読んだ。先に絞る方を勧める。後で絞ると件数が k より減る事がある。2023 年 10 月ごろより前の索引は、初めが「後で絞る」。狭い条件では、先に絞ると遅くなりうる |
 | ai-119 | 消し方の公式の案内（Azure AI Search） | https://learn.microsoft.com/en-us/azure/search/search-how-to-delete-documents | 2027-01-02 | 頁を読んだ。元を先に消すと、検索の側に「親のいない文書」が残り、手で消す事になる |
+| ai-119 | 命令の公式の案内（Cloudflare Vectorize） | https://developers.cloudflare.com/vectorize/reference/client-api/ | 2027-01-02 | 頁を読んだ。upsert は足し合わせではなく、値も札も、前の物を全部置き換える |
 | 第 7 部の調べ足し | Claude・OpenAI の、モデルの提供終了の公式の頁 | https://platform.claude.com/docs/en/about-claude/model-deprecations ・ https://platform.openai.com/docs/deprecations | 2026-12-31 | 終わる日と、代わりのモデルが先に知らされる。終わった後の頼みは失敗する |
 | 第 8 部の調べ足し | 絵と文の埋め込みの公式の頁（Gemini） | https://ai.google.dev/gemini-api/docs/embeddings | 2027-01-01 | 頁を読んだ。文・絵・動画・音・書類を、同じ場所の数の並びに直せるモデルがある |
 | 第 8 部の調べ足し | ファイル検索の公式の頁（Gemini） | https://ai.google.dev/gemini-api/docs/file-search | 2027-01-01 | 頁を読んだ。取り込み・分ける・しまう・探すを任せられる。出典も返る。しまった物は、消すまで残る |
