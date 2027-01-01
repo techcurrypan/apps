@@ -332,7 +332,7 @@ AI のレッスン（`src/learn3/lessons/ai-*.js`）を作る前に読み直し�
 | ai-193 | 断りすぎを測る論文（XSTest。2023 年） | https://arxiv.org/abs/2308.01263 | 2027-01-01 | 要旨を読んだ。安全な質問 250 と、危ない質問 200。危ない文と似た語が出るだけで、安全な質問を断る LLM がある |
 | ai-115 | 提供終了の公式の頁（Claude） | https://platform.claude.com/docs/en/about-claude/model-deprecations | 2027-01-01 | 頁を読んだ。公開したモデルは 60 日以上前に知らせる。終了後の頼みは失敗する。使う場所（クラウド）ごとに日が違う。前もって新しい物で試す |
 | ai-115 | 提供終了の公式の頁（OpenAI） | https://developers.openai.com/api/docs/deprecations | 2027-01-01 | 頁を読んだ。一般のモデルは 6 か月以上、特別版は 3 か月以上、プレビューはもっと短い例がある。メールと頁で知らせる |
-| ai-115 | 提供終了の公式の頁（Gemini） | https://aistudio.google.com/docs/deprecations | 2027-01-01 | 頁を読んだ。一部は、自動で新しいモデルへ回す。効く設定が変わり、エラーになる形もある |
+| ai-115 | 提供終了の公式の頁（Gemini） | https://aistudio.google.com/docs/deprecations ・ https://aistudio.google.com/docs/changelog | 2027-01-01 | 頁を読んだ。正式な版でも、2026-10-13 に出て、12-15 から次のモデルへ自動で回された物がある（約 2 か月）。一部は、自動で新しいモデルへ回す。効く設定が変わり、エラーになる形もある |
 | ai-115 | 選び方の公式の頁 | https://platform.claude.com/docs/en/about-claude/models/choosing-a-model ・ https://developers.openai.com/api/docs/guides/model-selection ・ https://platform.claude.com/docs/en/models/overview | 2027-01-01 | 頁を読んだ。能力・速さ・費用で見る。小さい物から始める道と、大きい物から始める道がある。自社の問いで試す |
 | ai-115 | 計算する国と置く国の公式の頁 | https://platform.claude.com/docs/en/manage-claude/data-residency ・ https://developers.openai.com/api/docs/guides/data-residency ・ https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html | 2027-01-01 | 頁を読んだ。計算する国の初めの設定が「どこでも」の例がある。置く国は別の設定。国を決めると 1 割増しの例、選べるモデルが減る例、申し込みが要る例がある |
 | ai-115 | 送った文の扱いの公式の頁（OpenAI） | https://developers.openai.com/api/docs/guides/your-data | 2027-01-01 | 頁を読んだ。API の文は、許さない限り学習に使わない。見張りの記録は、ふつう最長 30 日（法律などで長くなる事がある） |
