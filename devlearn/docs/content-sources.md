@@ -359,6 +359,18 @@ AI のレッスン（`src/learn3/lessons/ai-*.js`）を作る前に読み直し�
 | ai-042 | 前後の説明を足す検索の解説（2024 年） | https://www.anthropic.com/engineering/contextual-retrieval | 2027-01-01 | 頁を読んだ。約 500 頁（20 万トークン）より少なければ、全部を頼みに入れる手を勧める |
 | ai-042 | RAG の説明の公式の頁（AWS） | https://aws.amazon.com/what-is/retrieval-augmented-generation/ | 2027-01-01 | 頁を読んだ。とは・流れ・出典・見てよい人を分ける |
 | ai-042 | RAG の公式の頁（Azure AI Search。2026-12-11 更新） | https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview | 2027-01-01 | 頁を読んだ。難しい所は、問いの理解・資料の置き場・読める量・待ち時間・権限。見てよい物だけを探す |
+| ai-116 | 埋め込みの公式の案内（OpenAI） | https://developers.openai.com/api/docs/guides/embeddings | 2027-01-01 | 頁を読んだ。埋め込みは数の並びで、距離が関係の近さ。標準 1,536・3,072 個。後ろを捨てて短くでき、手で切ったら正規化し直す。長さ 1 なら掛けて足すだけでコサインになり、まっすぐの距離と同じ順。点は正しい確率ではない |
+| ai-116 | 埋め込みの公式の案内（Gemini API） | https://ai.google.dev/gemini-api/docs/embeddings | 2027-01-01 | 頁を読んだ。文・絵・動画・音声・書類を 1 つの地図に置く。標準 3,072、768・1,536 も選べる。版どうしの並びは比べられず、作り直しが要る |
+| ai-116 | 埋め込みの公式の案内（Claude） | https://platform.claude.com/docs/en/build-with-claude/embeddings | 2027-01-01 | 頁を読んだ。長さ 1 に正規化済みなら、内積とコサインは同じ |
+| ai-116 | 文ごとに埋め込みを作る論文（2019 年） | https://arxiv.org/abs/1908.10084 | 2027-01-01 | 頁を読んだ。1 万の文から一番似た組を探す：約 65 時間 → 約 5 秒 |
+| ai-116 | 短く切れる並びの学び方の論文（2022 年） | https://arxiv.org/abs/2205.13147 | 2027-01-01 | 頁を読んだ。並びの前の方だけでも使えるように学ばせる |
+| ai-116 | 絵と文の組で学ぶ論文（2021 年） | https://arxiv.org/abs/2103.00020 | 2027-01-01 | 頁を読んだ。4 億の組で、どの文がどの絵に付いていたかを当てて学ぶ |
+| ai-116 | 絵と文の並びの離れ方の論文（2022 年） | https://arxiv.org/abs/2203.02053 | 2027-01-01 | 頁を読んだ。同じ地図の中でも、絵と文は離れて集まる |
+| ai-116 | 数の並びから文に戻す論文（2023 年） | https://arxiv.org/abs/2310.06816 | 2027-01-01 | 頁を読んだ。32 トークンの文の 92% を元どおりに戻した |
+| ai-116 | 否定の文の近さを調べた論文（2025 年） | https://arxiv.org/abs/2504.00584 | 2027-01-01 | 頁を読んだ。多くの埋め込みモデルが、否定の文を、言い換えより近いと出す例 |
+| ai-116 | 文・絵・音声・動画を 1 つの地図に置くモデルの報告（2026 年） | https://arxiv.org/abs/2605.27295 | 2027-01-01 | 頁を読んだ。合う組を近く、合わない組を遠くに置いて学ぶ |
+| ai-116 | 埋め込みの地図の教材（Google） | https://developers.google.com/machine-learning/crash-course/embeddings/embedding-space | 2027-01-01 | 頁を読んだ。近い＝似ている。1 つずつの次元は、人に読めない事が多い |
+| ai-116 | 前後の説明を足す検索の解説（2024 年） | https://www.anthropic.com/engineering/contextual-retrieval | 2027-01-01 | 頁を読んだ。埋め込みは字の一致を外す事があり、品番などは言葉の検索が効く |
 | 第 7 部の調べ足し | Claude・OpenAI の、モデルの提供終了の公式の頁 | https://platform.claude.com/docs/en/about-claude/model-deprecations ・ https://platform.openai.com/docs/deprecations | 2026-12-31 | 終わる日と、代わりのモデルが先に知らされる。終わった後の頼みは失敗する |
 | 第 8 部の調べ足し | 絵と文の埋め込みの公式の頁（Gemini） | https://ai.google.dev/gemini-api/docs/embeddings | 2027-01-01 | 頁を読んだ。文・絵・動画・音・書類を、同じ場所の数の並びに直せるモデルがある |
 | 第 8 部の調べ足し | ファイル検索の公式の頁（Gemini） | https://ai.google.dev/gemini-api/docs/file-search | 2027-01-01 | 頁を読んだ。取り込み・分ける・しまう・探すを任せられる。出典も返る。しまった物は、消すまで残る |
