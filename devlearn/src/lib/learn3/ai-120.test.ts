@@ -271,6 +271,7 @@ it('判定 1 回目の直し：同じ頁が「取れる」と「0 字」の両�
 	expect(cand(build({ o: 1 }), q(1))).toEqual([3000, 12000, 1000, 20000]); // 読んだだけだと、7,000 はまだ出ない
 	expect(src).not.toContain("['読み違い', v(2, 'LLM')]");
 	expect(src).not.toContain('違う文の数');
+	expect(src).toContain("['数だけ', `${K0.length} つ`]"); // 何も直していない時は 2 つ。4 つは、数だけ直した時
 	expect(src).not.toContain('見出し 無し');
 	expect(lesson.calc.ans(build({ o: 0 }), q(1)).s).toContain('3,000 か 12,000'); // 8 頁が 0 字の時は、国内の 2 つだけ
 });
