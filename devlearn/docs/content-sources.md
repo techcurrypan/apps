@@ -351,4 +351,8 @@ AI のレッスン（`src/learn3/lessons/ai-*.js`）を作る前に読み直し�
 | ai-046 | 別の LLM で採点する公式の頁（Bedrock） | https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-judge.html | 2027-01-01 | 頁を読んだ。別の LLM が、点とわけを付ける |
 | ai-046 | 自動で流して止める公式の頁（promptfoo） | https://www.promptfoo.dev/docs/integrations/ci-cd/ | 2027-01-01 | 頁を読んだ。変えるたびに自動で流し、合格の割合が線より低いと止められる |
 | 第 7 部の調べ足し | Claude・OpenAI の、モデルの提供終了の公式の頁 | https://platform.claude.com/docs/en/about-claude/model-deprecations ・ https://platform.openai.com/docs/deprecations | 2026-12-31 | 終わる日と、代わりのモデルが先に知らされる。終わった後の頼みは失敗する |
+| 第 8 部の調べ足し | 絵と文の埋め込みの公式の頁（Gemini） | https://ai.google.dev/gemini-api/docs/embeddings | 2027-01-01 | 頁を読んだ。文・絵・動画・音・書類を、同じ場所の数の並びに直せるモデルがある |
+| 第 8 部の調べ足し | ファイル検索の公式の頁（Gemini） | https://ai.google.dev/gemini-api/docs/file-search | 2027-01-01 | 頁を読んだ。取り込み・分ける・しまう・探すを任せられる。出典も返る。しまった物は、消すまで残る |
+| 第 8 部の調べ足し | 提供終了の公式の頁（OpenAI） | https://developers.openai.com/api/docs/deprecations | 2027-01-01 | 頁を読んだ。自分で頼む微調整の窓口は 2026-12-15 に終わった。作った物は、元のモデルが終わるまで使える |
+| 第 8 部の調べ足し | RAG の公式の頁（Azure。2026-12-11 更新） | https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview | 2027-01-01 | 頁を読んだ。難しい所は、問いの理解・資料の置き場の多さ・読める量・待ち時間・権限。探し直す形と、ふつうの形がある |
 | AI の目次 | JDLA「E資格 試験出題範囲（シラバス 2026）」第 1.0 版（2025-10-14。2026 年 8 月試験 E2026#2 から適用） | https://www.jdla.org/certificate/engineer/ （頁の中の PDF） | 2026-12-25 | 言葉の漏れが無いか、出題対象外（グレーの網掛け）はどれか。文は写さず、言葉の名前だけを目次に使う |

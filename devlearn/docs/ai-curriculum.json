@@ -5,7 +5,7 @@
 		"E": "E資格 試験出題範囲（シラバス）E2026#2〜。公式 PDF 第 1.0 版（2025-10-14）と 2026-12-25 に 1 語ずつ照合（officialE）"
 	},
 	"survey": {
-		"partChecks": [{ "part": 6, "date": "2026-12-31", "added": ["教え役つきの練習 (OPD)", "読む段と書く段の分離", "ハイブリッド注意", "考えた分の料金"], "pages": ["https://arxiv.org/abs/2609.31900", "https://arxiv.org/abs/2604.07941", "https://arxiv.org/abs/2401.09670", "https://sebastianraschka.com/blog/2026/full-to-hybrid-attention.html", "https://ai.google.dev/gemini-api/docs/thinking"] }, { "part": 7, "date": "2026-12-31", "added": ["モデルの提供終了", "予備のモデル", "鍵を置かない認証（ワークロード ID 連携）"], "pages": ["https://platform.claude.com/docs/en/about-claude/model-deprecations", "https://platform.openai.com/docs/deprecations", "https://platform.claude.com/docs/en/manage-claude/authentication", "https://developers.openai.com/ja-JP/api/docs/guides/workload-identity-federation"] }],
+		"partChecks": [{ "part": 6, "date": "2026-12-31", "added": ["教え役つきの練習 (OPD)", "読む段と書く段の分離", "ハイブリッド注意", "考えた分の料金"], "pages": ["https://arxiv.org/abs/2609.31900", "https://arxiv.org/abs/2604.07941", "https://arxiv.org/abs/2401.09670", "https://sebastianraschka.com/blog/2026/full-to-hybrid-attention.html", "https://ai.google.dev/gemini-api/docs/thinking"] }, { "part": 7, "date": "2026-12-31", "added": ["モデルの提供終了", "予備のモデル", "鍵を置かない認証（ワークロード ID 連携）"], "pages": ["https://platform.claude.com/docs/en/about-claude/model-deprecations", "https://platform.openai.com/docs/deprecations", "https://platform.claude.com/docs/en/manage-claude/authentication", "https://developers.openai.com/ja-JP/api/docs/guides/workload-identity-federation"] }, {"part": 8, "date": "2027-01-01", "added": ["絵と文を同じ地図に置く埋め込み", "任せる型の RAG（ファイル検索）", "微調整の受付の終了"], "pages": ["https://ai.google.dev/gemini-api/docs/embeddings", "https://ai.google.dev/gemini-api/docs/file-search", "https://developers.openai.com/api/docs/deprecations", "https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview"]}],
 "date": "2026-12-24",
 		"next": "90 日たったら、または各部を作り始める時に調べ直す（learn-standard.md B-33）",
 		"pages": [
@@ -108,8 +108,7 @@
 				"長い文脈",
 				"使い回しの割引",
 				"RAG との比べ方",
-				"資料の量と更新"
-			],
+				"資料の量と更新", "絵と文を同じ地図に置く埋め込み", "任せる型の RAG（ファイル検索）", "微調整の受付の終了"],
 			"エージェントとハーネス": [
 				"短い記憶と長い記憶",
 				"出来事・知識・手順の記憶",
@@ -1384,7 +1383,7 @@
 		{"n": 114, "make": 22, "id": "ai-115", "part": 7, "title": "モデルを選ぶ", "what": "精度・速さ・費用・データの置き場で選ぶ", "do": "3 つの部署に、それぞれ合うモデルを選ぶ", "terms": [], "extra": ["クラウドのモデル", "社内で動かすモデル", "公開モデルの利用条件", "データの保管場所", "モデルの提供終了", "予備のモデル"], "exam": [], "biz": true},
 		{"n": 115, "make": 23, "id": "ai-046", "part": 7, "title": "LLM の答えを測る", "what": "良くなったかは、決めた問いの組で毎回測る", "do": "指示を直した後に全問を流し、悪くなった所を見つける", "terms": [], "extra": ["評価セット", "採点の基準", "LLM による採点", "回帰試験"], "exam": [], "biz": true},
 		{"n": 116, "make": 24, "id": "ai-042", "part": 8, "title": "RAG とは", "what": "RAG とは、先に資料を探し、それを読ませて答えさせる仕組み", "do": "資料の有る無しで、同じ問いの答えを比べる", "terms": ["RAG"], "extra": ["検索", "生成", "出典", "学習との違い"], "exam": ["E"], "biz": true},
-		{"n": 117, "make": 25, "id": "ai-116", "part": 8, "title": "埋め込み（embedding）とは", "what": "埋め込みとは、文の意味を、数の並びに直した物", "do": "3 つの文を地図に置き、近い順を当てる", "terms": [], "extra": ["埋め込み", "埋め込みモデル", "次元数", "正規化", "言い換え"], "exam": [], "biz": true},
+		{"n": 117, "make": 25, "id": "ai-116", "part": 8, "title": "埋め込み（embedding）とは", "what": "埋め込みとは、文の意味を、数の並びに直した物", "do": "3 つの文を地図に置き、近い順を当てる", "terms": [], "extra": ["埋め込み", "埋め込みモデル", "次元数", "正規化", "言い換え", "絵と文を同じ地図に置く埋め込み"], "exam": [], "biz": true},
 		{"n": 118, "make": 26, "id": "ai-117", "part": 8, "title": "埋め込みモデルを選ぶ", "what": "言語・長さ・次元・費用で選び、自分の資料で測る", "do": "日本語の社内文書で、2 つのモデルを測り比べる", "terms": [], "extra": ["日本語対応", "最大の長さ", "質問用と文書用の接頭辞", "作り直しの費用"], "exam": [], "biz": true},
 		{"n": 119, "make": 27, "id": "ai-118", "part": 8, "title": "意味で探す（ベクトル検索）", "what": "ベクトル検索とは、問いに近い数の並びを持つ文を探すこと", "do": "全部と比べる探し方と、近道の探し方を比べる", "terms": [], "extra": ["ベクトル検索", "全件比較", "HNSW", "取りこぼし", "上位 k 件"], "exam": [], "biz": true},
 		{"n": 120, "make": 28, "id": "ai-119", "part": 8, "title": "ベクトルをしまう場所", "what": "ベクトル DB とは、数の並びをしまい、速く探すための DB", "do": "更新と削除をした後、古い答えが出ないか確かめる", "terms": [], "extra": ["ベクトルデータベース", "索引", "メタデータ", "絞り込み", "更新と削除"], "exam": [], "biz": true},
@@ -1402,9 +1401,9 @@
 		{"n": 132, "make": 40, "id": "ai-126", "part": 8, "title": "RAG を測る", "what": "探す所と答える所を、分けて測る", "do": "悪い答え 10 件を、探す失敗と答える失敗に分ける", "terms": [], "extra": ["再現率@k", "忠実さ", "答えの関連度", "正解データ作り", "失敗の分類"], "exam": [], "biz": true},
 		{"n": 133, "make": 41, "id": "ai-199", "part": 8, "title": "RAG か、全部読ませるか", "what": "資料が少なければ全部読ませ、多い・変わる・権限があるなら RAG を使う", "do": "3 つの資料の束で、どちらを選ぶかを決める", "terms": [], "extra": ["長い文脈", "使い回しの割引", "RAG との比べ方", "資料の量と更新"], "exam": [], "biz": true},
 		{"n": 134, "make": 42, "id": "ai-127", "part": 8, "title": "見てよい人だけに答える", "what": "社内検索は、その人が見てよい資料だけから答える", "do": "異動した社員に、前の部署の資料が出ないか確かめる", "terms": [], "extra": ["アクセス権", "権限の引き継ぎ", "個人情報のマスク", "記録"], "exam": [], "biz": true},
-		{"n": 135, "make": 43, "id": "ai-128", "part": 8, "title": "RAG を作って動かす", "what": "ここまでの部品をつなぎ、社内の問い合わせに答える", "do": "30 問の合格の線を決め、越えるまで直す", "terms": [], "extra": ["構成図", "取り込みの自動化", "画面", "合格の線"], "exam": [], "biz": true},
+		{"n": 135, "make": 43, "id": "ai-128", "part": 8, "title": "RAG を作って動かす", "what": "ここまでの部品をつなぎ、社内の問い合わせに答える", "do": "30 問の合格の線を決め、越えるまで直す", "terms": [], "extra": ["構成図", "取り込みの自動化", "画面", "合格の線", "任せる型の RAG（ファイル検索）"], "exam": [], "biz": true},
 		{"n": 136, "make": 44, "id": "ai-043", "part": 8, "title": "LoRA で微調整する", "what": "LoRA とは、元の重みを残し、小さな重みを足して学ばせる方法", "do": "足す重みの大きさを変え、文体の変化と費用を見る", "terms": [], "extra": ["LoRA", "ランク", "学習データ", "QLoRA", "微調整の評価"], "exam": [], "biz": true},
-		{"n": 137, "make": 45, "id": "ai-135", "part": 8, "title": "指示・RAG・微調整を使い分ける", "what": "知識は RAG、振る舞いは微調整、まずは指示から", "do": "6 つの相談に、どれを勧めるかと理由を答える", "terms": [], "extra": ["使い分けの順", "組み合わせ", "費用と手間", "更新のしやすさ"], "exam": [], "biz": true},
+		{"n": 137, "make": 45, "id": "ai-135", "part": 8, "title": "指示・RAG・微調整を使い分ける", "what": "知識は RAG、振る舞いは微調整、まずは指示から", "do": "6 つの相談に、どれを勧めるかと理由を答える", "terms": [], "extra": ["使い分けの順", "組み合わせ", "費用と手間", "更新のしやすさ", "微調整の受付の終了"], "exam": [], "biz": true},
 		{"n": 138, "make": 46, "id": "ai-129", "part": 9, "title": "道具を使わせる", "what": "LLM は道具を自分では動かさない。使いたいと言い、プログラムが動かす", "do": "在庫を調べる道具の説明を直し、正しく選ばせる", "terms": [], "extra": ["関数呼び出し", "道具の説明", "引数の検査", "実行するのはプログラム"], "exam": [], "biz": true},
 		{"n": 139, "make": 47, "id": "ai-044", "part": 9, "title": "エージェントとは", "what": "エージェントとは、目標に向けて、考える・使う・見るをくり返す AI", "do": "止まらなくなったエージェントに、止める条件を足す", "terms": [], "extra": ["計画", "くり返し", "記憶", "止める条件", "人の承認"], "exam": [], "biz": true},
 		{"n": 140, "make": 48, "id": "ai-200", "part": 9, "title": "記憶を持たせる", "what": "エージェントの記憶とは、次の仕事で使うために、選んで書き残した物", "do": "覚えてよい事・忘れる事・覚えてはいけない事を分ける", "terms": [], "extra": ["短い記憶と長い記憶", "出来事・知識・手順の記憶", "忘れる決まり", "記憶の間違いを直す"], "exam": [], "biz": true},
