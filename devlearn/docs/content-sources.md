@@ -354,7 +354,7 @@ AI のレッスン（`src/learn3/lessons/ai-*.js`）を作る前に読み直し�
 | ai-042 | 答えを正しくする公式の案内（OpenAI） | https://developers.openai.com/api/docs/guides/optimizing-llm-accuracy | 2027-01-01 | 頁を読んだ。RAG は文を足してから答えを作る。外れる所は検索と LLM の 2 つ。関係の無い文が多いと埋もれる。本を見てよい試験の例え。書き方は微調整、知識は RAG、両方を使う事もある |
 | ai-042 | 出典を付ける公式の頁（Claude） | https://platform.claude.com/docs/en/build-with-claude/citations ・ https://platform.claude.com/docs/en/build-with-claude/search-results | 2027-01-01 | 頁を読んだ。答えの元の文を決まった形で返す。出典の場所は、渡した資料の中を必ず指す |
 | ai-042 | 作り話を減らす公式の頁（Claude） | https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations | 2027-01-01 | 頁を読んだ。「分からない」と言ってよいと書く、先に文を抜き出させる、出典で確かめる。0 にはならない |
-| ai-042 | 追加で学ばせる手と RAG を比べた論文（2023 年） | https://arxiv.org/abs/2312.05934 | 2027-01-01 | 頁を読んだ。知識を足すには、追加で学ばせるより RAG の方が一貫して正しい |
+| ai-042 | 追加で学ばせる手と RAG を比べた論文（2023 年） | https://arxiv.org/abs/2312.05934 | 2027-01-01 | 頁を読んだ。知識を足すには、追加で学ばせるより RAG の方が一貫して正しい（表 1 では、30 の比べのうち 2 つだけ逆） |
 | ai-042 | 法律の調べ物の道具を測った論文（2024 年） | https://arxiv.org/abs/2405.20362 | 2027-01-01 | 頁を読んだ。RAG の道具も 17〜33% に作り話。「無い」という宣伝は言い過ぎ |
 | ai-042 | 前後の説明を足す検索の解説（2024 年） | https://www.anthropic.com/engineering/contextual-retrieval | 2027-01-01 | 頁を読んだ。約 500 頁（20 万トークン）より少なければ、全部を頼みに入れる手を勧める |
 | ai-042 | RAG の説明の公式の頁（AWS） | https://aws.amazon.com/what-is/retrieval-augmented-generation/ | 2027-01-01 | 頁を読んだ。とは・流れ・出典・見てよい人を分ける |
