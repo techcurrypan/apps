@@ -330,5 +330,16 @@ AI のレッスン（`src/learn3/lessons/ai-*.js`）を作る前に読み直し�
 | ai-193 | 見張りのモデルの報告（Anthropic。2025 年 2 月） | https://www.anthropic.com/research/constitutional-classifiers | 2027-01-01 | 頁を読んだ。機械で作った頼み 1 万で、通った割合が 86% から 4.4% へ。断る割合は 0.38 ポイント増（統計の上では差と言えない）、計算は 23.7% 増 |
 | ai-193 | 次の作りの報告（Anthropic。2026 年 1 月） | https://www.anthropic.com/research/next-generation-constitutional-classifiers | 2027-01-01 | 頁を読んだ。計算はおよそ 1% 増、害の無い質問を断った割合は 0.05% |
 | ai-193 | 断りすぎを測る論文（XSTest。2023 年） | https://arxiv.org/abs/2308.01263 | 2027-01-01 | 要旨を読んだ。安全な質問 250 と、危ない質問 200。危ない文と似た語が出るだけで、安全な質問を断る LLM がある |
+| ai-115 | 提供終了の公式の頁（Claude） | https://platform.claude.com/docs/en/about-claude/model-deprecations | 2027-01-01 | 頁を読んだ。公開したモデルは 60 日以上前に知らせる。終了後の頼みは失敗する。使う場所（クラウド）ごとに日が違う。前もって新しい物で試す |
+| ai-115 | 提供終了の公式の頁（OpenAI） | https://developers.openai.com/api/docs/deprecations | 2027-01-01 | 頁を読んだ。一般のモデルは 6 か月以上、特別版は 3 か月以上、プレビューはもっと短い例がある。メールと頁で知らせる |
+| ai-115 | 提供終了の公式の頁（Gemini） | https://aistudio.google.com/docs/deprecations | 2027-01-01 | 頁を読んだ。一部は、自動で新しいモデルへ回す。効く設定が変わり、エラーになる形もある |
+| ai-115 | 選び方の公式の頁 | https://platform.claude.com/docs/en/about-claude/models/choosing-a-model ・ https://developers.openai.com/api/docs/guides/model-selection ・ https://platform.claude.com/docs/en/models/overview | 2027-01-01 | 頁を読んだ。能力・速さ・費用で見る。小さい物から始める道と、大きい物から始める道がある。自社の問いで試す |
+| ai-115 | 計算する国と置く国の公式の頁 | https://platform.claude.com/docs/en/manage-claude/data-residency ・ https://developers.openai.com/api/docs/guides/data-residency ・ https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html | 2027-01-01 | 頁を読んだ。計算する国の初めの設定が「どこでも」の例がある。置く国は別の設定。国を決めると 1 割増しの例、選べるモデルが減る例、申し込みが要る例がある |
+| ai-115 | 送った文の扱いの公式の頁（OpenAI） | https://developers.openai.com/api/docs/guides/your-data | 2027-01-01 | 頁を読んだ。API の文は、許さない限り学習に使わない。見張りの記録は、ふつう最長 30 日（法律などで長くなる事がある） |
+| ai-115 | 個人情報保護委員会の Q&A 10-25・7-53 | https://www.ppc.go.jp/all_faq_index/faq1-q10-25 ・ https://www.ppc.go.jp/all_faq_index/faq1-q7-53 | 2027-01-01 | 頁を読んだ。外国のクラウドに個人のデータを置く時は、その国の制度などを調べ、守りを決める。クラウドの会社が中身を扱うかで、「渡した」に当たるかが変わる |
+| ai-115 | 公開モデルの利用条件（4 種） | https://www.apache.org/licenses/LICENSE-2.0.txt ・ https://www.llama.com/llama3_3/license/ ・ https://huggingface.co/LGAI-EXAONE/EXAONE-4.0-32B/raw/main/LICENSE ・ https://ai.google.dev/gemma/terms （ https://ai.google.dev/gemma/docs/gemma_4_license ） | 2027-01-01 | 頁を読んだ。広く許す物、名前の表示・禁じた使い道・とても大きな会社は別の許しが要る物、仕事に使うには別の契約が要る物がある。同じ名前のモデルでも、版で条件が変わる |
+| ai-115 | 公開モデルの要る機械（gpt-oss。2025 年） | https://github.com/openai/gpt-oss | 2027-01-01 | 頁を読んだ。小さい物は 16 GB、大きい物は 80 GB のメモリで動く |
+| ai-115 | オープンソース AI の定義 1.0（2024 年） | https://opensource.org/ai/open-source-ai-definition | 2027-01-01 | 頁を読んだ。使う・調べる・直す・配るの自由が要る。重みを配るだけでは、当たらない |
+| ai-115 | 予備へ替える仕組みの公式の頁（LiteLLM） | https://docs.litellm.ai/docs/proxy/reliability | 2027-01-01 | 頁を読んだ。失敗した時、決めた順に別のモデルへ替える |
 | 第 7 部の調べ足し | Claude・OpenAI の、モデルの提供終了の公式の頁 | https://platform.claude.com/docs/en/about-claude/model-deprecations ・ https://platform.openai.com/docs/deprecations | 2026-12-31 | 終わる日と、代わりのモデルが先に知らされる。終わった後の頼みは失敗する |
 | AI の目次 | JDLA「E資格 試験出題範囲（シラバス 2026）」第 1.0 版（2025-10-14。2026 年 8 月試験 E2026#2 から適用） | https://www.jdla.org/certificate/engineer/ （頁の中の PDF） | 2026-12-25 | 言葉の漏れが無いか、出題対象外（グレーの網掛け）はどれか。文は写さず、言葉の名前だけを目次に使う |
