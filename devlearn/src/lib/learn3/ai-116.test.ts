@@ -294,3 +294,10 @@ it('判定 1 回目の直し：矢印の長さと数の個数を混ぜない。�
 	expect(say(3)).toMatch(/0\.6.*0\.8.*−0\.8/);
 	expect(lesson.steps[6]?.callout.join('')).toMatch(/文だけ.*写真を渡せません/);
 });
+
+it('試す：矢印が長いだけで当たった時は、「意味が近い」と言わない（判定 2 回目）', () => {
+	const why = (d: number, n: number, q: number) => lesson.calc.labWhy({ w: 1, d, n, q }).join('');
+	for (const q of [2, 4]) expect(why(1, 0, q)).toMatch(/長い矢印.*たまたま.*正規化/);
+	for (const q of [1, 2, 3, 4, 5]) expect(why(2, 1, q)).toBe('意味が、一番近い');
+	expect(why(1, 0, 3)).toBe('意味が、一番近い');
+});
