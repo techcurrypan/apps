@@ -428,7 +428,7 @@
   const r1 = (x) => Math.round(x), HOW = ['何もしない', '足すだけ', '上書き'], FIL = ['しない', '後で', '先に'], MODE = ['', 'after', 'before'];
   const at4 = (p) => { const u = r1(p.u), f = r1(p.f), d = r1(p.d) === 1, q = QS[r1(p.q) - 1]; let R = [ROWS, RA, RU][u]; if (d) R = del(R, 3); const top = find(R, q, 3, MODE[f]); return { u, f, d, q, R, top, old: top.filter(isOld).length, sec: top.filter((r) => r.who !== FR).length }; };
   const labWhy = (p) => { const b = at4(p), a = []; if (b.sec) a.push(`役員だけの文が、${b.sec} 件出た`); if (b.top.some((r) => r.id === 1 && isOld(r))) a.push(b.u ? '足すだけなので、2,000 円も残る' : '日当を、まだ直していない'); if (b.top.some((r) => r.id === 3)) a.push('無くなった「領収書」が、残る'); if (b.top.length < 3) a.push(`後で外したので、${b.top.length} 件だけ`); return a.length ? a : ['古い文も、見せない文も、0 件', '→ この質問では、合格']; };
-  const lab = { title: '直し方・消し方・絞り込みを変えて、古い文が出ないかを見る', cam: CAM, layout: {},
+  const lab = { title: '更新と削除、絞り込みを変えて、古い文が出ないかを見る', cam: CAM, layout: {},
     intro: '旅費規程が変わり、日当は 3,000 円になり、領収書の条は無くなりました。ふつうの社員が質問した時に、上位 3 件に何が出るかを見ます。赤い引き出しは、古い文か、役員だけの文です。引き出しの番号は、左上から右へ数え、日当が 1 番、領収書が 3 番です。文と金額は、説明のための例です。',
     params: [{ k: 'u', label: '日当の直し方', min: 0, max: 2, step: 1, v: 0, unit: '', show: (x) => HOW[r1(x)] }, { k: 'd', label: '3 番の領収書', min: 0, max: 1, step: 1, v: 0, unit: '', show: (x) => (r1(x) ? '消す' : '残す') }, { k: 'f', label: '絞り込み', min: 0, max: 2, step: 1, v: 0, unit: '', show: (x) => FIL[r1(x)] }, { k: 'q', label: '質問', min: 1, max: 2, step: 1, v: 1, unit: '', show: (x) => `${r1(x)}：${QS[r1(x) - 1].w}` }],
     results(p) { const b = at4(p); return [['質問', b.q.w, 'say'], ['1 番目の文', b.top[0].t, 'ans'], ['古い文', `${b.old} 件`], ['見せない文', `${b.sec} 件`]]; },

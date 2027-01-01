@@ -210,7 +210,7 @@ it('やってみる：待ってから確かめても、途中で何度待って�
 it('教える言葉は、「見る」と「試す〜思い出す」の両方に、目次の言葉で出る（B-31・検査 74・75）', () => {
 	const seen = lesson.steps.map((s, i) => say(i) + s.aim).join();
 	const asked = lesson.quiz.map((x) => x.q + (x.opts ?? []).join() + (x.why ?? '')).join();
-	for (const w of ['ベクトルデータベース', '索引', 'メタデータ', '絞り込み', '更新', '削除']) {
+	for (const w of ['ベクトルデータベース', '索引', 'メタデータ', '絞り込み', '更新と削除']) {
 		expect(seen).toContain(w);
 		expect(asked).toContain(w);
 	}
