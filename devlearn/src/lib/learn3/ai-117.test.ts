@@ -206,6 +206,26 @@ it('やってみる：条件を見て、測り、外れたわけを当て、直�
 		expect(run(s, c)).not.toMatch(/NaN|undefined|Infinity/);
 });
 
+it('判定 1 回目の直し：途中で測った数を図も使う。説明の無い「替えやすさ」と、順の合わない文を出さない', () => {
+	const s = lesson.tr.init();
+	for (const c of [
+		'card 甲',
+		'card 乙',
+		'test 甲',
+		'test 乙',
+		'why 3 言語',
+		'why 5 長さ',
+		'why 7 目印',
+		'fix 目印'
+	])
+		run(s, c);
+	expect([s.f['n甲'], s.f['n乙']]).toEqual([3, 6]); // 直しただけでは、測った数は変わらない
+	expect(run(s, 'test 甲')).toContain('4 問');
+	run(s, 'test 乙');
+	expect([s.f['n甲'], s.f['n乙']]).toEqual([4, 7]);
+	expect(src).not.toMatch(/替えやすさ|手間の小さい順/);
+});
+
 it('教える言葉は、「見る」と「試す〜思い出す」の両方に、目次の言葉で出る（B-31・検査 74・75）', () => {
 	const seen = lesson.steps.map((s, i) => say(i) + s.aim).join();
 	const asked = lesson.quiz.map((q) => q.q + (q.opts ?? []).join() + (q.why ?? '')).join();
