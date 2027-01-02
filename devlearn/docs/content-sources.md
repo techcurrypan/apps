@@ -431,6 +431,18 @@ AI のレッスン（`src/learn3/lessons/ai-*.js`）を作る前に読み直し�
 | ai-194 | かけらに足す情報の公式の案内（Azure RAG enrichment phase） | https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-enrichment-phase | 2027-01-02 | 頁を読んだ。題・要約・大事な言葉・出所などを足す。足す費用を、かけらの数で掛けて見積もる |
 | ai-194 | 後から分ける論文（Late Chunking） | https://arxiv.org/abs/2409.04701 | 2027-01-02 | 頁を読んだ。2024-09 に出た（2025-07 に 3 版）。長い文を読んでから、かけらごとの数の並びにする |
 | ai-194 | 2 つを比べた論文（Reconstructing Context） | https://arxiv.org/abs/2504.19754 | 2027-01-02 | 頁を読んだ。2025-04。文脈を添える方は意味のつながりを保つが、計算が多い。後から分ける方は安いが、合う文や足りる文が落ちやすい |
+| ai-122 | 言葉と意味の両方で探す公式の案内（Azure AI Search。hybrid search） | https://learn.microsoft.com/en-us/azure/search/hybrid-search-overview | 2027-01-02 | 頁を読んだ。製品の番号・専門の言葉・日付・人の名前は、言葉の方が良い。2 つを同時に動かし、1 つにまとめる |
+| ai-122 | 順位をまとめる公式の案内（Azure AI Search。RRF） | https://learn.microsoft.com/en-us/azure/search/hybrid-search-ranking | 2027-01-02 | 頁を読んだ。1/(順位+k) を足す。k は 60 など小さい値。重みも付けられる |
+| ai-122 | BM25 の公式の案内（Azure AI Search） | https://learn.microsoft.com/en-us/azure/search/index-similarity-and-scoring | 2027-01-02 | 頁を読んだ。言葉で探す時の点の付け方は BM25 |
+| ai-122 | BM25 の仕組みの解説（Elastic） | https://www.elastic.co/blog/practical-bm25-part-2-the-bm25-algorithm-and-its-variables | 2027-01-02 | 頁を読んだ。k1=1.2・b=0.75 が初めの値。珍しい語ほど重い・出た数は伸びにくい・短い文が有利 |
+| ai-122 | RRF の公式の案内（Elasticsearch） | https://www.elastic.co/docs/reference/elasticsearch/rest-apis/reciprocal-rank-fusion | 2027-01-02 | 頁を読んだ。足す数の初めは 60。調整が要らない |
+| ai-122 | RRF の元の論文 | https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf | 2027-01-02 | 頁を読んだ。2009。60 は近い最適で、選び方は決定的ではない |
+| ai-122 | まとめ方を比べた論文 | https://arxiv.org/abs/2210.11934 | 2027-01-02 | 頁を読んだ。2022-10。RRF は足す数に敏感で、点をそろえて重みで足す方が良い事が多い。少しの手本で調整できる |
+| ai-122 | 探し方を比べた論文（BEIR） | https://arxiv.org/abs/2104.08663 | 2027-01-02 | 頁を読んだ。2021。18 のデータで 10 の方法を比べ、BM25 は手堅い |
+| ai-122 | 文脈を添えた検索の報告（Anthropic） | https://www.anthropic.com/engineering/contextual-retrieval | 2027-01-02 | 頁を読んだ。BM25 は Best Matching 25。番号の例は「TS-999」 |
+| ai-122 | 字の幅をそろえる公式の案内（Elasticsearch） | https://www.elastic.co/docs/reference/text-analysis/analysis-cjk-width-tokenfilter | 2027-01-02 | 頁を読んだ。全角の英数字を、ふつうの字にそろえる |
+| ai-122 | 字の形をそろえる決まり（Unicode UAX 15） | https://unicode.org/reports/tr15/ | 2027-01-02 | 頁を読んだ。NFKC |
+| ai-122 | 言葉で探す部品の公式の案内（SQLite FTS5） | https://www.sqlite.org/fts5.html | 2027-01-02 | 頁を読んだ。3 字ずつに分ける方法 |
 | 第 7 部の調べ足し | Claude・OpenAI の、モデルの提供終了の公式の頁 | https://platform.claude.com/docs/en/about-claude/model-deprecations ・ https://platform.openai.com/docs/deprecations | 2026-12-31 | 終わる日と、代わりのモデルが先に知らされる。終わった後の頼みは失敗する |
 | 第 8 部の調べ足し | 絵と文の埋め込みの公式の頁（Gemini） | https://ai.google.dev/gemini-api/docs/embeddings | 2027-01-01 | 頁を読んだ。文・絵・動画・音・書類を、同じ場所の数の並びに直せるモデルがある |
 | 第 8 部の調べ足し | ファイル検索の公式の頁（Gemini） | https://ai.google.dev/gemini-api/docs/file-search | 2027-01-01 | 頁を読んだ。取り込み・分ける・しまう・探すを任せられる。出典も返る。しまった物は、消すまで残る |
