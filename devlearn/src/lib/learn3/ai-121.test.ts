@@ -255,3 +255,12 @@ it('物の名前から引く説明は、全て言葉の表にあり、名前ご�
 	};
 	expect(cur.lessons.find((l) => l.id === 'ai-121')?.n).toBe(122);
 });
+
+it('判定 1 回目の直し：「当たり」の決まりを先に言う。見出しのかけらは、重なりより多く、親より少ない。選ぶ条件に「当たりが同じなら」がある', () => {
+	expect(beat(0, 5)).toContain('渡したかけらに答えが入る割合（当たる割合）');
+	expect(beat(1, 2)).toMatch(/答えの字が全部あれば「当たり」です.*10 問中 3 問/);
+	expect(R('hd').n > R('l15').n && R('hd').n < R('par').n).toBe(true);
+	expect(beat(7, 4)).toMatch(/親はかけらが 32 個と多いので、16 個の見出し/);
+	expect(src).not.toContain('かけらも少なく済む');
+	expect(src).toContain('同じ質問で比べ、当たりが同じなら、渡す字が少ない方へ');
+});
