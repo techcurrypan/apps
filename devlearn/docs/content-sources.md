@@ -415,6 +415,16 @@ AI のレッスン（`src/learn3/lessons/ai-*.js`）を作る前に読み直し�
 | ai-120 | 重複を除く論文（Deduplicating Training Data Makes Language Models Better） | https://arxiv.org/abs/2107.06499 | 2027-01-02 | 頁を読んだ。61 語の英文が、ある資料に 6 万回より多く入っていた。2021 年 |
 | ai-120 | 表を取り出す道具の案内（pdfplumber） | https://github.com/jsvine/pdfplumber | 2027-01-02 | 頁を読んだ。紙を写した PDF より、機械で作った PDF に向く |
 | ai-120 | RAG の資料の準備の公式の案内（Azure） | https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-preparation-phase | 2027-01-02 | 頁を読んだ。代わりになる資料と質問を先に集めて、試す |
+| ai-121 | 分け方の公式の案内（Azure AI Search） | https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-chunk-documents | 2027-01-02 | 頁を読んだ。はじめは 512 トークン（約 2,000 字）・重なり 25%。同じ頁に 10〜15% の例。上限を超えた分は切り捨てられる。見出しや文の区切りで分ける |
+| ai-121 | RAG の分け方の段の公式の案内（Azure） | https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-chunking-phase | 2027-01-02 | 頁を読んだ。資料の種類ごとに、手間と質を比べて分け方を選ぶ |
+| ai-121 | 分け方の公式の案内（Amazon Bedrock） | https://docs.aws.amazon.com/bedrock/latest/userguide/kb-chunking.html | 2027-01-02 | 頁を読んだ。子で探し、親に替えて渡す。替えると、頼んだ数より少なくなる事がある |
+| ai-121 | 分け方の案内（Unstructured） | https://docs.unstructured.io/open-source/core-functionality/chunking | 2027-01-02 | 頁を読んだ。見出しで分ける形では、2 つの節を 1 つに混ぜない。短い節をまとめる設定もある |
+| ai-121 | 分け方を比べた報告（Chroma） | https://research.trychroma.com/evaluating-chunking | 2027-01-02 | 頁を読んだ。分け方で、要る文を取れた割合が最大 9% 違った。2024 年 |
+| ai-121 | 分け方の案内（Pinecone） | https://www.pinecone.io/learn/chunking-strategies/ | 2027-01-02 | 頁を読んだ。人が前後なしで読んで分かるかけらなら、LLM にも分かる |
+| ai-121 | 区切りの順に分ける道具の案内（LangChain） | https://docs.langchain.com/oss/python/integrations/splitters/recursive_text_splitter | 2027-01-02 | 頁を読んだ。段落 → 行 → 語の順に、大きい区切りから試す |
+| ai-121 | 親の文書を返す道具の説明（LangChain） | https://reference.langchain.com/python/langchain-classic/retrievers/parent_document_retriever/ParentDocumentRetriever | 2027-01-02 | 頁を読んだ。短いかけらで探し、親の番号から元の文書を返す。親は資料の全部でも、大きめのかけらでもよい |
+| ai-121 | 長い文の真ん中を見落とす論文（Lost in the Middle） | https://arxiv.org/abs/2307.03172 | 2027-01-02 | 頁を読んだ。要る文が真ん中にあると、当たりが下がる。2023 年 |
+| ai-121 | 探す仕組みの公式の案内（OpenAI Retrieval） | https://platform.openai.com/docs/guides/retrieval | 2027-01-02 | 頁を読んだ。分ける長さと重なりを、設定で変えられる |
 | 第 7 部の調べ足し | Claude・OpenAI の、モデルの提供終了の公式の頁 | https://platform.claude.com/docs/en/about-claude/model-deprecations ・ https://platform.openai.com/docs/deprecations | 2026-12-31 | 終わる日と、代わりのモデルが先に知らされる。終わった後の頼みは失敗する |
 | 第 8 部の調べ足し | 絵と文の埋め込みの公式の頁（Gemini） | https://ai.google.dev/gemini-api/docs/embeddings | 2027-01-01 | 頁を読んだ。文・絵・動画・音・書類を、同じ場所の数の並びに直せるモデルがある |
 | 第 8 部の調べ足し | ファイル検索の公式の頁（Gemini） | https://ai.google.dev/gemini-api/docs/file-search | 2027-01-01 | 頁を読んだ。取り込み・分ける・しまう・探すを任せられる。出典も返る。しまった物は、消すまで残る |
