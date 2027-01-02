@@ -44,6 +44,7 @@ type Lesson = {
 	tr: {
 		init: () => State;
 		run: (cmd: string, s: State) => { out: { o: string }[] };
+		metrics: (s: State) => { ans: string };
 		tasks: { t: string; ok: (s: State) => boolean }[];
 	};
 	terms: Record<string, unknown>;
@@ -207,7 +208,12 @@ it('やってみる：聞く → 測る → 字の形 → 意味 → 両方 → 
 	expect(run(s, 'test 言葉')).toMatch(/10 問中 4 問.*番号 2\/4.*言い換え 0\/4/);
 	expect(run(s, 'test 意味')).toContain('まだ');
 	expect(run(s, 'fix 文の長さ')).toMatch(bad);
+	// 直した後に同じ事を聞くと、直った答えが出る（判定 1 の不合格）
 	expect(run(s, 'fix 字の形')).toMatch(/正しい.*4 問 → 6 問/);
+	expect(run(s, 'ask 番号')).toMatch(
+		/言葉の 1 位：フィルター F-220.*意味の 1 位：フィルター F-210/
+	);
+	expect(lesson.tr.metrics(s).ans).toBe('言葉の方');
 	expect(run(s, 'test 両方')).toContain('まだ');
 	expect(run(s, 'test 意味')).toContain('10 問中 6 問');
 	expect(run(s, 'test 両方')).toContain('10 問中 9 問');
@@ -220,6 +226,9 @@ it('やってみる：聞く → 測る → 字の形 → 意味 → 両方 → 
 	expect(run(s, 'sheet')).toContain('まだ');
 	expect(run(s, 'pick 両方')).toMatch(/正しい.*理由/);
 	const sheet = run(s, 'sheet');
+	// 4 問から 10 問は、字の形をそろえた分も入る。紙の結論で、そう言う
+	expect(sheet).toMatch(/結論：番号の字の形をそろえ、.*両方で探し.*4 問から 10 問/);
+	expect(sheet).toMatch(/今 4 問.*言葉 6 問.*意味 6 問.*両方 9 問/);
 	for (const w of ['結論', '4 問から 10 問', '6 問', '9 問', '30 問', '手間', '残る心配', '例'])
 		expect(sheet).toContain(w);
 	expect(lesson.tr.tasks.map((x) => x.ok(s))).toEqual(lesson.tr.tasks.map(() => true));
@@ -284,4 +293,13 @@ it('物の名前から引く説明は、全て言葉の表にあり、名前ご�
 		lessons: { n: number; id: string }[];
 	};
 	expect(cur.lessons.find((l) => l.id === 'ai-122')?.n).toBe(124);
+});
+
+it('判定 1 の不合格：「うるさい時は？」は「時」で 4 つ出る。点の板を「順位」と呼ばない', () => {
+	expect(beat(1, 3)).toMatch(/「時」で 4 つ/);
+	expect(beat(1, 3)).not.toMatch(/何も出ません/);
+
+	expect(src).toContain("'2 つの点': 'pts'");
+	expect(src).toMatch(/N_RR = names\(M3\(\[TW, MJ, '足す物'\], \[PZ, MJ, '物差し'\]/);
+	expect(src).not.toMatch(/意味の 1 位'[^\n]{0,60}TW, JOIN/);
 });
