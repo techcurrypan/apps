@@ -139,7 +139,7 @@ it('書き間違い 1 つで 10 問が 8 問に減る。報告が 1 つだけな
 	expect(test(0, 1, 1).r.map((x) => x.ok)).toEqual([true, false]); // 売上は当たり、レジの効果は外れ
 });
 
-it('費用：そのままは 88,500、覚えさせると 25,700（約 3 割）', () => {
+it('費用：そのままは 88,500、キャッシュを使うと 25,700（約 3 割）', () => {
 	expect(costRaw).toBe(10 * (8000 + 800 + 50));
 	expect(costMem).toBeCloseTo(8000 * 1.25 + 9 * 8000 * 0.1 + 10 * 850, 6);
 	expect(costMem / costRaw).toBeCloseTo(0.29, 2);
@@ -180,7 +180,7 @@ it('やってみる：聞く → 測る → 資料名 → LLM → 間違いを�
 		'sheet'
 	])
 		expect(run(s, c)).toContain('まだ');
-	expect(run(s, 'ask 売上')).toMatch(/3% 増えました.*1% 減りました.*4 つとも同じ点/);
+	expect(run(s, 'ask 売上')).toMatch(/3% 増えました.*1% 減りました.*4 つとも、近さが同じ/);
 	expect(run(s, 'ask レジ')).toMatch(/1 位.*新しいレジを 2 台.*答えのかけら.*0\.00/);
 	expect(run(s, 'test')).toContain('10 問中 2 問');
 	expect(run(s, 'add LLM')).toContain('まだ');
@@ -190,10 +190,10 @@ it('やってみる：聞く → 測る → 資料名 → LLM → 間違いを�
 	expect(run(s, 'read')).toMatch(/7〜9 月の売上.*元の報告の題：東店 4〜6 月/);
 	expect(run(s, 'fix 7〜9月')).toMatch(bad);
 	expect(run(s, 'fix 4〜6 月')).toMatch(/正しい.*8 問 → 10 問/);
-	expect(run(s, 'cost 覚える')).toContain('まだ');
+	expect(run(s, 'cost キャッシュ')).toContain('まだ');
 	expect(run(s, 'cost そのまま')).toContain('88,500');
 	expect(run(s, 'pick LLM')).toContain('まだ');
-	expect(run(s, 'cost 覚える')).toMatch(/10,000.*7,200.*8,500.*25,700/);
+	expect(run(s, 'cost キャッシュ')).toMatch(/10,000.*7,200.*8,500.*25,700/);
 	for (const c of ['pick 無し', 'pick 資料名']) expect(run(s, c)).toMatch(bad);
 	expect(run(s, 'sheet')).toContain('まだ');
 	expect(run(s, 'pick LLM')).toMatch(/正しい.*理由/);
@@ -267,4 +267,21 @@ it('物の名前から引く説明は、全て言葉の表にあり、名前ご�
 		lessons: { n: number; id: string }[];
 	};
 	expect(cur.lessons.find((l) => l.id === 'ai-194')?.n).toBe(123);
+});
+
+it('1 回目の判定の直し：学習と取り違える言い方をしない。例の質問は本当に当たる。点と丸を分ける。根拠は題と文から', () => {
+	expect(src).not.toMatch(/覚えさせ|'覚える'|cost 覚える/); // 前に読んだ文を安く読む事は「キャッシュ」。学習とは別
+	expect(beat(5, 3)).toMatch(/キャッシュ.*学習とは/);
+	expect(beat(5, 2)).toMatch(/字の数とは/);
+	// 報告が 1 つだけの時、本文に書いた質問そのものが 1 位に決まる
+	const q = /「(売上は、[^」]*)」/.exec(beat(6, 4))?.[1] ?? '';
+	const L = rank(build(0, 1), q);
+	expect(L[0]?.j).toBe(0);
+	expect(L[0]?.n ?? 0).toBeGreaterThan(L[1]?.n ?? 0);
+	expect(lesson.lab.preds[0]?.opts[0]).toMatch(/5 問が新しく当たり、7 問/);
+	expect(src).not.toMatch(/同じ字の売上|赤い点|同じ点の|点が有るのは/);
+	expect(src).toContain("RC = '東店 5 月"); // 図の説明にも、店の名前がある
+	expect(beat(6, 3)).toMatch(/店と月は資料名.*数は元の文/);
+	const cut = lesson.quiz.find((x) => x.q.includes('が切れているかけら'));
+	expect(cut?.opts?.filter((o) => !/店/.test(o)).length).toBe(1); // 店が無いのは、正解の 1 つだけ
 });
