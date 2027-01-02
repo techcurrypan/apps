@@ -425,6 +425,12 @@ AI のレッスン（`src/learn3/lessons/ai-*.js`）を作る前に読み直し�
 | ai-121 | 親の文書を返す道具の説明（LangChain） | https://reference.langchain.com/python/langchain-classic/retrievers/parent_document_retriever/ParentDocumentRetriever | 2027-01-02 | 頁を読んだ。短いかけらで探し、親の番号から元の文書を返す。親は資料の全部でも、大きめのかけらでもよい |
 | ai-121 | 長い文の真ん中を見落とす論文（Lost in the Middle） | https://arxiv.org/abs/2307.03172 | 2027-01-02 | 頁を読んだ。要る文が真ん中にあると、当たりが下がる。2023 年 |
 | ai-121 | 探す仕組みの公式の案内（OpenAI Retrieval） | https://platform.openai.com/docs/guides/retrieval | 2027-01-02 | 頁を読んだ。分ける長さと重なりを、設定で変えられる |
+| ai-194 | 文脈を添えた検索の報告（Contextual Retrieval。Anthropic） | https://www.anthropic.com/engineering/contextual-retrieval | 2027-01-02 | 頁を読んだ。2024-09-19。説明 50〜100 トークンを頭に付ける。上位 20 件に入らない割合が 5.7% → 3.7%（意味だけ）→ 2.9%（言葉も）。全体の要約を付ける方法は良くなり方が小さい。20 万トークンより少なければ全部渡す。100 万トークンにつき 1.02 ドル。説明と元の文を分けて渡すと良くなる事がある |
+| ai-194 | 文脈を添えた検索の手順書（Claude Cookbook） | https://platform.claude.com/cookbook/capabilities-contextual-embeddings-guide | 2027-01-02 | 頁を読んだ。9 つのコードの資料・248 の質問。上位 10 件で約 87% → 約 95% |
+| ai-194 | 覚えさせる料金の公式の案内（prompt caching） | https://platform.claude.com/docs/en/build-with-claude/prompt-caching | 2027-01-02 | 頁を読んだ。5 分の時、書く 1.25 倍・読む 0.1 倍。短すぎる文は覚えさせられない。使わないと消える |
+| ai-194 | かけらに足す情報の公式の案内（Azure RAG enrichment phase） | https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-enrichment-phase | 2027-01-02 | 頁を読んだ。題・要約・大事な言葉・出所などを足す。足す費用を、かけらの数で掛けて見積もる |
+| ai-194 | 後から分ける論文（Late Chunking） | https://arxiv.org/abs/2409.04701 | 2027-01-02 | 頁を読んだ。2024-09 に出た（2025-07 に 3 版）。長い文を読んでから、かけらごとの数の並びにする |
+| ai-194 | 2 つを比べた論文（Reconstructing Context） | https://arxiv.org/abs/2504.19754 | 2027-01-02 | 頁を読んだ。2025-04。文脈を添える方は意味のつながりを保つが、計算が多い。後から分ける方は安いが、合う文や足りる文が落ちやすい |
 | 第 7 部の調べ足し | Claude・OpenAI の、モデルの提供終了の公式の頁 | https://platform.claude.com/docs/en/about-claude/model-deprecations ・ https://platform.openai.com/docs/deprecations | 2026-12-31 | 終わる日と、代わりのモデルが先に知らされる。終わった後の頼みは失敗する |
 | 第 8 部の調べ足し | 絵と文の埋め込みの公式の頁（Gemini） | https://ai.google.dev/gemini-api/docs/embeddings | 2027-01-01 | 頁を読んだ。文・絵・動画・音・書類を、同じ場所の数の並びに直せるモデルがある |
 | 第 8 部の調べ足し | ファイル検索の公式の頁（Gemini） | https://ai.google.dev/gemini-api/docs/file-search | 2027-01-01 | 頁を読んだ。取り込み・分ける・しまう・探すを任せられる。出典も返る。しまった物は、消すまで残る |
